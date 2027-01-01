@@ -602,7 +602,7 @@ const applyPostResponseMethod = async (req, res) => {
     const companyId = req.user?.companyId;
     if (!companyId) return res.status(401).json({ success: false, error: 'مستخدم غير صالح' });
     const { queued, automatic } = await answerPost({ postId: req.params.postId, companyId });
-    if (!automatic) return res.status(400).json({ success: false, error: 'اختار رد تلقائي للبوست واحفظه الأول' });
+    if (!automatic) return res.status(400).json({ success: false, error: 'البوست وصفحته على الرد اليدوي. اختار نص ثابت أو الوكيل الأول' });
     return res.json({ success: true, data: { queued } });
   } catch (error) {
     console.error('❌ [COMMENT] answering the waiting comments failed:', error);

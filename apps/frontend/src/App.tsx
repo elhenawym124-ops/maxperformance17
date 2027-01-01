@@ -107,15 +107,6 @@ const CustomerBirthdayWhatsAppNotify = React.lazy(
 const CustomerOccasionsWhatsAppNotify = React.lazy(
   () => import("./pages/customers/CustomerOccasionsWhatsAppNotify"),
 );
-const CommentsManagement = React.lazy(
-  () => import("./pages/comments/CommentsManagement"),
-);
-const CommentDetails = React.lazy(
-  () => import("./pages/comments/CommentDetails"),
-);
-const CommentSettings = React.lazy(
-  () => import("./pages/comments/CommentSettings"),
-);
 const PostsManagement = React.lazy(
   () => import("./pages/comments/PostsManagement"),
 );
@@ -127,6 +118,16 @@ const CommentsHub = React.lazy(
 );
 const PostSettings = React.lazy(() => import("./pages/comments/PostSettings"));
 const PostComments = React.lazy(() => import("./pages/comments/PostComments"));
+
+const CommentsRedirect: React.FC = () => {
+  const { search } = useLocation();
+  return <Navigate to={`/unified-comments${search}`} replace />;
+};
+const UnifiedPostCommentsRedirect: React.FC = () => {
+  const { postId } = useParams<{ postId: string }>();
+  const { search } = useLocation();
+  return <Navigate to={`/posts/${postId}/comments${search}`} replace />;
+};
 
 const MessengerChat = React.lazy(
   () => import("./pages/conversations/MessengerChat-final"),
@@ -1848,12 +1849,6 @@ const MessagingCheckout = React.lazy(() => import("./pages/payment/MessagingChec
 const SubscriptionSuccess = React.lazy(() => import("./pages/payment/SubscriptionSuccess"));
 const WalletManagement = React.lazy(() => import("./pages/WalletManagement"));
 const CustomerPayments = React.lazy(() => import("./pages/CustomerPayments"));
-const UnifiedCommentsManagement = React.lazy(
-  () => import("./pages/comments/UnifiedCommentsManagement"),
-);
-const UnifiedCommentsSplit = React.lazy(
-  () => import("./pages/comments/UnifiedCommentsSplit"),
-);
 const ReturnManagementPage = React.lazy(
   () => import("./pages/returns/ReturnManagementPage"),
 );
@@ -5552,7 +5547,7 @@ const AppContent = () => {
                   path="/comments/:id"
                   element={
                     <Layout>
-                      <CommentDetails />
+                      <CommentsRedirect />
                     </Layout>
                   }
                 />
@@ -5560,7 +5555,7 @@ const AppContent = () => {
                   path="/comments/settings"
                   element={
                     <Layout>
-                      <CommentSettings />
+                      <CommentsRedirect />
                     </Layout>
                   }
                 />
@@ -5577,7 +5572,7 @@ const AppContent = () => {
                   path="/unified-comments-split"
                   element={
                     <Layout>
-                      <UnifiedCommentsSplit />
+                      <CommentsRedirect />
                     </Layout>
                   }
                 />
@@ -5585,7 +5580,7 @@ const AppContent = () => {
                   path="/unified-comments/:postId"
                   element={
                     <Layout>
-                      <UnifiedCommentsManagement />
+                      <UnifiedPostCommentsRedirect />
                     </Layout>
                   }
                 />

@@ -2,10 +2,12 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
-import { AlertCircle, Bot, Facebook, MessageSquare, RefreshCw, Search } from "lucide-react";
+import { AlertCircle, Bot, Facebook, Filter, MessageSquare, RefreshCw, Search } from "lucide-react";
 import { CompanyScopeSelect } from "../../components/common/CompanyScopeSelect";
+import { useSocket } from "../../hooks/useSocket";
 import { useWorkScope } from "../../hooks/useWorkCompanies";
 import CommentService from "../../services/commentService";
+import PageFilterSettings from "./components/PageFilterSettings";
 import PageReplySettings from "./components/PageReplySettings";
 import PagesRail from "./components/PagesRail";
 import PostsList from "./components/PostsList";
@@ -41,7 +43,7 @@ const PostsManagement = ({ embedded = false }) => {
   const [loading, setLoading] = useState(false);
   const [syncing, setSyncing] = useState(false);
   const [savingSettings, setSavingSettings] = useState(false);
-  const [delayReply, setDelayReply] = useState(true);
+  const [delayReply, setDelayReply] = useState(false);
   const [error, setError] = useState(null);
   const [errorType, setErrorType] = useState("pages");
   const [search, setSearch] = useState("");
@@ -49,9 +51,11 @@ const PostsManagement = ({ embedded = false }) => {
   const [visible, setVisible] = useState(PAGE_SIZE);
   const [lastSyncAt, setLastSyncAt] = useState(null);
   const [replyOpen, setReplyOpen] = useState(false);
+  const [filterOpen, setFilterOpen] = useState(false);
+  const { socket } = useSocket();
 
   const activePageRef = useRef(null);
-  const initialSyncRef = useRef(false);
+  const syncedPagesRef = useRef(new Set());
 
   const loadPosts = useCallback(
     async (pageId, { silent = false } = {}) => {
@@ -67,7 +71,7 @@ const PostsManagement = ({ embedded = false }) => {
         console.error("Error fetching posts:", loadError);
         if (activePageRef.current !== pageId) return;
         if (!silent) {
-          setError(t("postsManagement.postsLoadError"));
+          setError(loadError?.message || t("postsManagement.postsLoadError"));
           setErrorType("posts");
           setPosts([]);
         }
@@ -110,7 +114,7 @@ const PostsManagement = ({ embedded = false }) => {
     } catch (loadError) {
       console.error("Error fetching pages:", loadError);
       if (request !== pagesRequestRef.current) return;
-      setError(t("postsManagement.loadError"));
+      setError(loadError?.message || t("postsManagement.loadError"));
       setErrorType("pages");
     } finally {
       if (request === pagesRequestRef.current) setLoadingPages(false);
@@ -124,7 +128,7 @@ const PostsManagement = ({ embedded = false }) => {
       const data = response?.data;
       if (activePageRef.current !== pageId) return;
       setPageSettings(data || null);
-      if (data && typeof data.delayReply === "boolean") setDelayReply(data.delayReply);
+      setDelayReply(Boolean(data?.delayReply));
     } catch (settingsError) {
       // Page settings are optional; the workspace still works without them.
       console.error("Error fetching page settings:", settingsError);
@@ -142,7 +146,7 @@ const PostsManagement = ({ embedded = false }) => {
         if (!silent) toast.success(t("postsManagement.syncDone"));
       } catch (syncError) {
         console.error("Error syncing page posts:", syncError);
-        if (!silent) toast.error(t("postsManagement.syncFailed"));
+        if (!silent) toast.error(syncError?.message || t("postsManagement.syncFailed"));
       } finally {
         setSyncing(false);
       }
@@ -158,21 +162,39 @@ const PostsManagement = ({ embedded = false }) => {
     if (!selectedPage) {
       setPosts([]);
       setPageSettings(null);
+      setDelayReply(false);
       return;
     }
     activePageRef.current = selectedPage;
     setFilter("all");
     setSearch("");
     setVisible(PAGE_SIZE);
+    setPageSettings(null);
+    setDelayReply(false);
     void loadPosts(selectedPage);
     void loadSettings(selectedPage);
   }, [selectedPage, loadPosts, loadSettings]);
 
   useEffect(() => {
-    if (!selectedPage || initialSyncRef.current) return;
-    initialSyncRef.current = true;
+    if (!selectedPage || syncedPagesRef.current.has(selectedPage)) return;
+    syncedPagesRef.current.add(selectedPage);
     void runSync(selectedPage, { silent: true });
   }, [selectedPage, runSync]);
+
+  useEffect(() => {
+    if (!socket || !selectedPage) return undefined;
+    let timer;
+    const onComment = (payload) => {
+      if (String(payload?.pageId) !== String(selectedPage)) return;
+      clearTimeout(timer);
+      timer = setTimeout(() => void loadPosts(selectedPage, { silent: true }), 1500);
+    };
+    socket.on("facebook_comment", onComment);
+    return () => {
+      clearTimeout(timer);
+      socket.off("facebook_comment", onComment);
+    };
+  }, [socket, selectedPage, loadPosts]);
 
   // Keep the inbox fresh without flashing skeletons; paused when the tab is hidden.
   useEffect(() => {
@@ -202,7 +224,7 @@ const PostsManagement = ({ embedded = false }) => {
       console.error("Error saving delay reply setting:", saveError);
       setDelayReply(!next);
       setPageSettings(previous);
-      toast.error(t("postsManagement.settingsSaveFailed"));
+      toast.error(saveError?.message || t("postsManagement.settingsSaveFailed"));
     } finally {
       setSavingSettings(false);
     }
@@ -334,7 +356,7 @@ const PostsManagement = ({ embedded = false }) => {
           <button
             type="button"
             onClick={() => (errorType === "pages" ? loadPages() : loadPosts(selectedPage))}
-            className="shrink-0 font-semibold text-petrol hover:underline"
+            className="inline-flex min-h-9 shrink-0 items-center font-semibold text-petrol hover:underline"
           >
             {t("postsManagement.retry")}
           </button>
@@ -342,7 +364,7 @@ const PostsManagement = ({ embedded = false }) => {
             type="button"
             onClick={() => setError(null)}
             aria-label={t("postsManagement.close")}
-            className="shrink-0 text-muted-foreground hover:text-foreground"
+            className="inline-flex min-h-9 min-w-9 shrink-0 items-center justify-center text-muted-foreground hover:text-foreground"
           >
             ×
           </button>
@@ -382,7 +404,7 @@ const PostsManagement = ({ embedded = false }) => {
                     setFilter(key);
                     setVisible(PAGE_SIZE);
                   }}
-                  className={`inline-flex min-h-8 shrink-0 items-center gap-1 rounded-lg border px-2.5 text-[11px] font-medium transition-colors ${
+                  className={`inline-flex min-h-9 shrink-0 items-center gap-1 rounded-lg border px-2.5 text-[11px] font-medium transition-colors ${
                     active
                       ? "border-petrol bg-petrol/10 text-petrol"
                       : "border-border/70 text-muted-foreground hover:text-foreground"
@@ -407,16 +429,20 @@ const PostsManagement = ({ embedded = false }) => {
                 aria-labelledby="delay-reply-label"
                 disabled={savingSettings || !selectedPage}
                 onClick={toggleDelayReply}
-                className={`relative inline-flex h-5 w-9 shrink-0 items-center rounded-full transition-colors disabled:opacity-50 ${
-                  delayReply ? "bg-petrol" : "bg-muted-foreground/30"
-                }`}
+                className="inline-flex h-9 w-11 shrink-0 items-center justify-center rounded-lg transition-colors disabled:opacity-50"
               >
                 <span
-                  className={`absolute top-0.5 h-4 w-4 rounded-full bg-white shadow transition-all ${
-                    delayReply ? "start-[18px]" : "start-[2px]"
+                  className={`relative inline-flex h-5 w-9 items-center rounded-full transition-colors ${
+                    delayReply ? "bg-petrol" : "bg-muted"
                   }`}
-                  aria-hidden="true"
-                />
+                >
+                  <span
+                    className={`absolute top-0.5 h-4 w-4 rounded-full bg-card shadow transition-all ${
+                      delayReply ? "start-[18px]" : "start-[2px]"
+                    }`}
+                    aria-hidden="true"
+                  />
+                </span>
               </button>
             </div>
 
@@ -424,11 +450,21 @@ const PostsManagement = ({ embedded = false }) => {
               type="button"
               onClick={() => setReplyOpen(true)}
               disabled={!selectedPage}
-              className="inline-flex min-h-8 shrink-0 items-center gap-1 rounded-lg border border-border/70 px-2.5 text-[11px] font-medium text-foreground transition-colors hover:bg-muted disabled:opacity-50"
+              className="inline-flex min-h-9 shrink-0 items-center gap-1 rounded-lg border border-border/70 px-2.5 text-[11px] font-medium text-foreground transition-colors hover:bg-muted disabled:opacity-50"
             >
               <Bot className="h-3.5 w-3.5 text-petrol" aria-hidden="true" />
               {t("postsManagement.replyMethod")}
               <span className="font-semibold text-petrol">{methodLabel}</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setFilterOpen(true)}
+              disabled={!selectedPage}
+              className="inline-flex min-h-9 shrink-0 items-center gap-1 rounded-lg border border-border/70 px-2.5 text-[11px] font-medium text-foreground transition-colors hover:bg-muted disabled:opacity-50"
+            >
+              <Filter className="h-3.5 w-3.5 text-petrol" aria-hidden="true" />
+              {t("postsManagement.filterWords")}
             </button>
 
             {syncTime ? (
@@ -475,6 +511,16 @@ const PostsManagement = ({ embedded = false }) => {
           companyId={selectedPageObj?.companyId}
           settings={pageSettings}
           onSaved={(next) => setPageSettings(next)}
+        />
+      ) : null}
+
+      {filterOpen && selectedPage ? (
+        <PageFilterSettings
+          open={filterOpen}
+          onOpenChange={setFilterOpen}
+          pageId={selectedPage}
+          pageName={selectedPageObj?.pageName}
+          companyId={selectedPageObj?.companyId}
         />
       ) : null}
     </div>

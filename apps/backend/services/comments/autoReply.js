@@ -160,15 +160,12 @@ async function answerWaitingComments({ limit = 10, now = new Date() } = {}) {
 
 /** "Answer the waiting ones" on a post: starts now, one after the other, and returns how many it will try. */
 async function answerPost({ postId, companyId }) {
-  const settings = await db().postResponseSettings.findUnique({
-    where: { postId_companyId: { postId, companyId } },
-    include: { product: { select: { id: true, name: true, price: true, description: true } } },
-  });
-  if (!isAutomatic(settings)) return { queued: 0, automatic: false };
   const waiting = await db().facebookComment.findMany({
     where: { postId, companyId, respondedAt: null, isFiltered: false },
     orderBy: { createdTime: 'asc' },
   });
+  const settings = await replySettings({ postId, companyId, pageId: waiting[0]?.pageId });
+  if (waiting.length && !isAutomatic(settings)) return { queued: 0, automatic: false };
   const done = (async () => {
     for (const comment of waiting) {
       await answerComment(comment, settings).catch((error) => console.error(`❌ [COMMENT] ${comment.commentId}:`, error.message));

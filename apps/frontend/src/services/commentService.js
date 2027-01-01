@@ -25,32 +25,6 @@ class CommentService {
     return service;
   }
 
-  // Get all Facebook comments with filtering and pagination
-  static async getFacebookComments(filters = {}) {
-    try {
-      const response = await this.api.get("/comments/facebook-comments", {
-        params: filters,
-      });
-      return response.data;
-    } catch (error) {
-      throw new Error(
-        error.response?.data?.error || "Failed to fetch comments",
-      );
-    }
-  }
-
-  // NEW: Get all Facebook posts (comments grouped by postId)
-  static async getFacebookPosts(filters = {}) {
-    try {
-      const response = await this.api.get("/comments/facebook-posts", {
-        params: filters,
-      });
-      return response.data;
-    } catch (error) {
-      throw new Error(error.response?.data?.error || "Failed to fetch posts");
-    }
-  }
-
   // NEW: Get comments for a specific post
   static async getCommentsByPostId(postId, filters = {}) {
     try {
@@ -65,16 +39,6 @@ class CommentService {
       throw new Error(
         error.response?.data?.error || "Failed to fetch comments",
       );
-    }
-  }
-
-  // Get a specific Facebook comment by ID
-  static async getFacebookCommentById(id) {
-    try {
-      const response = await this.api.get(`/comments/facebook-comments/${id}`);
-      return response.data;
-    } catch (error) {
-      throw new Error(error.response?.data?.error || "Failed to fetch comment");
     }
   }
 
@@ -139,13 +103,14 @@ class CommentService {
     }
   }
 
-  // NEW: Send manual response to Facebook
-  static async sendManualResponseToFacebook(id, responseText) {
+  /** mode: "public" (under the comment), "private" (in Messenger) or "both". Resolves with { data, privateOk, warning }. */
+  static async sendManualResponseToFacebook(id, responseText, mode = "both") {
     try {
       const response = await this.api.post(
         `/comments/facebook-comments/${id}/send-response`,
         {
           response: responseText,
+          mode,
         },
       );
       return response.data;
@@ -153,6 +118,35 @@ class CommentService {
       throw new Error(
         error.response?.data?.error || "Failed to send response to Facebook",
       );
+    }
+  }
+
+  /** Hides a comment on Facebook, or shows it again. Resolves with { data } = the comment. */
+  static async setCommentHidden(id, hidden) {
+    try {
+      const response = await this.api.post(`/comments/facebook-comments/${id}/visibility`, { hidden });
+      return response.data;
+    } catch (error) {
+      throw new Error(error.response?.data?.error || "Failed to change the comment");
+    }
+  }
+
+  /** { autoFilterEnabled, negativeKeywords (comma or line separated), negativeCommentAction: "hide" | "delete" } */
+  static async getPageFilterSettings(pageId) {
+    try {
+      const response = await this.api.get(`/comments/filter-settings/page/${pageId}`);
+      return response.data;
+    } catch (error) {
+      throw new Error(error.response?.data?.error || "Failed to fetch filter settings");
+    }
+  }
+
+  static async setPageFilterSettings(pageId, settings) {
+    try {
+      const response = await this.api.put(`/comments/filter-settings/page/${pageId}`, settings);
+      return response.data;
+    } catch (error) {
+      throw new Error(error.response?.data?.error || "Failed to save filter settings");
     }
   }
 
@@ -180,18 +174,6 @@ class CommentService {
     } catch (error) {
       throw new Error(
         error.response?.data?.error || "Failed to delete comments",
-      );
-    }
-  }
-
-  // Get comment statistics
-  static async getCommentStats() {
-    try {
-      const response = await this.api.get("/comments/facebook-comments/stats");
-      return response.data;
-    } catch (error) {
-      throw new Error(
-        error.response?.data?.error || "Failed to fetch statistics",
       );
     }
   }

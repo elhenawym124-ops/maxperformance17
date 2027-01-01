@@ -8,12 +8,11 @@ import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "
 import { Textarea } from "../../../components/ui/textarea";
 
 const METHODS = [
-  { key: "manual", icon: UserRound, labelKey: "methodManual", descKey: "methodManualDesc" },
-  { key: "fixed", icon: MessageSquareText, labelKey: "methodFixed", descKey: "methodFixedDesc" },
-  { key: "ai", icon: Bot, labelKey: "methodAi", descKey: "methodAiDesc" },
+  { key: "manual", icon: UserRound, labelKey: "methodManual" },
+  { key: "fixed", icon: MessageSquareText, labelKey: "methodFixed" },
+  { key: "ai", icon: Bot, labelKey: "methodAi" },
 ];
 
-/** `commentMessages` arrives as a JSON string, an array, or null. */
 function toLines(value) {
   if (!value) return [];
   if (Array.isArray(value)) return value.filter(Boolean).map(String);
@@ -22,7 +21,7 @@ function toLines(value) {
       const parsed = JSON.parse(value);
       if (Array.isArray(parsed)) return parsed.filter(Boolean).map(String);
     } catch {
-      // plain text fallback
+      return [value];
     }
     return value ? [value] : [];
   }
@@ -33,6 +32,7 @@ export default function PageReplySettings({ open, onOpenChange, pageId, pageName
   const { t } = useTranslation();
   const [method, setMethod] = useState("manual");
   const [messages, setMessages] = useState("");
+  const [messenger, setMessenger] = useState("");
   const [prompt, setPrompt] = useState("");
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
@@ -51,6 +51,7 @@ export default function PageReplySettings({ open, onOpenChange, pageId, pageName
     setError("");
     setMethod(settings?.responseMethod || "manual");
     setMessages(toLines(settings?.commentMessages).join("\n"));
+    setMessenger(settings?.fixedMessengerMessage || "");
     setPrompt(settings?.aiPrompt || "");
   }, [open, settings]);
 
@@ -59,32 +60,31 @@ export default function PageReplySettings({ open, onOpenChange, pageId, pageName
       setError(t("postsManagement.fixedRequired"));
       return;
     }
-    if (method === "ai" && !prompt.trim()) {
-      setError(t("postsManagement.aiPromptRequired"));
-      return;
-    }
     setSaving(true);
     setError("");
     try {
       const result = await CommentService.in(companyId).setPageResponseMethod(pageId, {
         responseMethod: method,
         delayReply: settings?.delayReply,
-        ...(method === "fixed" ? { commentMessages: lines } : {}),
+        ...(method === "fixed" ? { commentMessages: lines, fixedMessengerMessage: messenger.trim() } : {}),
         ...(method === "ai" ? { aiPrompt: prompt.trim() } : {}),
       });
-      if (result && result.success === false) throw new Error(result.error || "save failed");
+      if (result && result.success === false) {
+        throw new Error(result.error || t("postsManagement.settingsSaveFailed"));
+      }
       toast.success(t("postsManagement.settingsSaved"));
       onSaved?.({
         ...(settings || {}),
         responseMethod: method,
-        commentMessages: method === "fixed" ? JSON.stringify(lines) : null,
-        aiPrompt: method === "ai" ? prompt.trim() : null,
+        commentMessages: method === "fixed" ? JSON.stringify(lines) : settings?.commentMessages,
+        fixedMessengerMessage: method === "fixed" ? messenger.trim() || null : settings?.fixedMessengerMessage,
+        aiPrompt: method === "ai" ? prompt.trim() || null : settings?.aiPrompt,
       });
       onOpenChange(false);
     } catch (saveError) {
-      console.error("Error saving page reply method:", saveError);
-      setError(t("postsManagement.settingsSaveFailed"));
-      toast.error(t("postsManagement.settingsSaveFailed"));
+      const message = saveError.message || t("postsManagement.settingsSaveFailed");
+      setError(message);
+      toast.error(message);
     } finally {
       setSaving(false);
     }
@@ -95,13 +95,11 @@ export default function PageReplySettings({ open, onOpenChange, pageId, pageName
       <DialogContent className="sm:max-w-lg">
         <DialogHeader>
           <DialogTitle className="text-sm">{t("postsManagement.replyMethodTitle")}</DialogTitle>
-          {pageName ? (
-            <p className="truncate text-[11px] text-muted-foreground">{pageName}</p>
-          ) : null}
+          {pageName ? <p className="truncate text-[11px] text-muted-foreground">{pageName}</p> : null}
         </DialogHeader>
 
         <div className="grid gap-2 sm:grid-cols-3" role="radiogroup" aria-label={t("postsManagement.replyMethod")}>
-          {METHODS.map(({ key, icon: Icon, labelKey, descKey }) => {
+          {METHODS.map(({ key, icon: Icon, labelKey }) => {
             const active = method === key;
             return (
               <button
@@ -113,41 +111,49 @@ export default function PageReplySettings({ open, onOpenChange, pageId, pageName
                   setMethod(key);
                   setError("");
                 }}
-                className={`flex flex-col items-start gap-1 rounded-lg border p-3 text-start transition-colors ${
-                  active
-                    ? "border-petrol bg-petrol/10"
-                    : "border-border/70 hover:bg-muted/60"
+                className={`flex min-h-11 items-center gap-2 rounded-lg border p-3 text-start transition-colors ${
+                  active ? "border-petrol bg-petrol-tint" : "border-border/70 hover:bg-muted/60"
                 }`}
               >
-                <span className="flex w-full items-center justify-between gap-1">
-                  <Icon className={`h-3.5 w-3.5 ${active ? "text-petrol" : "text-muted-foreground"}`} aria-hidden="true" />
-                  {active ? <Check className="h-3.5 w-3.5 text-petrol" aria-hidden="true" /> : null}
-                </span>
-                <span className={`text-[12px] font-semibold ${active ? "text-petrol" : "text-foreground"}`}>
+                <Icon className={`h-3.5 w-3.5 shrink-0 ${active ? "text-petrol" : "text-muted-foreground"}`} aria-hidden="true" />
+                <span className={`min-w-0 flex-1 text-[12px] font-semibold ${active ? "text-petrol" : "text-foreground"}`}>
                   {t(`postsManagement.${labelKey}`)}
                 </span>
-                <span className="text-[10.5px] leading-4 text-muted-foreground">
-                  {t(`postsManagement.${descKey}`)}
-                </span>
+                {active ? <Check className="h-3.5 w-3.5 shrink-0 text-petrol" aria-hidden="true" /> : null}
               </button>
             );
           })}
         </div>
 
         {method === "fixed" ? (
-          <div className="space-y-1.5">
-            <label htmlFor="fixed-messages" className="block text-[11px] font-medium text-foreground">
-              {t("postsManagement.fixedMessagesLabel")}
-            </label>
-            <Textarea
-              id="fixed-messages"
-              value={messages}
-              onChange={(event) => setMessages(event.target.value)}
-              rows={4}
-              disabled={saving}
-              placeholder={t("postsManagement.fixedMessagesPlaceholder")}
-              className="text-xs"
-            />
+          <div className="space-y-3">
+            <div className="space-y-1.5">
+              <label htmlFor="fixed-messages" className="block text-[11px] font-medium text-foreground">
+                {t("postsManagement.fixedMessagesLabel")}
+              </label>
+              <Textarea
+                id="fixed-messages"
+                value={messages}
+                onChange={(event) => setMessages(event.target.value)}
+                rows={4}
+                disabled={saving}
+                placeholder={t("postsManagement.fixedMessagesPlaceholder")}
+                className="text-xs"
+              />
+            </div>
+            <div className="space-y-1.5">
+              <label htmlFor="fixed-messenger-message" className="block text-[11px] font-medium text-foreground">
+                {t("postsManagement.fixedMessengerLabel")}
+              </label>
+              <Textarea
+                id="fixed-messenger-message"
+                value={messenger}
+                onChange={(event) => setMessenger(event.target.value)}
+                rows={3}
+                disabled={saving}
+                className="text-xs"
+              />
+            </div>
           </div>
         ) : null}
 

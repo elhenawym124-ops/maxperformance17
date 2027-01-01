@@ -24,6 +24,9 @@ vi.mock("../../../services/apiClient", () => {
 // The real one hands out the same function until the language changes.
 const i18n = vi.hoisted(() => ({ t: (key: string, options?: any) => (options?.names ? `${key} ${options.names}` : key), i18n: { language: "ar" } }));
 vi.mock("react-i18next", () => ({ useTranslation: () => i18n }));
+vi.mock("../../../hooks/useSocket", () => ({
+  useSocket: () => ({ socket: null, isConnected: false, on: () => {}, off: () => {} }),
+}));
 
 import PostsManagement from "../PostsManagement";
 

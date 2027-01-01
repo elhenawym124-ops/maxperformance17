@@ -79,7 +79,7 @@ export default function PagesRail({ pages, loading, selectedPage, onSelect }) {
                   type="button"
                   onClick={() => onSelect(page.pageId)}
                   aria-pressed={active}
-                  className={`inline-flex min-h-8 shrink-0 items-center gap-1.5 rounded-lg border px-2.5 text-[11px] font-medium transition-colors ${
+                  className={`inline-flex min-h-9 shrink-0 items-center gap-1.5 rounded-lg border px-2.5 text-[11px] font-medium transition-colors ${
                     active
                       ? "border-petrol bg-petrol/10 text-petrol"
                       : "border-border/70 text-muted-foreground"

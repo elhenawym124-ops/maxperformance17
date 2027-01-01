@@ -81,6 +81,7 @@ test('a post can go back to following its page', async () => {
 });
 
 test('answering the waiting comments needs an automatic choice', async () => {
+  mockDb.facebookComment.findMany.mockResolvedValue([COMMENT]);
   mockDb.postResponseSettings.findUnique.mockResolvedValue({ responseMethod: 'manual' });
   expect((await call('applyPostResponseMethod', { params: { postId: '900_1' } })).statusCode).toBe(400);
 });

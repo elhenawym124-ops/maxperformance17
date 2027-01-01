@@ -1,88 +1,61 @@
-import React, { useState, useEffect } from "react";
-import { useParams, useNavigate } from "react-router-dom";
+import { useEffect, useMemo, useState } from "react";
+import { useNavigate, useParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
-import { motion, AnimatePresence } from "framer-motion";
 import { toast } from "sonner";
+import { ArrowRight, Bot, Check, Eye, Layers, Loader2, MessageSquareText, Plus, Repeat2, Save, Trash2, UserRound } from "lucide-react";
 import { inCompany, useCommentService } from "./useCommentService";
 import { Button } from "../../components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "../../components/ui/card";
 import { Textarea } from "../../components/ui/textarea";
-import { Badge } from "../../components/ui/badge";
-import { Separator } from "../../components/ui/separator";
-import { cn } from "../../lib/utils";
-import {
-  ArrowRight,
-  Settings2,
-  MessageSquareText,
-  Smartphone,
-  Sparkles,
-  Save,
-  CheckCircle2,
-  Eye,
-  Plus,
-  Trash2,
-  AlertTriangle,
-  Loader2,
-  Lightbulb,
-  Repeat2,
-  Clock,
-  ArrowLeft,
-  MessageCircle,
-} from "lucide-react";
 
-function SectionCard({ icon: Icon, title, description, gradient, children, className }) {
-  return (
-    <div className={cn("relative overflow-hidden rounded-xl border border-white/20 dark:border-white/[0.06] bg-white/80 dark:bg-muted backdrop-blur-xl shadow-lg dark:shadow-2xl transition-all duration-300", className)}>
-      <div className={cn("absolute inset-x-0 top-0 h-1 bg-gradient-to-r", gradient || "from-blue-500 to-primary")} />
-      <div className="p-5 sm:p-6">
-        <div className="flex items-center gap-3 mb-4">
-          {Icon && (
-            <div className="relative shrink-0">
-              <div className={cn("absolute inset-0 rounded-lg blur-md opacity-40", gradient ? gradient.replace("from-", "bg-").replace("to-", "").replace(" via-", " ") : "bg-blue-500")} />
-              <div className={cn("relative p-2 rounded-lg bg-gradient-to-br shadow-lg", gradient || "from-blue-500 to-primary")}>
-                <Icon className="w-4 h-4 text-white" />
-              </div>
-            </div>
-          )}
-          <div>
-            <h3 className="font-bold text-base text-foreground">{title}</h3>
-            {description && <p className="text-xs text-muted-foreground mt-0.5">{description}</p>}
-          </div>
-        </div>
-        {children}
-      </div>
-    </div>
-  );
+const METHODS = [
+  { key: "page", icon: Layers },
+  { key: "manual", icon: UserRound },
+  { key: "fixed", icon: MessageSquareText },
+  { key: "ai", icon: Bot },
+];
+
+const SAVED_METHODS = ["fixed", "manual", "ai"];
+
+function parseMessages(value) {
+  if (Array.isArray(value)) {
+    const list = value.map(String);
+    return list.length ? list : [""];
+  }
+  if (typeof value === "string" && value.trim()) {
+    try {
+      const parsed = JSON.parse(value);
+      if (Array.isArray(parsed)) {
+        const list = parsed.map(String);
+        return list.length ? list : [""];
+      }
+    } catch {
+      return [value];
+    }
+    return [value];
+  }
+  return [""];
 }
 
-function MethodCard({ selected, onClick, icon: Icon, title, description, accent }) {
-  return (
-    <div
-      onClick={onClick}
-      className={cn(
-        "relative cursor-pointer rounded-xl border-2 p-4 transition-all duration-300 hover:scale-[1.01] active:scale-[0.99]",
-        selected
-          ? cn("shadow-lg", accent === "green" ? "border-emerald-400 bg-success/10 dark:bg-success/15" : "border-amber-400 bg-warning/10 dark:bg-warning/15")
-          : "border-gray-200 dark:border-border bg-white/50 dark:bg-muted hover:border-border hover:shadow-md"
-      )}
-    >
-      {selected && (
-        <div className="absolute -top-2 -right-2">
-          <div className={cn("p-1 rounded-full", accent === "green" ? "bg-emerald-500" : "bg-amber-500")}>
-            <CheckCircle2 className="w-3.5 h-3.5 text-white" />
-          </div>
-        </div>
-      )}
-      <div className="flex items-center gap-3 mb-2">
-        <div className={cn("p-2 rounded-lg", selected ? (accent === "green" ? "bg-emerald-100 dark:bg-success/15" : "bg-amber-100 dark:bg-warning/15") : "bg-gray-100 dark:bg-muted")}>
-          <Icon className={cn("w-5 h-5", selected ? (accent === "green" ? "text-emerald-600 dark:text-success" : "text-warning dark:text-warning") : "text-gray-500")} />
-        </div>
-        <span className={cn("font-semibold text-sm", selected ? "text-foreground" : "text-foreground")}>{title}</span>
-      </div>
-      <p className="text-xs text-muted-foreground leading-relaxed pe-11">{description}</p>
-    </div>
-  );
+function buildPayload(settings) {
+  if (settings.responseMethod === "fixed") {
+    return {
+      responseMethod: "fixed",
+      commentMessages: settings.commentMessages,
+      fixedMessengerMessage: settings.fixedMessengerMessage,
+    };
+  }
+  if (settings.responseMethod === "ai") {
+    return { responseMethod: "ai", aiPrompt: settings.aiPrompt };
+  }
+  return { responseMethod: settings.responseMethod };
 }
+
+const EMPTY_SETTINGS = {
+  responseMethod: "page",
+  commentMessages: [""],
+  fixedMessengerMessage: "",
+  aiPrompt: "",
+};
 
 const PostSettings = () => {
   const { t } = useTranslation();
@@ -91,338 +64,268 @@ const PostSettings = () => {
   const navigate = useNavigate();
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
-  const [postSettings, setPostSettings] = useState({
-    responseMethod: "manual",
-    commentMessages: [""],
-    fixedMessengerMessage: "",
-  });
-  const [isFallbackMode, setIsFallbackMode] = useState(false);
+  const [answering, setAnswering] = useState(false);
+  const [pageMethod, setPageMethod] = useState("manual");
+  const [postText, setPostText] = useState("");
+  const [postSettings, setPostSettings] = useState(EMPTY_SETTINGS);
+  const [savedSettings, setSavedSettings] = useState(EMPTY_SETTINGS);
 
-  const fetchPostSettings = async () => {
-    try {
-      const response = await service.getPostResponseMethod(postId);
-      if (response.success && response.data) {
-        const responseMethod = response.data.responseMethod === "fixed" ? "fixed" : "manual";
-        setPostSettings({
-          responseMethod,
-          commentMessages: response.data.commentMessages ? JSON.parse(response.data.commentMessages) : [""],
-          fixedMessengerMessage: response.data.fixedMessengerMessage || "",
-        });
-        if (response.data.updatedAt && !response.data.id) {
-          setIsFallbackMode(true);
+  useEffect(() => {
+    let cancelled = false;
+    setLoading(true);
+    const load = async () => {
+      try {
+        const response = await service.getPostResponseMethod(postId);
+        if (cancelled) return;
+        if (response && response.success === false) {
+          throw new Error(response.error || "");
         }
+        const data = response?.data ?? null;
+        const responseMethod = data
+          ? SAVED_METHODS.includes(data.responseMethod)
+            ? data.responseMethod
+            : "manual"
+          : "page";
+        const loaded = {
+          responseMethod,
+          commentMessages: parseMessages(data?.commentMessages),
+          fixedMessengerMessage: data?.fixedMessengerMessage || "",
+          aiPrompt: data?.aiPrompt || "",
+        };
+        setPageMethod(response?.page?.responseMethod || "manual");
+        setPostText(response?.post?.message || "");
+        setPostSettings(loaded);
+        setSavedSettings(loaded);
+      } catch (error) {
+        if (!cancelled) toast.error(error.message);
+      } finally {
+        if (!cancelled) setLoading(false);
       }
-    } catch (error) {
-      toast.error(t("pageComments.saveError"));
-    } finally {
-      setLoading(false);
-    }
-  };
+    };
+    load();
+    return () => {
+      cancelled = true;
+    };
+  }, [postId, service]);
+
+  const payload = useMemo(() => buildPayload(postSettings), [postSettings]);
+  const dirty =
+    postSettings.responseMethod !== savedSettings.responseMethod ||
+    postSettings.fixedMessengerMessage !== savedSettings.fixedMessengerMessage ||
+    postSettings.aiPrompt !== savedSettings.aiPrompt ||
+    JSON.stringify(postSettings.commentMessages) !== JSON.stringify(savedSettings.commentMessages);
+  const savedMethod = savedSettings.responseMethod === "page" ? pageMethod : savedSettings.responseMethod;
+  const canApply = ["fixed", "ai"].includes(savedMethod) && !dirty && !saving && !answering;
+
+  const pageMethodKey = ["fixed", "ai"].includes(pageMethod) ? pageMethod : "manual";
+
+  const optionLabel = (key) =>
+    key === "page"
+      ? `${t("postSettings.page")} (${t(`postSettings.${pageMethodKey}`)})`
+      : t(`postSettings.${key}`);
 
   const savePostSettings = async () => {
-    if (postSettings.responseMethod === "fixed" && (!postSettings.commentMessages || postSettings.commentMessages.length === 0 || !postSettings.commentMessages[0].trim())) {
-      toast.warning(t("postsManagement.note"));
-      return;
-    }
-
     setSaving(true);
     try {
-      const response = await service.setPostResponseMethod(postId, postSettings);
-      if (response.success) {
-        toast.success(response.message || t("pageComments.savedSuccessfully"));
-        if (response.message && response.message.includes("fallback")) {
-          setIsFallbackMode(true);
-        }
+      const response = await service.setPostResponseMethod(postId, payload);
+      if (response && response.success === false) {
+        throw new Error(response.error || "");
       }
+      setSavedSettings(postSettings);
+      toast.success(t("postSettings.saved"));
     } catch (error) {
-      toast.error(t("pageComments.saveError") + ": " + error.message);
+      toast.error(error.message);
     } finally {
       setSaving(false);
     }
   };
 
   const applyResponseMethod = async () => {
-    if (isFallbackMode) {
-      toast.warning(t("postSettings.applyResponseDisabled"));
-      return;
-    }
-
-    if (!window.confirm("هل أنت متأكد من تطبيق طريقة الرد على جميع التعليقات المعلقة في هذا المنشور؟")) {
-      return;
-    }
-
+    if (!canApply) return;
+    setAnswering(true);
     try {
       const response = await service.applyPostResponseMethod(postId);
-      if (response.success) {
-        toast.success(`تمت معالجة ${response.data.processedComments} تعليق`);
+      if (response && response.success === false) {
+        throw new Error(response.error || "");
+      }
+      const queued = Number(response?.data?.queued || 0);
+      if (queued > 0) {
+        toast.success(t("postSettings.answeringQueued", { count: queued }));
+      } else {
+        toast.warning(t("postSettings.noWaitingComments"));
       }
     } catch (error) {
-      toast.error("حدث خطأ أثناء تطبيق طريقة الرد: " + error.message);
+      toast.error(error.message);
+    } finally {
+      setAnswering(false);
     }
   };
 
-  useEffect(() => {
-    fetchPostSettings();
-  }, [postId]);
-
   if (loading) {
     return (
-      <div className="min-h-screen flex items-center justify-center p-6">
-        <div className="text-center">
-          <div className="relative inline-block mb-6">
-            <div className="absolute inset-0 bg-blue-500 rounded-full blur-xl opacity-30 animate-pulse" />
-            <div className="relative inline-block animate-spin rounded-full h-14 w-14 border-[3px] border-blue-500 border-t-transparent" />
-          </div>
-          <p className="text-gray-600 dark:text-muted-foreground font-semibold">{t("postSettings.loadingPostSettings")}</p>
+      <div className="grid min-h-full place-items-center bg-background p-6">
+        <div className="flex items-center gap-2 text-muted-foreground">
+          <Loader2 className="h-4 w-4 animate-spin text-petrol" aria-hidden="true" />
+          <span className="text-[12px]">{t("postSettings.loadingPostSettings")}</span>
         </div>
       </div>
     );
   }
 
   return (
-    <div className="min-h-screen p-4 sm:p-6 lg:p-8" dir="rtl">
-      <div className="max-w-6xl mx-auto space-y-6">
-        <div className="flex flex-wrap items-center gap-4">
-          <Button variant="ghost" size="sm" onClick={() => navigate("/posts")} className="group">
-            <ArrowRight className="w-4 h-4 ms-1.5 group-hover:-translate-x-0.5 transition-transform" />
+    <div className="min-h-full bg-background p-3 sm:p-5">
+      <div className="mx-auto max-w-3xl overflow-hidden rounded-xl border border-border/70 bg-card">
+        <header className="flex flex-wrap items-center gap-2 border-b border-border/70 px-3 py-2.5 sm:px-5">
+          <button
+            type="button"
+            onClick={() => navigate("/posts")}
+            className="inline-flex min-h-9 items-center gap-1.5 rounded-lg px-2 text-[12px] font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+          >
+            <ArrowRight className="h-4 w-4" aria-hidden="true" />
             {t("postSettings.backToPosts")}
-          </Button>
-        </div>
+          </button>
+          <h1 className="text-sm font-semibold text-foreground">{t("postSettings.pageTitle")}</h1>
+          {postText ? <p className="w-full truncate text-[12px] text-muted-foreground">{postText}</p> : null}
+        </header>
 
-        <div className="relative overflow-hidden rounded-xl bg-gradient-to-br from-blue-600 via-primary to-primary p-6 sm:p-8 shadow-2xl">
-          <div className="absolute inset-0 bg-[url('data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iNjAiIGhlaWdodD0iNjAiIHZpZXdCb3g9IjAgMCA2MCA2MCIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj48ZyBmaWxsPSJub25lIiBmaWxsLXJ1bGU9ImV2ZW5vZGQiPjxnIGZpbGw9IiNmZmYiIGZpbGwtb3BhY2l0eT0iMC4wNSI+PGNpcmNsZSBjeD0iMzAiIGN5PSIzMCIgcj0iMiIvPjwvZz48L2c+PC9zdmc+')] opacity-50" />
-          <div className="absolute -top-20 -right-20 w-64 h-64 bg-white/10 rounded-full blur-3xl" />
-          <div className="absolute -bottom-10 -left-10 w-48 h-48 bg-primary/20 rounded-full blur-2xl" />
-          <div className="relative z-10">
-            <div className="flex items-center gap-3 mb-3">
-              <div className="p-2.5 bg-white/20 backdrop-blur rounded-xl shadow-lg">
-                <Settings2 className="w-5 h-5 text-white" />
+        <section className="border-b border-border/70 px-3 py-4 sm:px-5">
+          <h2 className="mb-3 text-[13px] font-semibold text-foreground">{t("postSettings.autoResponseMethodTitle")}</h2>
+          <div role="radiogroup" aria-label={t("postSettings.autoResponseMethodTitle")} className="grid gap-2 sm:grid-cols-2">
+            {METHODS.map(({ key, icon: Icon }) => {
+              const selected = postSettings.responseMethod === key;
+              return (
+                <button
+                  key={key}
+                  type="button"
+                  role="radio"
+                  aria-checked={selected}
+                  onClick={() => setPostSettings((prev) => ({ ...prev, responseMethod: key }))}
+                  className={`flex min-h-11 items-center gap-2 rounded-lg border px-3 py-2 text-start text-[12px] font-medium transition-colors ${
+                    selected ? "border-petrol bg-petrol-tint text-petrol" : "border-border/70 text-foreground hover:bg-muted"
+                  }`}
+                >
+                  <Icon className={`h-4 w-4 shrink-0 ${selected ? "text-petrol" : "text-muted-foreground"}`} aria-hidden="true" />
+                  <span className="min-w-0 flex-1">{optionLabel(key)}</span>
+                  {selected ? <Check className="h-4 w-4 shrink-0 text-petrol" aria-hidden="true" /> : null}
+                </button>
+              );
+            })}
+          </div>
+
+          {postSettings.responseMethod === "fixed" ? (
+            <div className="mt-4 space-y-3 border-t border-border/70 pt-4">
+              <span className="block text-[12px] font-medium text-foreground">{t("postSettings.fixedCommentVariations")}</span>
+              {postSettings.commentMessages.map((message, index) => (
+                <div key={index} className="flex items-start gap-2">
+                  <Textarea
+                    value={message}
+                    aria-label={t("postSettings.replyLabel", { index: index + 1 })}
+                    placeholder={t("postSettings.replyPlaceholder")}
+                    onChange={(event) => {
+                      const next = [...postSettings.commentMessages];
+                      next[index] = event.target.value;
+                      setPostSettings((prev) => ({ ...prev, commentMessages: next }));
+                    }}
+                    className="min-h-[72px] flex-1 text-xs"
+                  />
+                  {postSettings.commentMessages.length > 1 ? (
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setPostSettings((prev) => ({
+                          ...prev,
+                          commentMessages: prev.commentMessages.filter((_, itemIndex) => itemIndex !== index),
+                        }))
+                      }
+                      aria-label={t("postSettings.removeReply")}
+                      title={t("postSettings.removeReply")}
+                      className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-border/70 text-destructive transition-colors hover:bg-muted"
+                    >
+                      <Trash2 className="h-4 w-4" aria-hidden="true" />
+                    </button>
+                  ) : null}
+                </div>
+              ))}
+              <button
+                type="button"
+                onClick={() => setPostSettings((prev) => ({ ...prev, commentMessages: [...prev.commentMessages, ""] }))}
+                className="inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-border/70 px-3 text-[12px] font-medium text-foreground transition-colors hover:bg-muted"
+              >
+                <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+                {t("postSettings.addReply")}
+              </button>
+              <div className="space-y-1.5">
+                <label htmlFor="post-fixed-messenger" className="block text-[12px] font-medium text-foreground">
+                  {t("postSettings.fixedMessengerMessage")}
+                </label>
+                <Textarea
+                  id="post-fixed-messenger"
+                  value={postSettings.fixedMessengerMessage}
+                  onChange={(event) => setPostSettings((prev) => ({ ...prev, fixedMessengerMessage: event.target.value }))}
+                  placeholder={t("postSettings.fixedMessengerPlaceholder")}
+                  className="min-h-[72px] text-xs"
+                />
               </div>
-              <h1 className="text-2xl sm:text-3xl font-black text-white drop-shadow-sm">
-                {t("postSettings.pageTitle")}
-              </h1>
             </div>
-            <p className="text-white/80 text-sm flex items-center gap-2">
-              <span className="opacity-60">{t("postSettings.postIdLabel")}:</span>
-              <span className="font-mono bg-white/10 px-2 py-0.5 rounded text-xs">{postId}</span>
-            </p>
-            {isFallbackMode && (
-              <div className="mt-4 inline-flex items-center gap-2 bg-warning/20 backdrop-blur border border-warning/30 text-white px-4 py-2 rounded-xl text-sm">
-                <AlertTriangle className="w-4 h-4 shrink-0" />
-                {t("postSettings.fallbackWarning")}
-              </div>
+          ) : null}
+
+          {postSettings.responseMethod === "ai" ? (
+            <div className="mt-4 space-y-1.5 border-t border-border/70 pt-4">
+              <label htmlFor="post-ai-prompt" className="block text-[12px] font-medium text-foreground">
+                {t("postSettings.aiPromptLabel")}
+              </label>
+              <Textarea
+                id="post-ai-prompt"
+                value={postSettings.aiPrompt}
+                onChange={(event) => setPostSettings((prev) => ({ ...prev, aiPrompt: event.target.value }))}
+                placeholder={t("postSettings.aiPromptPlaceholder")}
+                className="min-h-[96px] text-xs"
+              />
+            </div>
+          ) : null}
+        </section>
+
+        <footer className="flex flex-wrap gap-2 px-3 py-3 sm:px-5">
+          <Button
+            type="button"
+            size="md"
+            onClick={savePostSettings}
+            disabled={saving}
+            className="min-h-9 bg-petrol text-on-petrol hover:bg-petrol-hover"
+          >
+            {saving ? (
+              <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+            ) : (
+              <Save className="h-4 w-4" aria-hidden="true" />
             )}
-          </div>
-        </div>
-
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-          <div className="lg:col-span-2 space-y-6">
-            <SectionCard
-              icon={MessageSquareText}
-              title={t("postSettings.autoResponseMethodTitle")}
-              description={t("postSettings.chooseResponseMethod")}
-              gradient="from-emerald-500 to-success"
-            >
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <MethodCard
-                  selected={postSettings.responseMethod === "fixed"}
-                  onClick={() => setPostSettings((prev) => ({ ...prev, responseMethod: "fixed" }))}
-                  icon={Sparkles}
-                  title={t("postSettings.fixed")}
-                  description={t("postSettings.fixedDesc")}
-                  accent="green"
-                />
-                <MethodCard
-                  selected={postSettings.responseMethod === "manual"}
-                  onClick={() => setPostSettings((prev) => ({ ...prev, responseMethod: "manual" }))}
-                  icon={MessageCircle}
-                  title={t("postSettings.manual")}
-                  description={t("postSettings.manualDesc")}
-                  accent="amber"
-                />
-              </div>
-
-              <AnimatePresence>
-                {postSettings.responseMethod === "fixed" && (
-                  <motion.div
-                    initial={{ opacity: 0, height: 0 }}
-                    animate={{ opacity: 1, height: "auto" }}
-                    exit={{ opacity: 0, height: 0 }}
-                    transition={{ duration: 0.3, ease: "easeInOut" }}
-                    className="overflow-hidden"
-                  >
-                    <Separator className="my-5" />
-                    <div className="space-y-5">
-                      <div>
-                        <div className="flex items-center justify-between mb-3">
-                          <label className="text-sm font-semibold text-foreground dark:text-muted-foreground flex items-center gap-2">
-                            <MessageSquareText className="w-4 h-4 text-success" />
-                            {t("postSettings.fixedCommentVariations")}
-                          </label>
-                          <Badge variant="outline" className="text-xs">
-                            {postSettings.commentMessages.length}
-                          </Badge>
-                        </div>
-                        <div className="space-y-3">
-                          {postSettings.commentMessages.map((msg, index) => (
-                            <motion.div
-                              key={index}
-                              initial={{ opacity: 0, x: -20 }}
-                              animate={{ opacity: 1, x: 0 }}
-                              transition={{ delay: index * 0.05 }}
-                              className="flex gap-2 items-start group"
-                            >
-                              <div className="relative flex-1">
-                                <div className="absolute right-3 top-3 text-[0.65rem] font-bold text-muted-foreground dark:text-foreground bg-muted dark:bg-muted px-1.5 py-0.5 rounded">
-                                  #{index + 1}
-                                </div>
-                                <Textarea
-                                  className="min-h-[70px] pt-2 ps-9 text-sm"
-                                  value={msg}
-                                  onChange={(e) => {
-                                    const newMessages = [...postSettings.commentMessages];
-                                    newMessages[index] = e.target.value;
-                                    setPostSettings((prev) => ({ ...prev, commentMessages: newMessages }));
-                                  }}
-                                  placeholder={`${t("unifiedComments.reply")} ${index + 1}...`}
-                                />
-                              </div>
-                              {postSettings.commentMessages.length > 1 && (
-                                <Button
-                                  variant="ghost"
-                                  size="icon"
-                                  onClick={() => {
-                                    const newMessages = postSettings.commentMessages.filter((_, i) => i !== index);
-                                    setPostSettings((prev) => ({ ...prev, commentMessages: newMessages }));
-                                  }}
-                                  className="shrink-0 mt-1 opacity-0 group-hover:opacity-100 transition-opacity text-destructive hover:text-destructive hover:bg-destructive/10 dark:hover:bg-destructive/20"
-                                >
-                                  <Trash2 className="w-4 h-4" />
-                                </Button>
-                              )}
-                            </motion.div>
-                          ))}
-                        </div>
-                        <Button
-                          variant="outline"
-                          size="sm"
-                          onClick={() => {
-                            setPostSettings((prev) => ({ ...prev, commentMessages: [...prev.commentMessages, ""] }));
-                          }}
-                          className="mt-3"
-                        >
-                          <Plus className="w-4 h-4 ms-1.5" />
-                          {t("postsManagement.addReply")}
-                        </Button>
-                      </div>
-
-                      <div>
-                        <label className="text-sm font-semibold text-foreground dark:text-muted-foreground flex items-center gap-2 mb-3">
-                          <Smartphone className="w-4 h-4 text-primary" />
-                          {t("postSettings.fixedMessengerMessage")}
-                        </label>
-                        <Textarea
-                          className="min-h-[80px] text-sm"
-                          value={postSettings.fixedMessengerMessage}
-                          onChange={(e) => setPostSettings((prev) => ({ ...prev, fixedMessengerMessage: e.target.value }))}
-                          placeholder={t("postSettings.fixedMessengerPlaceholder")}
-                        />
-                      </div>
-                    </div>
-                  </motion.div>
-                )}
-              </AnimatePresence>
-            </SectionCard>
-
-            <div className="flex flex-wrap gap-3">
-              <Button onClick={savePostSettings} disabled={saving} size="lg" className="shadow-lg hover:shadow-xl transition-shadow">
-                {saving ? (
-                  <>
-                    <Loader2 className="w-4 h-4 ms-2 animate-spin" />
-                    {t("postSettings.saving")}
-                  </>
-                ) : (
-                  <>
-                    <Save className="w-4 h-4 ms-2" />
-                    {t("postSettings.saveSettings")}
-                  </>
-                )}
-              </Button>
-
-              {postSettings.responseMethod !== "manual" && !isFallbackMode && (
-                <Button onClick={applyResponseMethod} variant="secondary" size="lg">
-                  <Repeat2 className="w-4 h-4 ms-2" />
-                  {t("postSettings.applyResponse")}
-                </Button>
-              )}
-
-              <Button variant="outline" size="lg" onClick={() => navigate(inCompany(`/posts/${postId}/comments`, companyId))}>
-                <Eye className="w-4 h-4 ms-2" />
-                {t("postSettings.viewPostComments")}
-              </Button>
-            </div>
-          </div>
-
-          <div className="space-y-6">
-            <SectionCard
-              icon={Lightbulb}
-              title={t("postSettings.howToUse")}
-              gradient="from-amber-500 to-warning"
-            >
-              <div className="space-y-4">
-                <div className="relative pe-4 border-r-2 border-success dark:border-success">
-                  <div className="absolute right-0 top-0 -mr-[5px] w-2 h-2 rounded-full bg-success dark:bg-success" />
-                  <h4 className="font-semibold text-sm text-foreground dark:text-muted-foreground">{t("postSettings.fixedTitle")}</h4>
-                  <p className="text-xs text-muted-foreground mt-1 leading-relaxed">{t("postSettings.fixedHow")}</p>
-                </div>
-                <div className="relative pe-4 border-r-2 border-warning dark:border-warning">
-                  <div className="absolute right-0 top-0 -mr-[5px] w-2 h-2 rounded-full bg-warning dark:border-warning" />
-                  <h4 className="font-semibold text-sm text-foreground dark:text-muted-foreground">{t("postSettings.manualTitle")}</h4>
-                  <p className="text-xs text-muted-foreground mt-1 leading-relaxed">{t("postSettings.manualHow")}</p>
-                </div>
-                <Separator />
-                <div>
-                  <h4 className="font-semibold text-sm text-foreground dark:text-muted-foreground mb-2 flex items-center gap-2">
-                    <Lightbulb className="w-3.5 h-3.5 text-warning" />
-                    {t("postSettings.tipsTitle")}
-                  </h4>
-                  <ul className="text-xs text-muted-foreground space-y-2">
-                    {[
-                      t("postSettings.tipChangeAnyTime"),
-                      t("postSettings.tipAffectsPendingOnly"),
-                      t("postSettings.tipAlreadyRepliedUnaffected"),
-                    ].map((tip, i) => (
-                      <li key={i} className="flex items-start gap-2">
-                        <CheckCircle2 className="w-3 h-3 text-success mt-0.5 shrink-0" />
-                        <span>{tip}</span>
-                      </li>
-                    ))}
-                    {isFallbackMode && (
-                      <li className="flex items-start gap-2 text-warning dark:text-warning font-medium">
-                        <AlertTriangle className="w-3 h-3 mt-0.5 shrink-0" />
-                        <span>{t("postSettings.tipFallbackCached")}</span>
-                      </li>
-                    )}
-                  </ul>
-                </div>
-              </div>
-            </SectionCard>
-
-            <div className="relative overflow-hidden rounded-xl border border-white/20 dark:border-white/[0.06] bg-gradient-to-br from-primary/10 to-blue-600/10 dark:from-primary/20 dark:to-blue-900/20 backdrop-blur-xl p-5 shadow-lg">
-              <div className="flex items-start gap-3">
-                <div className="p-2 rounded-lg bg-gradient-to-br from-primary to-blue-500 shadow-lg shrink-0">
-                  <Clock className="w-4 h-4 text-white" />
-                </div>
-                <div>
-                  <h4 className="font-semibold text-sm text-foreground dark:text-muted-foreground mb-1">تلميحات سريعة</h4>
-                  <p className="text-xs text-muted-foreground leading-relaxed">
-                    يمكنك تغيير طريقة الرد في أي وقت. تطبيق الطريقة يؤثر فقط على التعليقات المعلقة، بينما التعليقات التي تم الرد عليها مسبقًا لن تتأثر.
-                  </p>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
+            {saving ? t("postSettings.saving") : t("postSettings.saveSettings")}
+          </Button>
+          <Button
+            type="button"
+            size="md"
+            variant="outline"
+            onClick={applyResponseMethod}
+            disabled={!canApply}
+            className="min-h-9"
+          >
+            {answering ? (
+              <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+            ) : (
+              <Repeat2 className="h-4 w-4" aria-hidden="true" />
+            )}
+            {t("postSettings.applyResponse")}
+          </Button>
+          <Button
+            type="button"
+            size="md"
+            variant="outline"
+            onClick={() => navigate(inCompany(`/posts/${postId}/comments`, companyId))}
+            className="min-h-9"
+          >
+            <Eye className="h-4 w-4" aria-hidden="true" />
+            {t("postSettings.viewPostComments")}
+          </Button>
+        </footer>
       </div>
     </div>
   );

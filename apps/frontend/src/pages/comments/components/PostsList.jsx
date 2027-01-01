@@ -102,6 +102,7 @@ function PostRow({ post, companyId, onApplied }) {
   const total = post.totalComments || 0;
   const lastComment = post.lastCommentTime || post.firstCommentTime;
   const lastCommentLabel = ago(lastComment);
+  const methodKey = post.responseMethod === "fixed" ? "methodFixed" : post.responseMethod === "ai" ? "methodAi" : "methodManual";
   const [applying, setApplying] = useState(false);
   const [confirmOpen, setConfirmOpen] = useState(false);
 
@@ -109,22 +110,15 @@ function PostRow({ post, companyId, onApplied }) {
     setApplying(true);
     try {
       const result = await CommentService.in(companyId).applyPostResponseMethod(post.postId);
-      if (result && result.success === false) throw new Error(result.error || "apply failed");
-      const processed = result?.data?.processedComments ?? 0;
-      if (processed > 0) {
-        toast.success(`${t("postsManagement.applyReplySuccess")} ${processed}`);
+      const queued = result?.data?.queued || 0;
+      if (queued > 0) {
+        toast.success(t("postsManagement.applyReplyStarted", { count: queued }));
         onApplied?.();
       } else {
         toast.warning(t("postsManagement.applyReplyNothing"));
       }
     } catch (applyError) {
-      const message = String(applyError?.message || "");
-      console.error("Error applying post reply:", applyError);
-      toast.error(
-        message.toLowerCase().includes("not found")
-          ? t("postsManagement.applyReplyNoSettings")
-          : t("postsManagement.applyReplyFailed"),
-      );
+      toast.error(applyError.message);
     } finally {
       setApplying(false);
     }
@@ -143,6 +137,9 @@ function PostRow({ post, companyId, onApplied }) {
             {post.message || t("postsManagement.noText")}
           </span>
           <span className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-[10.5px] text-muted-foreground">
+            <span className="rounded-md bg-petrol-tint px-1.5 py-0.5 text-[10px] font-medium text-petrol">
+              {t(`postsManagement.${methodKey}`)}
+            </span>
             {pending > 0 ? (
               <span className="inline-flex items-center gap-1 font-medium text-foreground">
                 <span
@@ -184,7 +181,7 @@ function PostRow({ post, companyId, onApplied }) {
               onClick={() => setConfirmOpen(true)}
               aria-label={t("postsManagement.applyReply")}
               title={t("postsManagement.applyReply")}
-              className="inline-flex h-10 w-10 items-center justify-center rounded-lg text-petrol transition-colors hover:bg-petrol/10 disabled:opacity-50 md:h-8 md:w-8"
+              className="inline-flex h-10 w-10 items-center justify-center rounded-lg text-petrol transition-colors hover:bg-petrol/10 disabled:opacity-50 md:h-9 md:w-9"
             >
               {applying ? (
                 <RefreshCw className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
@@ -233,7 +230,7 @@ function PostRow({ post, companyId, onApplied }) {
           to={inCompany(`/posts/${post.postId}/settings`, companyId)}
           aria-label={t("postsManagement.settings")}
           title={t("postsManagement.settings")}
-          className="inline-flex h-10 w-10 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-muted hover:text-foreground md:h-8 md:w-8"
+          className="inline-flex h-10 w-10 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-muted hover:text-foreground md:h-9 md:w-9"
         >
           <Settings className="h-3.5 w-3.5" aria-hidden="true" />
         </Link>

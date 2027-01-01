@@ -253,3 +253,12 @@ test('"answer the waiting ones" skips the hidden and the answered', async () => 
   expect(queued).toBe(1);
   expect(calls('/1_2/comments')).toHaveLength(1);
 });
+
+test('"answer the waiting ones" follows the page when the post has no choice of its own', async () => {
+  await handleComment(event(), '900');
+  pageAnswers({ responseMethod: 'ai' });
+  const { queued, done } = await answerPost({ postId: '900_1', companyId: 'c1' });
+  await done;
+  expect(queued).toBe(1);
+  expect(row().repliedBy).toBe('ai');
+});
