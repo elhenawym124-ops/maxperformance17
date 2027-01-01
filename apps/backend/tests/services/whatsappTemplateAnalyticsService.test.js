@@ -94,6 +94,41 @@ describe('WhatsAppTemplateAnalyticsService.getTemplateCosts', () => {
     expect(analyticsCalls[0].use_waba_timezone).toBe(true);
     expect(analyticsCalls[0].metric_types).toBe('cost,delivered,sent');
     expect(analyticsCalls[0].limit).toBe(1000);
+    expect(analyticsCalls[0].end).toBe('2026-12-31');
+  });
+
+  test('queries the day after the selected end date so the selected range is inclusive', async () => {
+    MetaCloudProvider.listTemplates.mockResolvedValue([
+      { id: '100', name: 'tpl', language: 'ar', category: 'UTILITY', status: 'APPROVED' },
+    ]);
+    getSharedPrismaClient.mockReturnValue(makePrisma());
+    axios.get.mockImplementation((url) => {
+      if (url.endsWith('/waba-123')) return Promise.resolve({ data: { currency: 'USD' } });
+      return Promise.resolve({
+        data: {
+          data: [{
+            data_points: [{
+              template_id: '100',
+              sent: 1,
+              delivered: 1,
+              cost: [{ type: 'amount_spent', value: 0.1 }],
+            }],
+          }],
+        },
+      });
+    });
+
+    const result = await getTemplateCosts('company-1', {
+      startDate: '2026-12-31',
+      endDate: '2026-12-31',
+    });
+
+    const analyticsCall = axios.get.mock.calls.find(([url]) => url.endsWith('/template_analytics'));
+    expect(analyticsCall[1].params).toMatchObject({
+      start: '2026-12-31',
+      end: '2027-01-01',
+    });
+    expect(result.range).toEqual({ startDate: '2026-12-31', endDate: '2026-12-31', days: 1 });
   });
 
   test('rejects a range longer than 90 days before touching the database', async () => {

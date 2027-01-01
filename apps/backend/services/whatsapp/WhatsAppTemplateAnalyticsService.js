@@ -23,6 +23,11 @@ function parseDateOnly(value) {
   return date;
 }
 
+function nextDateOnly(value) {
+  const date = parseDateOnly(value);
+  return new Date(date.getTime() + 86400000).toISOString().slice(0, 10);
+}
+
 function normalizeRange(startDate, endDate) {
   const start = parseDateOnly(startDate);
   const end = parseDateOnly(endDate);
@@ -166,6 +171,8 @@ async function selectSession(prisma, companyId) {
 
 async function getTemplateCosts(companyId, { startDate, endDate }) {
   const range = normalizeRange(startDate, endDate);
+  // Meta's end date is exclusive for multi-day ranges, so request one extra day.
+  const analyticsEndDate = nextDateOnly(range.endDate);
   const prisma = getSharedPrismaClient();
   const session = await selectSession(prisma, companyId);
   const { apiVersion, accessToken } = (() => {
@@ -226,7 +233,7 @@ async function getTemplateCosts(companyId, { startDate, endDate }) {
           wabaId,
           templateIds,
           startDate: range.startDate,
-          endDate: range.endDate,
+          endDate: analyticsEndDate,
         })));
       } catch (error) {
         throw mapMetaError(error);
