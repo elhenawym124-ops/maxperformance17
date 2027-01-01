@@ -51,9 +51,9 @@ test.each([
   expect(result.message).not.toContain('تم إلغاء');
 });
 
-test('a refusal is said to the customer, a fault is not', async () => {
-  updateOrder.mockRejectedValueOnce(Object.assign(new Error('الطلب خرج للشحن'), { statusCode: 409 }));
-  await expect(cancel()).resolves.toEqual({ success: false, error: 'الطلب خرج للشحن' });
+test('a refusal and a fault are said in plain words', async () => {
+  updateOrder.mockRejectedValueOnce(Object.assign(new Error('لا يمكن الانتقال من الحالة SHIPPED إلى CANCELLED'), { statusCode: 409 }));
+  await expect(cancel()).resolves.toEqual({ success: false, error: 'الطلب في مرحلة لا تسمح بالإلغاء، برجاء التواصل مع خدمة العملاء' });
   updateOrder.mockRejectedValueOnce(new Error('connection lost at 10.0.0.1'));
   const fault = await cancel();
   expect(fault.success).toBe(false);

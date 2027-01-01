@@ -557,7 +557,9 @@ async function handleVoiceToolCall({ companyId, orderId, guestOrderId, orderNumb
         console.error(`[VOICE-CALL] Could not cancel order ${targetInfo.orderNumber}:`, error.message);
         return {
           success: false,
-          error: error.statusCode && error.statusCode < 500 ? error.message : 'تعذر إلغاء الطلب الآن، وسيتواصل معك أحد الموظفين',
+          error: error.statusCode && error.statusCode < 500
+            ? 'الطلب في مرحلة لا تسمح بالإلغاء، برجاء التواصل مع خدمة العملاء'
+            : 'تعذر إلغاء الطلب الآن، برجاء التواصل مع خدمة العملاء',
         };
       }
 
