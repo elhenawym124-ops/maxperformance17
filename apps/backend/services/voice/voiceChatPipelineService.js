@@ -28,6 +28,39 @@ function trackFacebookSystemMessage(fbMessageId, { source = 'ai_reply', conversa
   } catch (_) {}
 }
 
+/**
+ * The customer wrote again (text or another voice note) after this voice note
+ * started: the newer message gets the answer, from the saved conversation.
+ */
+async function customerWroteSince(prisma, conversationId, since, messageId) {
+  if (!conversationId || !since || !prisma?.message?.findFirst) return false;
+  const newer = await prisma.message.findFirst({
+    where: {
+      conversationId,
+      isFromCustomer: true,
+      createdAt: { gt: since },
+      ...(messageId ? { OR: [{ externalMessageId: null }, { externalMessageId: { not: messageId } }] } : {}),
+    },
+    select: { id: true },
+  }).catch(() => null);
+  return Boolean(newer);
+}
+
+/** The "could not hear it" answer already went out in this conversation a moment ago. */
+async function sttFallbackJustSent(prisma, conversationId) {
+  if (!conversationId || !prisma?.message?.findFirst) return false;
+  const recent = await prisma.message.findFirst({
+    where: {
+      conversationId,
+      isFromCustomer: false,
+      content: STT_FAILURE_REPLY,
+      createdAt: { gt: new Date(Date.now() - 2 * 60 * 1000) },
+    },
+    select: { id: true },
+  }).catch(() => null);
+  return Boolean(recent);
+}
+
 function safeParseJson(raw) {
   if (!raw) return {};
   if (typeof raw === 'object') return raw;
@@ -221,6 +254,10 @@ async function processInboundVoiceMessage(params) {
 
   const prisma = getSharedPrismaClient();
   const isWhatsAppChannel = channel === 'WHATSAPP' || channel === 'WHATSAPP_ADMIN';
+  const startedAt = new Date();
+  const skipSttFallback = async () =>
+    (await sttFallbackJustSent(prisma, conversationId)) ||
+    (await customerWroteSince(prisma, conversationId, startedAt, messageId));
 
   console.log(`🎙️ [VOICE-PIPELINE] Starting voice processing for ${channel} message ${messageId || ''}...`);
 
@@ -236,6 +273,9 @@ async function processInboundVoiceMessage(params) {
     });
   } catch (sttError) {
     console.error('❌ [VOICE-PIPELINE] STT transcription failed:', sttError.message);
+    if (await skipSttFallback()) {
+      return { success: false, reason: 'STT_FAILED', fallbackSkipped: true, error: sttError.message };
+    }
     // Never leave the customer in silence: ask for text instead.
     await fallbackSendTextReply({
       channel,
@@ -257,6 +297,9 @@ async function processInboundVoiceMessage(params) {
   const transcribedText = sttResult?.text?.trim();
   if (!transcribedText) {
     console.warn('⚠️ [VOICE-PIPELINE] Transcribed text is empty. Sending text fallback.');
+    if (await skipSttFallback()) {
+      return { success: false, reason: 'EMPTY_TRANSCRIPT', fallbackSkipped: true };
+    }
     await fallbackSendTextReply({
       channel,
       sessionId,
@@ -363,6 +406,12 @@ async function processInboundVoiceMessage(params) {
     agentResponse.response_attachments || agentResponse.responseAttachments
   );
   const attributedAgentId = agentResponse?.agent_id || agentResponse?.agentId || agentId || null;
+
+  const { onlyReadTools } = require('../facebookDebounceService');
+  if (onlyReadTools(agentResponse?.tool_calls) && await customerWroteSince(prisma, conversationId, startedAt, messageId)) {
+    console.log(`🟡 [VOICE-PIPELINE] Newer customer message arrived; dropped this reply for conversation ${conversationId}`);
+    return { success: false, transcribedText, reason: 'SUPERSEDED' };
+  }
 
   console.log(`💬 [VOICE-PIPELINE] Agent reply text: "${replyText.substring(0, 80)}..."`);
 
@@ -623,5 +672,7 @@ async function fallbackSendTextReply(opts) {
 }
 
 module.exports = {
+  customerWroteSince,
+  sttFallbackJustSent,
   processInboundVoiceMessage,
 };

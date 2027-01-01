@@ -267,7 +267,8 @@ describe('Egyptian Voice Chat Pipeline', () => {
       const mockPrisma = {
         conversation: { update: jest.fn().mockResolvedValue({}) },
         message: {
-          findFirst: jest.fn().mockResolvedValue({ id: 'msg-in-1', metadata: '{}' }),
+          // The inbound voice note is found; no newer customer message, no earlier fallback.
+          findFirst: jest.fn(async ({ where } = {}) => (where?.createdAt ? null : { id: 'msg-in-1', metadata: '{}' })),
           update: jest.fn().mockResolvedValue({}),
           create: jest.fn().mockResolvedValue({ id: 'msg-out-1', content: 'العرض حالياً بـ ٣٥٠ جنيه والشحن مجاني يا فندم.' }),
         },
@@ -468,5 +469,44 @@ describe('Egyptian Voice Chat Pipeline', () => {
         messageId: 'wamid.baileys.1',
       }));
     });
+  });
+});
+
+describe('voice notes sent one after another', () => {
+  const load = () => {
+    let mod;
+    jest.isolateModules(() => { mod = jest.requireActual('../../services/voice/voiceChatPipelineService'); });
+    return mod;
+  };
+
+  test('a newer customer message other than this voice note counts', async () => {
+    const { customerWroteSince } = load();
+    const findFirst = jest.fn().mockResolvedValue({ id: 'newer' });
+    const since = new Date('2027-01-01T10:00:00Z');
+    expect(await customerWroteSince({ message: { findFirst } }, 'conv-1', since, 'mid-1')).toBe(true);
+    const where = findFirst.mock.calls[0][0].where;
+    expect(where).toMatchObject({ conversationId: 'conv-1', isFromCustomer: true, createdAt: { gt: since } });
+    expect(where.OR).toEqual([{ externalMessageId: null }, { externalMessageId: { not: 'mid-1' } }]);
+  });
+
+  test('nothing newer, no conversation or a failing lookup does not count', async () => {
+    const { customerWroteSince } = load();
+    const none = { message: { findFirst: jest.fn().mockResolvedValue(null) } };
+    const broken = { message: { findFirst: jest.fn().mockRejectedValue(new Error('db down')) } };
+    const since = new Date();
+    expect(await customerWroteSince(none, 'conv-1', since, 'mid-1')).toBe(false);
+    expect(await customerWroteSince(none, null, since, 'mid-1')).toBe(false);
+    expect(await customerWroteSince(broken, 'conv-1', since, 'mid-1')).toBe(false);
+  });
+
+  test('the could-not-hear answer is looked for in the last two minutes of this conversation', async () => {
+    const { sttFallbackJustSent } = load();
+    const findFirst = jest.fn().mockResolvedValue({ id: 'fallback' });
+    expect(await sttFallbackJustSent({ message: { findFirst } }, 'conv-1')).toBe(true);
+    const where = findFirst.mock.calls[0][0].where;
+    expect(where.conversationId).toBe('conv-1');
+    expect(where.isFromCustomer).toBe(false);
+    expect(where.content).toContain('الفويس نوت');
+    expect(Date.now() - where.createdAt.gt.getTime()).toBeGreaterThanOrEqual(119000);
   });
 });
