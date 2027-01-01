@@ -26,13 +26,19 @@ def _mock_result(scalar_one_or_none_return):
     return result
 
 
-@pytest.fixture
-def storage(mock_session, monkeypatch):
+@pytest.fixture(autouse=True)
+def _no_own_session(monkeypatch):
+    """save() opens its own session once any earlier test has started the database pool."""
+
     @asynccontextmanager
     async def _fresh_session(fallback=None):
-        yield mock_session
+        yield fallback
 
     monkeypatch.setattr("src.workflows.postgres_checkpoint.fresh_session", _fresh_session)
+
+
+@pytest.fixture
+def storage(mock_session):
     return PostgresCheckpointStorage(mock_session)
 
 
