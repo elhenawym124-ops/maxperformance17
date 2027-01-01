@@ -34,7 +34,7 @@ import type { ApiRequestConfig } from "../../services/apiClient";
 import socketService from "../../services/socketService";
 import ActiveUsersMonitor from "../ActiveUsersMonitor";
 import { SidebarSettingsProvider, useSidebarSettings } from "../../contexts/SidebarSettingsContext";
-import { isInboxWorkspaceRoute } from "../../utils/inboxWorkspaceRoute";
+import { isInboxWorkspaceRoute, onWindowResize } from "../../utils/inboxWorkspaceRoute";
 import PageExplanations from "../common/PageExplanations";
 import { useTemplate } from "../../templates/useTemplate";
 import TemplateSlot from "../../templates/TemplateSlot";
@@ -445,7 +445,8 @@ const Layout: React.FC<LayoutProps> = ({ children: page, fullWidth = false }) =>
 
   // A message page on a laptop starts with the menu folded to leave room for the chat. On a wide
   // screen it looks like the rest of the site.
-  const isDenseInboxRoute = isInboxWorkspaceRoute(location.pathname) && window.innerWidth < 1600;
+  const isLaptopWidth = React.useSyncExternalStore(onWindowResize, () => window.innerWidth < 1600);
+  const isDenseInboxRoute = isInboxWorkspaceRoute(location.pathname) && isLaptopWidth;
 
   useEffect(() => {
     if (!isDenseInboxRoute) {

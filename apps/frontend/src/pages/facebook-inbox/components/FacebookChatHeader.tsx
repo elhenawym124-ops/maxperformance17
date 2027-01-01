@@ -231,7 +231,7 @@ export const FacebookChatHeader: React.FC<FacebookChatHeaderProps> = ({
           <button
             type="button"
             onClick={onToggleListCollapsed}
-            className={`hidden md:inline-flex ${iconBtnCls} shrink-0 ${
+            className={`max-md:hidden ${iconBtnCls} shrink-0 ${
               isListCollapsedDesktop
                 ? 'border-primary/40 bg-primary/10 text-primary'
                 : ''
