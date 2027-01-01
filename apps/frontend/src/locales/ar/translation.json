@@ -4565,8 +4565,11 @@
       "ago": {
         "now": "دلوقتي",
         "minutes": "من {{count}} دقيقة",
+        "minutes_few": "من {{count}} دقايق",
         "hours": "من {{count}} ساعة",
-        "days": "من {{count}} يوم"
+        "hours_few": "من {{count}} ساعات",
+        "days": "من {{count}} يوم",
+        "days_few": "من {{count}} أيام"
       }
     }
   },

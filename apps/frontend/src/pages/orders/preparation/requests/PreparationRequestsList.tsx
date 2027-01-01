@@ -31,7 +31,7 @@ const Row: React.FC<{ request: PrepRequest }> = ({ request }) => {
           to={`/orders/${encodeURIComponent(request.order.orderNumber)}`}
           className="font-mono text-sm font-semibold tabular-nums text-foreground hover:text-primary"
         >
-          #{request.order.orderNumber}
+          <bdi dir="ltr">#{request.order.orderNumber}</bdi>
         </Link>
         {request.order.customerName ? (
           <span className="text-foreground">{request.order.customerName}</span>

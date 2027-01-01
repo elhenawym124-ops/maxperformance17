@@ -108,7 +108,7 @@ export const PreparationRequestDialog: React.FC = () => {
             ) : null}
           </div>
           <AlertDialogTitle className="font-mono tabular-nums">
-            #{target.order.orderNumber}
+            <bdi dir="ltr">#{target.order.orderNumber}</bdi>
           </AlertDialogTitle>
           <p className="text-xs text-muted-foreground">
             {[
