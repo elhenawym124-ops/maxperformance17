@@ -15,11 +15,17 @@ import { ApprovalsPanel } from "./ApprovalsPanel";
 import { extractArtifacts } from "./ArtifactsPane";
 import type { BrowserAttachmentPayload } from "./EmbeddedBrowserPane";
 import { FileDrop } from "./FileDrop";
+import { LiveTodoPlanBar } from "./LiveTodoPlanBar";
 import { PromptQueuePanel } from "./PromptQueuePanel";
 import { suggestNextPromptFromReply } from "./promptSuggestions";
 import { detectRepeatableTask, RepeatTaskOfferCard } from "./RepeatTaskOfferCard";
 import { getStartersForAgent } from "./roleStarters";
 import { TimelineRail } from "./TimelineRail";
+import {
+  buildExecuteApprovedPlanPrompt,
+  buildPlanModePrompt,
+  isPlanSlashCommand,
+} from "./todoPlan";
 import { UnifiedChatComposer } from "./UnifiedChatComposer";
 import { formatForkedMessage, formatQuotedMessage, UnifiedMessageBubble, type MessageQuote } from "./UnifiedMessageBubble";
 import { useAttachments } from "./useAttachments";
@@ -131,6 +137,8 @@ export const AgentChatPanel: React.FC<AgentChatPanelProps> = ({
     decideApproval,
     sendFeedback,
     queuedPrompts,
+    liveTodoPlan,
+    clearLiveTodoPlan,
     enqueuePrompt,
     removeQueuedPrompt,
     clearQueue,
@@ -143,6 +151,8 @@ export const AgentChatPanel: React.FC<AgentChatPanelProps> = ({
   const [replyTo, setReplyTo] = useState<MessageQuote | null>(null);
   const [dismissedRepeatFor, setDismissedRepeatFor] = useState<string | null>(null);
   const [voiceMode, setVoiceMode] = useState(false);
+  const [planMode, setPlanMode] = useState(false);
+  const [awaitingPlanApproval, setAwaitingPlanApproval] = useState(false);
   const [showJumpBottom, setShowJumpBottom] = useState(false);
   const [pendingForkText, setPendingForkText] = useState<string | null>(null);
   const spokenMsgIdRef = useRef<string | null>(null);
@@ -153,6 +163,7 @@ export const AgentChatPanel: React.FC<AgentChatPanelProps> = ({
   useEffect(() => {
     setPolicyDraft(null);
     setReplyTo(null);
+    setAwaitingPlanApproval(false);
   }, [agent.id, activeId]);
 
   useEffect(() => {
@@ -272,8 +283,20 @@ export const AgentChatPanel: React.FC<AgentChatPanelProps> = ({
   };
 
   const handleSendWithQuote = () => {
-    if (replyTo && input.trim()) {
-      const combined = formatQuotedMessage(replyTo, input.trim());
+    const rawTrimmed = input.trim();
+    const usePlanMode = mode === "manager" && (planMode || isPlanSlashCommand(rawTrimmed));
+    if (usePlanMode) {
+      const baseText = replyTo && rawTrimmed ? formatQuotedMessage(replyTo, rawTrimmed) : rawTrimmed;
+      const wrapped = buildPlanModePrompt(baseText);
+      setReplyTo(null);
+      setInput("");
+      setAwaitingPlanApproval(true);
+      void sendMessage(wrapped, { keepDraft: false });
+      return;
+    }
+    setAwaitingPlanApproval(false);
+    if (replyTo && rawTrimmed) {
+      const combined = formatQuotedMessage(replyTo, rawTrimmed);
       setReplyTo(null);
       setInput("");
       void sendMessage(combined, { keepDraft: false });
@@ -281,6 +304,12 @@ export const AgentChatPanel: React.FC<AgentChatPanelProps> = ({
     }
     setReplyTo(null);
     void sendMessage();
+  };
+
+  const handleExecuteApprovedPlan = () => {
+    setPlanMode(false);
+    setAwaitingPlanApproval(false);
+    void sendMessage(buildExecuteApprovedPlanPrompt(liveTodoPlan), { keepDraft: false });
   };
 
   const handleEditAndBranch = (_messageId: string, editedText: string) => {
@@ -548,6 +577,15 @@ export const AgentChatPanel: React.FC<AgentChatPanelProps> = ({
                   onExpandAll={() => onApprovalsOpenChange(true)}
                 />
               )}
+              {liveTodoPlan && (
+                <LiveTodoPlanBar
+                  plan={liveTodoPlan}
+                  awaitingExecution={awaitingPlanApproval && !sending}
+                  sending={sending}
+                  onExecutePlan={handleExecuteApprovedPlan}
+                  onDismiss={clearLiveTodoPlan}
+                />
+              )}
               <PromptQueuePanel
                 items={queuedPrompts}
                 onSteer={(item) => steerNow(item.text, item.id)}
@@ -577,6 +615,8 @@ export const AgentChatPanel: React.FC<AgentChatPanelProps> = ({
                 layoutMode={layoutMode}
                 voiceMode={voiceMode}
                 onToggleVoiceMode={() => setVoiceMode((v) => !v)}
+                planMode={planMode}
+                onTogglePlanMode={() => setPlanMode((v) => !v)}
               />
             </div>
           </div>

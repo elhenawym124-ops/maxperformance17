@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
-import { AppWindow, ArrowUp, AtSign, Bot, Check, ChevronDown, CornerDownLeft, Crop, FolderOpen, Headphones, ListPlus, Loader2, Megaphone, Mic, Monitor, Package, Paperclip, Plus, Reply, ShoppingBag, Slash, Square, Terminal, Truck, User, X } from "lucide-react";
+import { AppWindow, ArrowUp, AtSign, Bot, Check, ChevronDown, ClipboardList, CornerDownLeft, Crop, FolderOpen, Headphones, ListPlus, Loader2, Megaphone, Mic, Monitor, Package, Paperclip, Plus, Reply, ShoppingBag, Slash, Square, Terminal, Truck, User, X } from "lucide-react";
 import { toast } from "sonner";
 import type { LayoutMode, LocalMcpServerConfig, LocalMcpToolInfo, LocalWorkspaceFile, ScreenDisplayInfo } from "@shared/contract";
 import {
@@ -51,6 +51,8 @@ interface UnifiedChatComposerProps {
   layoutMode?: LayoutMode;
   voiceMode?: boolean;
   onToggleVoiceMode?: () => void;
+  planMode?: boolean;
+  onTogglePlanMode?: () => void;
 }
 
 // Mirrors MAX_SANDBOX_MESSAGE_CHARS in the backend; past it the turn is rejected with 413.
@@ -88,6 +90,8 @@ export const UnifiedChatComposer: React.FC<UnifiedChatComposerProps> = ({
   layoutMode = "pro",
   voiceMode = false,
   onToggleVoiceMode,
+  planMode = false,
+  onTogglePlanMode,
 }) => {
   const ownRef = useRef<HTMLTextAreaElement>(null);
   const fieldRef = inputRef ?? ownRef;
@@ -583,6 +587,28 @@ export const UnifiedChatComposer: React.FC<UnifiedChatComposerProps> = ({
         </div>
       )}
 
+      {planMode && (
+        <div
+          data-testid="plan-mode-banner"
+          className="mx-3 mt-1 flex items-center justify-between gap-2 rounded-lg border border-petrol/30 bg-petrol-tint/60 px-2.5 py-1.5 text-[12px] text-petrol"
+        >
+          <span className="flex items-center gap-1.5 font-medium">
+            <ClipboardList className="size-3.5 shrink-0" />
+            وضع التخطيط مفعّل — سيفحص الوكيل البيانات ويجهّز خطة ومهام بدون تنفيذ أي تعديل
+          </span>
+          {onTogglePlanMode && (
+            <button
+              type="button"
+              onClick={onTogglePlanMode}
+              aria-label="إيقاف وضع التخطيط"
+              className="rounded p-0.5 hover:bg-petrol-tint cursor-pointer"
+            >
+              <X className="size-3.5" />
+            </button>
+          )}
+        </div>
+      )}
+
       <div className="flex items-center gap-1 p-2">
         <input ref={fileRef} type="file" multiple accept={SUPPORTED_ATTACHMENT_ACCEPT} className="hidden" onChange={(e) => {
           void addFiles(Array.from(e.target.files ?? []));
@@ -660,6 +686,27 @@ export const UnifiedChatComposer: React.FC<UnifiedChatComposerProps> = ({
             </DropdownMenuRadioGroup>
           </DropdownMenuContent>
         </DropdownMenu>
+
+        {onTogglePlanMode && mode === "manager" && (
+          <Tip label={planMode ? "إيقاف وضع التخطيط (قراءة + خطة فقط)" : "وضع التخطيط (/خطة) — فحص وبناء خطة ومهام بدون تنفيذ تعديلات"} side="top">
+            <button
+              type="button"
+              onClick={onTogglePlanMode}
+              aria-label="وضع التخطيط"
+              aria-pressed={planMode}
+              data-testid="plan-mode-toggle"
+              className={cn(
+                "inline-flex h-8 items-center gap-1.5 rounded-lg px-2.5 text-[12.5px] transition-colors cursor-pointer",
+                planMode
+                  ? "bg-petrol-tint font-medium text-petrol hover:bg-petrol-tint-2"
+                  : "text-muted-foreground hover:bg-surface-hover hover:text-foreground",
+              )}
+            >
+              <ClipboardList className="size-3.5" />
+              <span>تخطيط</span>
+            </button>
+          </Tip>
+        )}
 
         <div className="ms-auto flex items-center gap-1">
           {onToggleVoiceMode && dictation.state !== "recording" && (

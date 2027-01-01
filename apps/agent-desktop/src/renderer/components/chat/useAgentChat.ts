@@ -6,12 +6,14 @@ import type {
   ChatStreamEvent,
   ChatStreamRequest,
   ChatTransport,
+  TodoPlanSnapshot,
   TurnFailure,
 } from "@shared/contract";
 import { APPROVAL_NOTE, approvalBelongsTo, toDraft } from "./approvalRows";
 import { settleDecision } from "./decide";
 import { savePromptToHistory } from "./promptSuggestions";
 import type { QueuedPrompt } from "./PromptQueuePanel";
+import { extractTodoPlanFromMessages, normalizeTodoPlan, shouldAcceptTodoUpdate } from "./todoPlan";
 import type {
   UnifiedApprovalDraft,
   UnifiedAttachment,
@@ -173,6 +175,7 @@ export function useAgentChat({
   const [reloadKey, setReloadKey] = useState(0);
 
   const [stopping, setStopping] = useState(false);
+  const [liveTodoPlan, setLiveTodoPlan] = useState<TodoPlanSnapshot | null>(null);
   const [queuedPrompts, setQueuedPrompts] = useState<QueuedPrompt[]>([]);
   const pendingSteerRef = useRef<string | null>(null);
   /** True between auto-resume attempts after a dropped connection. */
@@ -231,6 +234,15 @@ export function useAgentChat({
       setInput(draft?.input ?? readDiskDraft(key));
       setAttachments(draft?.attachments ?? []);
       setActiveId(session?.id ?? null);
+      const hydratedMessages: UnifiedChatMessage[] = (session?.messages ?? []).map((msg) => ({
+        id: msg.id,
+        role: msg.role,
+        text: msg.text,
+        at: msg.createdAt,
+        toolCalls: normalizeToolCalls(msg.toolCalls),
+        attachments: normalizeAttachments(msg.attachments),
+      }));
+      setLiveTodoPlan(extractTodoPlanFromMessages(hydratedMessages));
       setMessages(
         (session?.messages ?? []).map((msg) => ({
           id: msg.id,
@@ -491,6 +503,10 @@ export function useAgentChat({
             prev.map((m) => (m.id === agentMsgId ? { ...m, toolCalls: [...(m.toolCalls ?? []), step] } : m)),
           );
         } else if (evt.type === "tool_call_end") {
+          if ("todo_plan" in evt) {
+            const normalized = evt.todo_plan === null ? null : normalizeTodoPlan(evt.todo_plan);
+            setLiveTodoPlan((prev) => (shouldAcceptTodoUpdate(prev, normalized) ? normalized : prev));
+          }
           setMessages((prev) =>
             prev.map((m) =>
               m.id === agentMsgId
@@ -883,6 +899,8 @@ export function useAgentChat({
     elapsed,
     linkProblem,
     queuedPrompts,
+    liveTodoPlan,
+    clearLiveTodoPlan: () => setLiveTodoPlan(null),
     enqueuePrompt,
     removeQueuedPrompt,
     clearQueue,

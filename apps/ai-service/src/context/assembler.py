@@ -1254,7 +1254,14 @@ You are continuing an existing conversation on Facebook Messenger that was previ
         # Build system prompt (incorporating all context sources)
         system_prompt = await self.build_system_prompt(ctx)
         if summary_text:
-            system_prompt += f"\n\n<conversation_summary>\n{summary_text}\n</conversation_summary>"
+            from src.tools.definitions.todo import format_active_todos_for_injection
+
+            todo_block = format_active_todos_for_injection(
+                getattr(ctx, "company_id", None),
+                getattr(ctx, "conversation_id", None) or getattr(ctx, "thread_id", None),
+            )
+            combined_summary = f"{summary_text}\n\n{todo_block}" if todo_block else summary_text
+            system_prompt += f"\n\n<conversation_summary>\n{combined_summary}\n</conversation_summary>"
 
         # Enforce hard token budget
         system_prompt, retained_history = self._enforce_token_budget(

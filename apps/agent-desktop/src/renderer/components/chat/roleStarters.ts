@@ -15,6 +15,8 @@ export const SLASH_COMMANDS: SlashCommandPreset[] = [
   { command: "/قاعدة", label: "تثبيت قاعدة تشغيلية", template: "سجّل قاعدة تشغيلية جديدة: " },
   { command: "/memory", label: "عرض ما يتذكره الوكيل عن شركتك", template: "اعرض لي ملخصاً منظماً لأهم القواعد والتفضيلات المحفوظة في ذاكرتك عن شركتي وأسلوب عملي." },
   { command: "/forget", label: "نسيان معلومة من الذاكرة", template: "انسَ واحذف من ذاكرتك المعلومة التالية: " },
+  { command: "/خطة", label: "وضع التخطيط فقط (خطة + مهام بدون تنفيذ تعديلات)", template: "/خطة " },
+  { command: "/plan", label: "Plan Mode — خطة عمل وقائمة مهام قبل التنفيذ", template: "/plan " },
 ];
 
 const ROLE_STARTERS_MANAGER: Record<string, string[]> = {

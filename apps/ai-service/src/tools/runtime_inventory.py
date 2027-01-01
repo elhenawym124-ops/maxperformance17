@@ -44,6 +44,7 @@ MANAGER_CHAT_SELF_TOOLS: tuple[str, ...] = (
     "update_agent_capabilities",
     "report_platform_request",
     "read_spilled_output",
+    "manage_todo",
 )
 
 # Tools that MUST NEVER be exposed or executed on customer channels or

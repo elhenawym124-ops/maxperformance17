@@ -634,6 +634,11 @@ async def chat_stream(
                 })
                 raw_out = tr.get("summary") or tr.get("result") or tr.get("output") or ""
                 result_summary = str(raw_out)[:180] if raw_out else ""
+                todo_plan = (
+                    tr.get("result", {}).get("plan")
+                    if t_name == "manage_todo" and isinstance(tr.get("result"), dict) and "plan" in tr.get("result", {})
+                    else None
+                )
                 _publish("tool_call_end", {
                     "call_id": call_id,
                     "tool": t_name,
@@ -641,6 +646,7 @@ async def chat_stream(
                     "status": tr.get("status", "success"),
                     "duration_ms": tr.get("duration_ms"),
                     "result_summary": result_summary,
+                    **({"todo_plan": todo_plan} if todo_plan is not None else {}),
                 })
                 if tr.get("status") == "awaiting_approval":
                     async with fresh_session() as approval_session:

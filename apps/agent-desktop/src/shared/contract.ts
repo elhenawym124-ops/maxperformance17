@@ -400,12 +400,32 @@ export interface ChatStreamRequest {
   attachments?: ChatAttachment[];
 }
 
+export type TodoTaskStatus = 'PENDING' | 'IN_PROGRESS' | 'DONE' | 'BLOCKED';
+
+export interface TodoPlanItem {
+  id: number;
+  title: string;
+  status: TodoTaskStatus;
+  parent?: number | null;
+}
+
+export interface TodoPlanSnapshot {
+  title: string;
+  tasks: TodoPlanItem[];
+  total_tasks: number;
+  completed_tasks: number;
+  in_progress_tasks?: number;
+  blocked_tasks?: number;
+  revision?: number;
+  conversation_id?: string | null;
+}
+
 /** SSE frames emitted by the backend stream endpoint. Unknown types pass through. */
 export type ChatStreamEvent =
   | { type: 'session_ready'; sessionId: string; mode?: ChatMode }
   | { type: 'run_started'; thread_id?: string; run_id?: string }
   | { type: 'tool_call_start'; tool: string; call_id?: string; args_preview?: Record<string, unknown> }
-  | { type: 'tool_call_end'; call_id?: string; tool?: string; status?: string; duration_ms?: number; result_summary?: string }
+  | { type: 'tool_call_end'; call_id?: string; tool?: string; status?: string; duration_ms?: number; result_summary?: string; todo_plan?: TodoPlanSnapshot | null }
   | { type: 'text_delta'; delta: string; replace?: boolean }
   | { type: 'approval_required'; draft_id: string; action_type?: string; action_args?: unknown }
   | { type: 'run_finished'; reply?: string; tool_calls?: unknown[]; status?: string; error?: string; telemetry?: AgentTurnTelemetry | null }

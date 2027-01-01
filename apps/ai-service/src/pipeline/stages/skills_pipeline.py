@@ -1310,7 +1310,12 @@ async def _execute_tool_live(ctx: PipelineContext, registry: Any, tc: dict) -> d
             result = await call
             emit_live("tool_call_end", **step, status=result.get("status", "error"))
             raise
-    emit_live("tool_call_end", **step, status=result.get("status", "error"))
+    extra_live: dict[str, Any] = {}
+    if _canonical_name(step["tool"]) == "manage_todo":
+        raw_res = result.get("result")
+        if isinstance(raw_res, dict) and "plan" in raw_res:
+            extra_live["todo_plan"] = raw_res.get("plan")
+    emit_live("tool_call_end", **step, status=result.get("status", "error"), **extra_live)
     return result
 
 
