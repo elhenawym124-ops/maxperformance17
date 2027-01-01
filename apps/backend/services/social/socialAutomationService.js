@@ -345,10 +345,9 @@ async function processComment(comment, options = {}) {
       return { status: 'SKIPPED', reason: blocked };
     }
 
-    const { getPageToken } = require('../../utils/allFunctions');
-    const { deliverReply } = require('../comments/reply');
-    const pageData = comment.pageId ? await getPageToken(comment.pageId) : null;
-    if (!pageData?.pageAccessToken) {
+    const { deliverReply, pageOf } = require('../comments/reply');
+    const pageData = await pageOf(comment);
+    if (!pageData) {
       await recordRun({
         automationId: rule.id,
         companyId: comment.companyId,

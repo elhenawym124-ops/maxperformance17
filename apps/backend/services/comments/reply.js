@@ -13,6 +13,12 @@ function announce(comment) {
   } catch { /* nobody is watching */ }
 }
 
+/** Token and name of the comment's page; null when it is not connected, or belongs to another company by now. */
+async function pageOf(comment) {
+  const page = comment.pageId ? await require('../../utils/allFunctions').getPageToken(comment.pageId) : null;
+  return page?.pageAccessToken && page.companyId === comment.companyId ? page : null;
+}
+
 async function customerOf(comment, facebookId = comment.senderId) {
   const where = { facebookId, companyId: comment.companyId };
   const known = await db().customer.findFirst({ where });
@@ -116,4 +122,4 @@ async function deliverReply(comment, { publicText, privateText, page, by }) {
   };
 }
 
-module.exports = { deliverReply, customerOf, conversationOf, announce };
+module.exports = { deliverReply, pageOf, customerOf, conversationOf, announce };

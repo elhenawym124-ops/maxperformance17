@@ -742,11 +742,15 @@ You are continuing an existing conversation on Facebook Messenger that was previ
         customer = await self.fetch_customer_profile(ctx)
         if customer:
             full_name = f"{customer['first_name']} {customer['last_name']}".strip()
+            # A public comment is answered in front of everybody: no contact details to repeat.
+            contact = "" if _ext_mem.get("publicComment") else (
+                f"  Phone: {customer['phone'] or 'N/A'}\n"
+                f"  Email: {customer['email'] or 'N/A'}\n"
+            )
             profile_xml = (
                 "\n<customer_profile>\n"
                 f"  Name: {full_name or 'Unknown'}\n"
-                f"  Phone: {customer['phone'] or 'N/A'}\n"
-                f"  Email: {customer['email'] or 'N/A'}\n"
+                f"{contact}"
                 "</customer_profile>"
             )
             dynamic_sections.append(("customer_profile", profile_xml))

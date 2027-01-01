@@ -24,7 +24,7 @@ const call = async (name, { params = { id: 'x' }, body = {} } = {}) => {
 
 beforeEach(() => {
   jest.clearAllMocks();
-  mockToken.mockResolvedValue({ pageAccessToken: 'token' });
+  mockToken.mockResolvedValue({ pageAccessToken: 'token', companyId: 'c1' });
   mockDb.facebookComment.findFirst.mockResolvedValue(COMMENT);
   mockDb.facebookComment.update.mockImplementation(async ({ data }) => ({ ...COMMENT, ...data }));
   mockDb.facebookPage.findFirst.mockResolvedValue({ id: 'p' });
@@ -42,6 +42,20 @@ test('a refused reply answers with the reason and stays waiting', async () => {
   const res = await call('sendManualResponseToFacebook', { body: { response: 'اهلا' } });
   expect(res).toMatchObject({ statusCode: 502, body: { success: false, error: 'السبب' } });
   expect(mockDb.facebookComment.update.mock.calls[0][0].data).toEqual({ replyError: 'السبب' });
+});
+
+test('a comment already answered in another tab is not answered again', async () => {
+  mockDb.facebookComment.findFirst.mockResolvedValue({ ...COMMENT, respondedAt: new Date() });
+  expect((await call('sendManualResponseToFacebook', { body: { response: 'اهلا' } })).statusCode).toBe(409);
+  expect(mockGraph.replyPublicly).not.toHaveBeenCalled();
+});
+
+test('switching a page to the agent leaves what already waits to staff; changing its text does not', async () => {
+  const save = (body) => call('setPageResponseMethod', { params: { pageId: '900' }, body });
+  mockDb.pageResponseSettings.findUnique.mockResolvedValueOnce({ responseMethod: 'manual' }).mockResolvedValueOnce({ responseMethod: 'ai' });
+  await save({ responseMethod: 'ai' });
+  await save({ responseMethod: 'ai', aiPrompt: 'باختصار' });
+  expect(mockDb.facebookComment.updateMany.mock.calls).toEqual([[{ where: { pageId: '900', companyId: 'c1', respondedAt: null }, data: { replyAttempts: 3 } }]]);
 });
 
 test('a comment of another company is not found', async () => {

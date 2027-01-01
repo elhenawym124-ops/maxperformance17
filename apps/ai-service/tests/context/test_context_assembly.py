@@ -220,6 +220,24 @@ async def test_a_public_comment_brings_its_rules_and_the_merchants_words():
 
 
 @pytest.mark.asyncio
+async def test_a_public_comment_hides_the_customers_contact_from_the_agent(monkeypatch):
+    async def profile(self, ctx):
+        return {"first_name": "منى", "last_name": "", "phone": "01012345678", "email": "mona@mail.com"}
+
+    monkeypatch.setattr(ContextAssembler, "fetch_customer_profile", profile)
+
+    async def prompt(memory):
+        ctx = PipelineContext(
+            message="بكام؟", thread_id="t", company_id="c", customer_id="u", system_prompt="base", external_memory_context=memory
+        )
+        return (await ContextAssembler().assemble_messages(ctx))[0]["content"]
+
+    public = await prompt({"publicComment": {"post": "عرض"}})
+    assert "منى" in public and "01012345678" not in public and "mona@mail.com" not in public
+    assert "01012345678" in await prompt({})
+
+
+@pytest.mark.asyncio
 async def test_context_assembler_preserves_image_attachments_as_content_parts():
     ctx = PipelineContext(
         message="what is in this image?",

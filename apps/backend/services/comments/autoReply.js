@@ -4,7 +4,8 @@
  */
 const { getSharedPrismaClient } = require('../sharedDatabase');
 const { parseVariations, pickVariation } = require('../../utils/commentReplyVariations');
-const { deliverReply, customerOf, conversationOf, announce } = require('./reply');
+const graph = require('./graph');
+const { deliverReply, pageOf, customerOf, conversationOf, announce } = require('./reply');
 
 const MAX_ATTEMPTS = 3;
 const DELAY_MS = 3 * 60 * 1000;
@@ -32,7 +33,17 @@ async function isForUs(comment, settings) {
   if (settings.responseMethod === 'ai' && (!comment.senderId || !/[\p{L}\p{N}?؟]/u.test(comment.message))) return false;
   if (!comment.parentId) return true;
   const parent = await db().facebookComment.findUnique({ where: { commentId: comment.parentId }, select: { senderId: true } });
-  return Boolean(parent?.senderId && parent.senderId === comment.senderId);
+  // An unknown parent is the page's own reply, which is not kept as a row.
+  return !parent || (Boolean(comment.senderId) && parent.senderId === comment.senderId);
+}
+
+/** Last guard before a text goes public: the customer's own phone or email never does, whatever the agent wrote. */
+function holdsContact(text, { phone, phone2, email }) {
+  const digits = text.replace(/[٠-٩]/g, (d) => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[\s()+-]/g, '');
+  return [phone, phone2].some((number) => {
+    const tail = String(number || '').replace(/\D/g, '').slice(-8);
+    return tail.length === 8 && digits.includes(tail);
+  }) || Boolean(email && text.toLowerCase().includes(String(email).toLowerCase()));
 }
 
 async function writeWithAgent(comment, settings) {
@@ -68,8 +79,9 @@ async function writeWithAgent(comment, settings) {
   }
   if (result?.status === 'escalated' || (result?.escalation && !result.reply)) return { error: 'الوكيل سابه لموظف يرد', retry: false };
   const text = sanitizeAiReply(result?.reply).cleanedText.trim();
-  if (/^\W*NO_REPLY\W*$/.test(text)) return { error: null, retry: false };
-  return text ? { text, privateText: text } : { error: 'الوكيل ماكتبش رد', retry: true };
+  if (/^\W*NO_REPLY\W*$/i.test(text)) return { error: 'الوكيل شاف إنه مش محتاج رد', retry: false };
+  if (!text) return { error: 'الوكيل ماكتبش رد', retry: true };
+  return { text: holdsContact(text, customer) ? 'بعتنالك التفاصيل في رسالة خاصة' : text, privateText: text };
 }
 
 function pickFixed(settings) {
@@ -94,15 +106,35 @@ async function answerComment(comment, settings) {
   });
   if (!claim.count) return null;
 
-  const page = await require('../../utils/allFunctions').getPageToken(comment.pageId);
-  const reply = !page?.pageAccessToken
+  try {
+    return await writeAndSend(comment, settings);
+  } catch (error) {
+    await db().facebookComment.update({ where: { id: comment.id }, data: { replyError: 'حصل عطل عندنا، هنحاول تاني' } });
+    throw error;
+  }
+}
+
+async function writeAndSend(comment, settings) {
+  const page = await pageOf(comment);
+  // Not for a comment that has just come in: nobody can have answered it yet.
+  if (page && (comment.replyAttempts > 0 || Date.now() - new Date(comment.createdAt) > DELAY_MS)) {
+    const sentBefore = await graph.findPageReply(comment.commentId, comment.pageId, page.pageAccessToken);
+    if (sentBefore) {
+      await db().facebookComment.update({
+        where: { id: comment.id },
+        data: { response: sentBefore, respondedAt: new Date(), repliedBy: 'facebook', replyError: null },
+      });
+      return { ok: true };
+    }
+  }
+  const reply = !page
     ? { error: 'ربط الصفحة بفيسبوك انتهى، اربطها من جديد', retry: false }
     : settings.responseMethod === 'ai' ? await writeWithAgent(comment, settings) : pickFixed(settings);
 
   if (!reply.text) {
     await db().facebookComment.update({
       where: { id: comment.id },
-      data: { replyError: reply.error || null, ...(reply.retry ? {} : { replyAttempts: MAX_ATTEMPTS }) },
+      data: { replyError: reply.error, ...(reply.retry ? {} : { replyAttempts: MAX_ATTEMPTS }) },
     });
     announce(comment);
     return { ok: false };
@@ -123,21 +155,25 @@ async function answerNewComment(comment) {
   return answerComment(comment, settings);
 }
 
-/** Minute job. Only comments written after the automatic reply was switched on, and not older than a day. */
+/** A page or post that starts answering does so from now on; what already waits is left to staff or to "answer the waiting ones". */
+const leaveWaitingToStaff = (where) =>
+  db().facebookComment.updateMany({ where: { ...where, respondedAt: null }, data: { replyAttempts: MAX_ATTEMPTS } });
+
+/** Minute job, for comments of the last day. */
 async function answerWaitingComments({ limit = 10, now = new Date() } = {}) {
   const where = { responseMethod: { in: ['ai', 'fixed'] } };
   const [pages, posts] = await Promise.all([
-    db().pageResponseSettings.findMany({ where, select: { pageId: true, companyId: true, updatedAt: true } }),
-    db().postResponseSettings.findMany({ where, select: { postId: true, companyId: true, updatedAt: true } }),
+    db().pageResponseSettings.findMany({ where, select: { pageId: true, companyId: true } }),
+    db().postResponseSettings.findMany({ where, select: { postId: true, companyId: true } }),
   ]);
-  const since = new Date(now.getTime() - DAY_MS);
-  const targets = [...pages, ...posts].map(({ updatedAt, ...key }) => ({ ...key, createdTime: { gte: updatedAt > since ? updatedAt : since } }));
+  const targets = [...pages, ...posts];
   if (!targets.length) return 0;
 
   const waiting = await db().facebookComment.findMany({
     where: {
       respondedAt: null,
       isFiltered: false,
+      createdTime: { gte: new Date(now.getTime() - DAY_MS) },
       createdAt: { lte: new Date(now.getTime() - DELAY_MS) },
       replyAttempts: { lt: MAX_ATTEMPTS },
       AND: [{ OR: targets }, { OR: [{ replyAttempts: 0 }, { updatedAt: { lte: new Date(now.getTime() - RETRY_MS) } }] }],
@@ -174,4 +210,4 @@ async function answerPost({ postId, companyId }) {
   return { queued: waiting.length, automatic: true, done };
 }
 
-module.exports = { answerNewComment, answerWaitingComments, answerPost, answerComment, replySettings, MAX_ATTEMPTS };
+module.exports = { leaveWaitingToStaff, isAutomatic, answerNewComment, answerWaitingComments, answerPost, answerComment, replySettings, MAX_ATTEMPTS };

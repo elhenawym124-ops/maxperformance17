@@ -1,179 +1,10 @@
 const { getSharedPrismaClient } = require('../services/sharedDatabase');
 // const prisma = getSharedPrismaClient(); // ❌ Removed to prevent early loading issues
 
-const { deliverReply } = require('../services/comments/reply');
-const { answerPost } = require('../services/comments/autoReply');
+const { deliverReply, pageOf } = require('../services/comments/reply');
+const { answerPost, leaveWaitingToStaff, isAutomatic } = require('../services/comments/autoReply');
 const graph = require('../services/comments/graph');
 const { parseVariations } = require('../utils/commentReplyVariations');
-
-// Get all Facebook comments with filtering and pagination
-const getFacebookComments = async (req, res) => {
-  try {
-    // الحصول على companyId من المستخدم المصادق عليه
-    const user = req.user;
-
-    if (!user || !user.companyId) {
-      return res.status(401).json({
-        success: false,
-        error: 'مستخدم غير صالح'
-      });
-    }
-
-    const companyId = user.companyId;
-
-    // Get query parameters for filtering and pagination
-    const {
-      page = 1,
-      limit = 20,
-      search = '',
-      startDate,
-      endDate,
-      status = 'all'
-    } = req.query;
-
-    // Calculate pagination
-    const skip = (parseInt(page) - 1) * parseInt(limit);
-    const take = parseInt(limit);
-
-    // Build where clause
-    let whereClause = {
-      companyId: companyId
-    };
-
-    // Add search filter
-    if (search) {
-      whereClause.OR = [
-        { message: { contains: search } },
-        { senderName: { contains: search } },
-        { postId: { contains: search } }
-      ];
-    }
-
-    // Add date filters
-    if (startDate || endDate) {
-      whereClause.createdTime = {};
-      if (startDate) {
-        whereClause.createdTime.gte = new Date(startDate);
-      }
-      if (endDate) {
-        whereClause.createdTime.lte = new Date(endDate);
-      }
-    }
-
-    // Add status filter
-    if (status === 'responded') {
-      whereClause.NOT = { respondedAt: null };
-    } else if (status === 'pending') {
-      whereClause.respondedAt = null;
-      whereClause.isFiltered = false;
-    }
-
-    // Get comments
-    const comments = await getSharedPrismaClient().facebookComment.findMany({
-      where: whereClause,
-      skip: skip,
-      take: take,
-      orderBy: {
-        createdTime: 'desc'
-      },
-      include: {
-        company: {
-          select: {
-            name: true
-          }
-        }
-      }
-    });
-
-    // Get total count for pagination
-    const totalCount = await getSharedPrismaClient().facebookComment.count({
-      where: whereClause
-    });
-
-    res.json({
-      success: true,
-      data: comments,
-      pagination: {
-        currentPage: parseInt(page),
-        totalPages: Math.ceil(totalCount / take),
-        totalCount: totalCount,
-        hasNext: skip + take < totalCount,
-        hasPrevious: page > 1
-      }
-    });
-  } catch (error) {
-    console.error(' Error fetching Facebook comments:', error);
-    res.status(500).json({
-      success: false,
-      error: error.message
-    });
-  }
-};
-
-// Get a specific Facebook comment by ID
-const getFacebookCommentById = async (req, res) => {
-  try {
-    // الحصول على companyId من المستخدم المصادق عليه
-    const user = req.user;
-
-    if (!user || !user.companyId) {
-      return res.status(401).json({
-        success: false,
-        error: 'مستخدم غير صالح'
-      });
-    }
-
-    const companyId = user.companyId;
-    const { id } = req.params;
-
-    // Find comment with company isolation
-    const comment = await getSharedPrismaClient().facebookComment.findFirst({
-      where: {
-        id: id,
-        companyId: companyId
-      },
-      include: {
-        company: {
-          select: {
-            name: true
-          }
-        }
-      }
-    });
-
-    if (!comment) {
-      return res.status(404).json({
-        success: false,
-        error: 'Comment not found'
-      });
-    }
-
-    res.json({
-      success: true,
-      data: comment
-    });
-  } catch (error) {
-    console.error(' Error fetching Facebook comment:', error);
-    res.status(500).json({
-      success: false,
-      error: error.message
-    });
-  }
-};
-
-// Update a Facebook comment (mainly for response)
-const updateFacebookComment = async (req, res) => {
-  const { id } = req.params;
-  const text = String(req.body.response || '').trim();
-  if (text) return sendManualResponseToFacebook(req, res);
-  const cleared = await getSharedPrismaClient().facebookComment.updateMany({
-    where: { id, companyId: req.user?.companyId || '' },
-    data: { response: null, respondedAt: null, repliedBy: null, replyError: null }
-  });
-  return cleared.count
-    ? res.json({ success: true })
-    : res.status(404).json({ success: false, error: 'الكومنت مش موجود' });
-};
 
 /** The comment and its page, or an answer already sent to the client. */
 async function commentWithPage(req, res) {
@@ -184,8 +15,8 @@ async function commentWithPage(req, res) {
     res.status(404).json({ success: false, error: 'الكومنت مش موجود' });
     return null;
   }
-  const page = comment.pageId ? await require('../utils/allFunctions').getPageToken(comment.pageId) : null;
-  if (!page?.pageAccessToken) {
+  const page = await pageOf(comment);
+  if (!page) {
     res.status(409).json({ success: false, error: 'ربط الصفحة بفيسبوك انتهى، اربطها من جديد' });
     return null;
   }
@@ -200,6 +31,7 @@ const sendManualResponseToFacebook = async (req, res) => {
     if (!text) return res.status(400).json({ success: false, error: 'اكتب الرد الأول' });
     const found = await commentWithPage(req, res);
     if (!found) return undefined;
+    if (found.comment.respondedAt) return res.status(409).json({ success: false, error: 'الكومنت اترد عليه قبل كده' });
 
     const sent = await deliverReply(found.comment, {
       publicText: mode === 'private' ? undefined : text,
@@ -235,8 +67,8 @@ const setCommentVisibility = async (req, res) => {
 
 /** Leaves our list only once it is gone from Facebook. */
 async function removeComment(comment) {
-  const page = comment.pageId ? await require('../utils/allFunctions').getPageToken(comment.pageId) : null;
-  if (!page?.pageAccessToken) return { ok: false, error: 'ربط الصفحة بفيسبوك انتهى، اربطها من جديد' };
+  const page = await pageOf(comment);
+  if (!page) return { ok: false, error: 'ربط الصفحة بفيسبوك انتهى، اربطها من جديد' };
   const result = comment.filterReason === 'removed' || comment.filterReason?.startsWith('delete:')
     ? { ok: true }
     : await graph.remove(comment.commentId, page.pageAccessToken);
@@ -279,203 +111,6 @@ const bulkDeleteFacebookComments = async (req, res) => {
   } catch (error) {
     console.error('❌ [COMMENT] bulk delete failed:', error);
     return res.status(500).json({ success: false, error: 'الكومنتات ما اتمسحتش، جرّب تاني' });
-  }
-};
-
-// Get comment statistics
-const getCommentStats = async (req, res) => {
-  try {
-    // الحصول على companyId من المستخدم المصادق عليه
-    const user = req.user;
-
-    if (!user || !user.companyId) {
-      return res.status(401).json({
-        success: false,
-        error: 'مستخدم غير صالح'
-      });
-    }
-
-    const companyId = user.companyId;
-
-    // Get total comments
-    const totalComments = await getSharedPrismaClient().facebookComment.count({
-      where: { companyId: companyId }
-    });
-
-    // Get responded comments
-    const respondedComments = await getSharedPrismaClient().facebookComment.count({
-      where: {
-        companyId: companyId,
-        NOT: { respondedAt: null }
-      }
-    });
-
-    // Get pending comments
-    const pendingComments = await getSharedPrismaClient().facebookComment.count({
-      where: {
-        companyId: companyId,
-        respondedAt: null,
-        isFiltered: false
-      }
-    });
-
-    // Get recent comments (last 7 days)
-    const oneWeekAgo = new Date();
-    oneWeekAgo.setDate(oneWeekAgo.getDate() - 7);
-
-    const recentComments = await getSharedPrismaClient().facebookComment.count({
-      where: {
-        companyId: companyId,
-        createdTime: {
-          gte: oneWeekAgo
-        }
-      }
-    });
-
-    res.json({
-      success: true,
-      data: {
-        total: totalComments,
-        responded: respondedComments,
-        pending: pendingComments,
-        recent: recentComments,
-        responseRate: totalComments > 0 ? Math.round((respondedComments / totalComments) * 100) : 0
-      }
-    });
-  } catch (error) {
-    console.error(' Error fetching comment statistics:', error);
-    res.status(500).json({
-      success: false,
-      error: error.message
-    });
-  }
-};
-
-// NEW: Get all Facebook posts (comments grouped by postId)
-const getFacebookPosts = async (req, res) => {
-  try {
-    // الحصول على companyId من المستخدم المصادق عليه
-    const user = req.user;
-
-    if (!user || !user.companyId) {
-      return res.status(401).json({
-        success: false,
-        error: 'مستخدم غير صالح'
-      });
-    }
-
-    const companyId = user.companyId;
-
-    // Get query parameters for filtering and pagination
-    const {
-      page = 1,
-      limit = 20,
-      search = '',
-      startDate,
-      endDate,
-      status = 'all'
-    } = req.query;
-
-    // Calculate pagination
-    const skip = (parseInt(page) - 1) * parseInt(limit);
-    const take = parseInt(limit);
-
-    // First get distinct post IDs with comments
-    const posts = await getSharedPrismaClient().facebookComment.groupBy({
-      by: ['postId', 'pageId'],
-      where: {
-        companyId: companyId,
-        postId: search ? { contains: search } : undefined,
-        createdTime: {
-          gte: startDate ? new Date(startDate) : undefined,
-          lte: endDate ? new Date(endDate) : undefined
-        }
-      },
-      orderBy: {
-        _max: {
-          createdTime: 'desc'
-        }
-      },
-      take: take,
-      skip: skip
-    });
-
-    // Get total count for pagination
-    const totalPosts = await getSharedPrismaClient().facebookComment.groupBy({
-      by: ['postId'],
-      where: {
-        companyId: companyId,
-        postId: search ? { contains: search } : undefined,
-        createdTime: {
-          gte: startDate ? new Date(startDate) : undefined,
-          lte: endDate ? new Date(endDate) : undefined
-        }
-      }
-    });
-
-    // Get detailed information for each post
-    const postDetails = [];
-    for (const post of posts) {
-      const comments = await getSharedPrismaClient().facebookComment.findMany({
-        where: {
-          postId: post.postId,
-          companyId: companyId
-        },
-        include: {
-          company: {
-            select: {
-              name: true
-            }
-          }
-        },
-        orderBy: {
-          createdTime: 'desc'
-        }
-      });
-
-      // Calculate post statistics
-      const totalComments = comments.length;
-      const respondedComments = comments.filter(comment => comment.respondedAt !== null).length;
-      const responseRate = totalComments > 0 ? Math.round((respondedComments / totalComments) * 100) : 0;
-
-      // Get latest comment for preview
-      const latestComment = comments.length > 0 ? comments[0] : null;
-
-      postDetails.push({
-        postId: post.postId,
-        pageId: post.pageId,
-        totalComments,
-        respondedComments,
-        pendingComments: comments.filter(c => !c.respondedAt && !c.isFiltered).length,
-        responseRate,
-        latestComment: latestComment ? {
-          id: latestComment.id,
-          message: latestComment.message,
-          senderName: latestComment.senderName,
-          createdTime: latestComment.createdTime
-        } : null,
-        firstCommentTime: comments.length > 0 ? comments[comments.length - 1].createdTime : null,
-        lastCommentTime: comments.length > 0 ? comments[0].createdTime : null
-      });
-    }
-
-    res.json({
-      success: true,
-      data: postDetails,
-      pagination: {
-        currentPage: parseInt(page),
-        totalPages: Math.ceil(totalPosts.length / take),
-        totalCount: totalPosts.length,
-        hasNext: skip + take < totalPosts.length,
-        hasPrevious: page > 1
-      }
-    });
-  } catch (error) {
-    console.error(' Error fetching Facebook posts:', error);
-    res.status(500).json({
-      success: false,
-      error: error.message
-    });
   }
 };
 
@@ -563,6 +198,8 @@ const setPostResponseMethod = async (req, res) => {
     }
     const { data, error } = replyChoice(req.body);
     if (error) return res.status(400).json({ success: false, error });
+    const before = await getSharedPrismaClient().postResponseSettings.findUnique({ where: { postId_companyId: { postId, companyId } } });
+    if (isAutomatic(data) && !isAutomatic(before)) await leaveWaitingToStaff({ postId, companyId });
     const saved = await getSharedPrismaClient().postResponseSettings.upsert({
       where: { postId_companyId: { postId, companyId } },
       update: data,
@@ -622,6 +259,8 @@ const setPageResponseMethod = async (req, res) => {
     const { data, error } = replyChoice({ responseMethod: 'manual', ...req.body });
     if (error) return res.status(400).json({ success: false, error });
     if (typeof req.body.delayReply === 'boolean') data.delayReply = req.body.delayReply;
+    const before = await db.pageResponseSettings.findUnique({ where: { pageId_companyId: { pageId, companyId } } });
+    if (isAutomatic(data) && !isAutomatic(before)) await leaveWaitingToStaff({ pageId, companyId });
     const saved = await db.pageResponseSettings.upsert({
       where: { pageId_companyId: { pageId, companyId } },
       update: data,
@@ -1006,16 +645,11 @@ async function transferPageSettings(req, res) {
 }
 
 module.exports = {
-  getFacebookComments,
-  getFacebookCommentById,
-  updateFacebookComment,
   sendManualResponseToFacebook,
   setCommentVisibility,
   deleteFacebookComment,
   bulkDeleteFacebookComments,
-  getCommentStats,
   // NEW exports
-  getFacebookPosts,
   getCommentsByPostId,
   setPostResponseMethod,
   getPostResponseMethod,

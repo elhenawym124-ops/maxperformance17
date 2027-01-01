@@ -2,16 +2,13 @@ jest.mock('../../services/sharedDatabase', () => ({
   getSharedPrismaClient: () => global.__mockDb,
 }));
 
-jest.mock('../../utils/allFunctions', () => ({
-  getPageToken: jest.fn(async () => ({ pageAccessToken: 'page-token', pageId: 'page-1' })),
-}));
-
 jest.mock('../../services/comments/reply', () => ({
+  pageOf: jest.fn(async () => ({ pageAccessToken: 'page-token', pageId: 'page-1' })),
   deliverReply: jest.fn(async () => ({ ok: true, replyId: 'reply-1', messageId: 'mid-1', error: null })),
 }));
 
 const automation = require('../../services/social/socialAutomationService');
-const { deliverReply } = require('../../services/comments/reply');
+const { deliverReply, pageOf } = require('../../services/comments/reply');
 
 const { describe, it, beforeEach } = global;
 
@@ -125,8 +122,7 @@ describe('socialAutomationService — engine', () => {
   });
 
   it('records a FAILED run when the page token is missing', async () => {
-    const { getPageToken } = require('../../utils/allFunctions');
-    getPageToken.mockResolvedValueOnce(null);
+    pageOf.mockResolvedValueOnce(null);
     const result = await automation.processComment(baseComment);
     expect(result).toEqual({ status: 'FAILED', reason: 'no_page_token' });
     expect(global.__mockDb.socialAutomationRun.create).toHaveBeenCalledWith(

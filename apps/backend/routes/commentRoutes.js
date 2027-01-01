@@ -9,34 +9,6 @@ router.use((req, res, next) => {
   next();
 });
 
-// Get comment statistics
-router.get(
-  "/facebook-comments/stats",
-  verifyToken.authenticateToken,
-  commentController.getCommentStats,
-);
-
-// Get all comments with filtering and pagination
-router.get(
-  "/facebook-comments",
-  verifyToken.authenticateToken,
-  commentController.getFacebookComments,
-);
-
-// Get a specific comment by ID
-router.get(
-  "/facebook-comments/:id",
-  verifyToken.authenticateToken,
-  commentController.getFacebookCommentById,
-);
-
-// Update comment response
-router.put(
-  "/facebook-comments/:id",
-  verifyToken.authenticateToken,
-  commentController.updateFacebookComment,
-);
-
 // Dedicated endpoint for sending manual responses to Facebook
 router.post(
   "/facebook-comments/:id/send-response",
@@ -62,13 +34,6 @@ router.delete(
   "/facebook-comments",
   verifyToken.authenticateToken,
   commentController.bulkDeleteFacebookComments,
-);
-
-// NEW: Get all Facebook posts (comments grouped by postId)
-router.get(
-  "/facebook-posts",
-  verifyToken.authenticateToken,
-  commentController.getFacebookPosts,
 );
 
 // NEW: Get comments for a specific post
