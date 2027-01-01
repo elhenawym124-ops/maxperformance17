@@ -4,7 +4,13 @@ const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
 const { getSharedPrismaClient } = require('../../services/sharedDatabase');
 
-describe('Login API Tests', () => {
+// These tests create and delete users, so they run only on a database of this computer whose name says "test".
+// Prisma reads apps/backend/.env by itself, so an address that nobody passed here can still be set.
+const urls = [process.env.DATABASE_URL, process.env.POSTGRES_URL, process.env.DIRECT_URL].filter(Boolean);
+const onTestDatabase =
+  urls.length > 0 && urls.every((url) => /@(localhost|127\.0\.0\.1)(:\d+)?\/[^?]*test/i.test(url));
+
+(onTestDatabase ? describe : describe.skip)('Login API Tests', () => {
   let app;
   let prisma;
   let testUser;
@@ -152,7 +158,6 @@ describe('Login API Tests', () => {
         if (response.body.data.user.company) {
           expect(response.body.data.user.company).toHaveProperty('id');
           expect(response.body.data.user.company).toHaveProperty('name');
-          expect(response.body.data.user.company).toHaveProperty('plan');
         }
       }
     });
@@ -372,6 +377,8 @@ describe('Login API Tests', () => {
 
       const response = await request(app)
         .post('/api/v1/auth/login')
+        // The tests before this one used up the tries of their address.
+        .set('cf-connecting-ip', '192.0.2.9')
         .send({
           email: 'inactive@test.com',
           password: 'Test123!'

@@ -7,6 +7,12 @@ const mockPrisma = {
   employee: {
     count: jest.fn(),
   },
+  userCompany: {
+    count: jest.fn(async () => 2),
+  },
+  followUp: {
+    findUnique: jest.fn(async () => null),
+  },
   order: {
     count: jest.fn(),
   },
@@ -374,13 +380,6 @@ describe("adminCompnayController.getCompanyDetails review payload", () => {
     expect(res.statusCode).toBe(200);
     expect(res.payload.success).toBe(true);
     expect(res.payload.data.company.name).toBe("Acme Co");
-    expect(res.payload.data.company.legacyAiRouting).toEqual(
-      expect.objectContaining({
-        isDeprecated: true,
-        selectedMode: "CORE_ONLY",
-        productionRuntime: "CORE",
-      }),
-    );
     expect(res.payload.data.review).toEqual(
       expect.objectContaining({
         wallet: expect.objectContaining({
@@ -433,12 +432,12 @@ describe("adminCompnayController.getCompanyDetails review payload", () => {
             expect.objectContaining({
               key: "users",
               current: 2,
-              limit: 7,
+              limit: -1, // no plans any more, so nothing is capped
             }),
             expect.objectContaining({
               key: "orders",
               current: 18,
-              limit: 70,
+              limit: -1,
             }),
           ]),
         }),

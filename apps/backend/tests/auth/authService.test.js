@@ -1,19 +1,7 @@
 const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
-const { getSharedPrismaClient } = require('../../services/sharedDatabase');
 
 describe('Authentication Service', () => {
-  let prisma;
-
-  beforeAll(() => {
-    prisma = getSharedPrismaClient();
-  });
-
-  afterAll(async () => {
-    // Cleanup test data
-    await prisma.$disconnect();
-  });
-
   describe('Password Hashing', () => {
     test('should hash password correctly', async () => {
       const password = 'TestPassword123!';
