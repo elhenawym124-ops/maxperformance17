@@ -1,4 +1,5 @@
 // Pure marketplace content policy checks (Amazon, noon, Jumia). No I/O here.
+const { findForeignBrand } = require('./marketplaceListingBrands');
 
 const AMAZON_TITLE_MAX = 200;
 const AMAZON_TITLE_WARN = 75;
@@ -228,6 +229,135 @@ function noonImageIssues(images, warnings, seenW) {
   }
 }
 
+const MATERIAL_WORDS = new Set([
+  'cotton', 'قطن', 'polyester', 'بوليستر', 'wool', 'صوف', 'silk', 'حرير', 'linen', 'كتان',
+  'leather', 'جلد', 'metal', 'معدن', 'steel', 'stainless', 'wood', 'خشب', 'plastic', 'بلاستيك',
+  'bamboo', 'خيزران', 'ceramic', 'سيراميك', 'glass', 'زجاج', 'rubber', 'مطاط', 'nylon', 'نايلون',
+  'spandex', 'elastane', 'lycra', 'viscose', 'فيسكوز', 'denim', 'جينز', 'fleece', 'acrylic',
+  'cashmere', 'كشمير', 'canvas', 'قماش', 'fabric', 'microfiber', 'مايكروفايبر', 'foam', 'فوم',
+  'sponge', 'اسفنج', 'paper', 'ورق', 'cardboard', 'كرتون', 'concrete', 'cement', 'silicon',
+  'silicone', 'سيليكون', 'aluminum', 'aluminium', 'الومنيوم', 'copper', 'نحاس', 'iron', 'حديد',
+  'gold', 'ذهب', 'silver', 'فضة', 'brass', 'titanium', 'tin', 'zinc',
+]);
+
+const CLAIM_PATTERNS = [
+  /(?<![\p{L}\p{N}])best(?![\p{L}\p{N}])/giu,
+  /(?<![\p{L}\p{N}])number\s+one(?![\p{L}\p{N}])/giu,
+  /#\s*1(?!\d)/gu,
+  /(?<![\p{L}\p{N}])original(?![\p{L}\p{N}])/giu,
+  /(?<![\p{L}\p{N}])افضل(?![\p{L}\p{N}])/gu,
+  /(?<![\p{L}\p{N}])اصلي(?![\p{L}\p{N}])/gu,
+  /(?<![\p{L}\p{N}])رقم\s*1(?!\d)/gu,
+  /(?<![\p{L}\p{N}])مضمون\s*100/gu,
+];
+const MEDICAL_CLAIM_RE = /(?<![\p{L}\p{N}])(?:cures?|treats?|heals?|يعالج|يشفي|علاج\s+نهائي)(?![\p{L}\p{N}])/giu;
+
+function normalizeClaimText(text) {
+  return str(text)
+    .replace(/[\u064B-\u0652\u0640]/g, '')
+    .replace(/[أإآ]/g, 'ا')
+    .toLowerCase();
+}
+
+function promoRanges(haystack) {
+  const ranges = [];
+  PROMO_PHRASES.forEach((phrase) => {
+    const needle = normalizeClaimText(phrase).replace(/\s+/g, ' ');
+    let from = 0;
+    while (needle && from <= haystack.length) {
+      const idx = haystack.indexOf(needle, from);
+      if (idx === -1) break;
+      ranges.push({ start: idx, end: idx + needle.length });
+      from = idx + needle.length;
+    }
+  });
+  return ranges;
+}
+
+function isCoveredByPromo(hit, ranges) {
+  return ranges.some((range) => hit.start >= range.start && hit.end <= range.end);
+}
+
+function contentClaimIssues(draft, warnings, seenW) {
+  TEXT_FIELDS.forEach(({ field, source }) => {
+    const raw = draft[source];
+    if (isBlankValue(raw)) return;
+    const text = field.startsWith('bullets') ? bulletText(raw) : str(raw);
+    if (isBlankValue(text)) return;
+    const haystack = normalizeClaimText(text);
+    const promos = promoRanges(haystack);
+
+    const hits = [];
+    CLAIM_PATTERNS.forEach((re) => {
+      re.lastIndex = 0;
+      let match;
+      while ((match = re.exec(haystack)) !== null) {
+        hits.push({ start: match.index, end: match.index + match[0].length });
+        if (match[0].length === 0) re.lastIndex += 1;
+      }
+    });
+    const hundredRe = /100\s*%/g;
+    let match;
+    while ((match = hundredRe.exec(haystack)) !== null) {
+      const rest = haystack.slice(match.index + match[0].length);
+      const word = (rest.match(/^\s*([\p{L}]+)/u) || [])[1];
+      if (word && MATERIAL_WORDS.has(word)) continue;
+      hits.push({ start: match.index, end: match.index + match[0].length });
+    }
+    if (hits.some((hit) => !isCoveredByPromo(hit, promos))) {
+      addOnce(warnings, seenW, field, 'content-claim', 'يحتوي على ادعاء غير مسموح (أفضل/أصلي/100%)');
+    }
+
+    MEDICAL_CLAIM_RE.lastIndex = 0;
+    if (MEDICAL_CLAIM_RE.test(haystack)) {
+      addOnce(warnings, seenW, field, 'content-medical-claim', 'يحتوي على ادعاء طبي (علاج أو شفاء)');
+    }
+  });
+}
+
+function brandIssues(platform, draft, blockers, warnings, seenB, seenW) {
+  TEXT_FIELDS.forEach(({ field, source }) => {
+    const raw = draft[source];
+    if (isBlankValue(raw)) return;
+    const text = field.startsWith('bullets') ? bulletText(raw) : str(raw);
+    if (isBlankValue(text)) return;
+    const hit = findForeignBrand(text, draft.brand);
+    if (!hit) return;
+    if (hit.accessory) {
+      addOnce(warnings, seenW, field, 'content-compat-brand', `يذكر علامة تجارية (${hit.brand}) كقطعة متوافقة/ملحق مع منتج آخر`);
+      return;
+    }
+    const message = `يحتوي على علامة تجارية أخرى (${hit.brand}): إما أن تكون العلامة التجارية لهذا الإعلان هي ${hit.brand} مع تفويض، أو أزل الاسم من المحتوى`;
+    if (platform === 'amazon' || platform === 'noon') {
+      addOnce(blockers, seenB, field, 'content-foreign-brand', message);
+    } else {
+      addOnce(warnings, seenW, field, 'content-foreign-brand', message);
+    }
+  });
+}
+
+function amazonQuantityIssue(draft, warnings, seenW) {
+  const patterns = [
+    /طقم\s+(\d+)\s*قطع(?:ة)?/u,
+    /(\d+)\s*قطع(?:ة)?/u,
+    /set\s+of\s+(\d+)/i,
+    /pack\s+of\s+(\d+)/i,
+    /(\d+)\s*(?:pieces|pcs|piece|pc)\b/i,
+  ];
+  let count = 0;
+  [draft.titleEn, draft.titleAr].forEach((value) => {
+    if (count > 1 || isBlankValue(value)) return;
+    const text = normalizeClaimText(value);
+    patterns.forEach((re) => {
+      const match = text.match(re);
+      if (match && Number(match[1]) > 1) count = Number(match[1]);
+    });
+  });
+  if (count > 1) {
+    addOnce(warnings, seenW, 'images', 'amazon-title-quantity', `العنوان يذكر كمية (${count}): يجب أن تُظهر الصورة الرئيسية الكمية كاملة`);
+  }
+}
+
 function allPlatformIssues(platform, draft, blockers, warnings, seenB, seenW) {
   const isNoon = platform === 'noon';
   const targetList = isNoon ? blockers : warnings;
@@ -267,6 +397,7 @@ function policyIssues({ platform, draft, images } = {}) {
 
   if (plat === 'amazon') {
     amazonTitleIssues(d, blockers, warnings, seenB, seenW);
+    amazonQuantityIssue(d, warnings, seenW);
   } else if (plat === 'noon') {
     noonTitleIssues(d, blockers, warnings, seenB, seenW);
     noonBulletIssues(d, blockers, seenB);
@@ -275,6 +406,8 @@ function policyIssues({ platform, draft, images } = {}) {
   }
 
   allPlatformIssues(plat, d, blockers, warnings, seenB, seenW);
+  brandIssues(plat, d, blockers, warnings, seenB, seenW);
+  contentClaimIssues(d, warnings, seenW);
 
   return { blockers, warnings };
 }

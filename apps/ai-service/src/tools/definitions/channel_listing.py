@@ -13,7 +13,7 @@ from urllib.parse import quote
 
 import structlog
 from agent_framework import FunctionTool
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, model_validator
 
 from src.tools.backend_client import (
     BackendAPIError,
@@ -253,6 +253,10 @@ def _format_listing(listing: dict[str, Any]) -> list[str]:
         lines.append(f"- آخر تحديث: {listing['updatedAt']}")
     if listing.get("publishedAt"):
         lines.append(f"- تاريخ النشر: {listing['publishedAt']}")
+    if listing.get("stockHeld"):
+        lines.append("- المخزون: محجوز على 0 لحد ما مراجعة المنصة تخلص")
+    if listing.get("readyToOpen"):
+        lines.append("- المراجعة خلصت: اعرض على التاجر فتح البيع بالكمية والسعر")
     draft = listing.get("draft")
     if isinstance(draft, dict) and draft:
         for key, label in (
@@ -868,7 +872,7 @@ async def channel_listing_publish(input_data: ChannelListingPublishInput) -> dic
             "POST",
             _listing_path(listing_id, "/publish"),
             company_id=company_id,
-            json_body={"draftUpdatedAt": draft_updated_at, "price": input_data.price},
+            json_body={"draftUpdatedAt": draft_updated_at, "price": input_data.price, "holdStock": True},
         )
     except Exception as exc:
         return _error_result(exc, "نشر الإعلان على المنصة")
@@ -883,12 +887,103 @@ def _format_publish(result: dict[str, Any]) -> str:
         return _format_error(result, "نشر الإعلان على المنصة")
     listing = result.get("listing") if isinstance(result.get("listing"), dict) else result
     lines = ["### إرسال الإعلان للمنصة"] + _format_listing(listing)
+    if listing.get("stockHeld"):
+        lines.append(
+            "- ملاحظة: الإعلان اتبعت بكمية 0 ومش معروض للبيع لحد ما مراجعة المنصة تخلص، "
+            "وبعدها بنفتح البيع بـ channel_listing_offer_update."
+        )
     status = str(listing.get("status") or "").upper()
     if status == "IN_REVIEW":
         lines.append("- ملاحظة: المنتج تحت المراجعة عند المنصة، مش منشور للبيع لحد ما الحالة تبقى LIVE.")
     elif status != "LIVE":
         lines.append("- ملاحظة: المنتج ما اتنشرش. راجع العوائق ورسائل المنصة.")
     return "\n".join(lines)
+
+
+# ── 10. Update listing offer ──────────────────────────────────────────────────
+class ChannelListingOfferUpdateInput(BaseModel):
+    listing_id: str = Field(description="معرف الإعلان المطلوب تحديث سعره أو كميته.")
+    draft_updated_at: str = Field(
+        description="قيمة updatedAt للإعلان من آخر قراءة أو حفظ أو تحقق."
+    )
+    price: float | None = Field(
+        default=None,
+        gt=0,
+        description="السعر الجديد على منصة البيع (اختياري لو التاجر طلب تعديل السعر).",
+    )
+    stock: int | None = Field(
+        default=None,
+        ge=0,
+        description="الكمية الجديدة المتاحة على منصة البيع (اختياري لو التاجر طلب تعديل الكمية).",
+    )
+    allow_unreviewed: bool = Field(
+        default=False,
+        description=(
+            "اقبل التعديل حتى لو مراجعة المنصة لسه ما خلصتش — استخدمه فقط لو التاجر قال "
+            "صراحة إنه راجع الإعلان بنفسه في حساب البائع بتاعه."
+        ),
+    )
+    summary: str = Field(
+        min_length=5,
+        max_length=300,
+        description=(
+            "سطر أو سطرين بالعربي للتاجر: المنتج، المنصة، الدولة، السعر أو الكمية القديمة والجديدة. "
+            "بيظهر له في طلب الموافقة."
+        ),
+    )
+    company_id: str | None = Field(default=None, description="Tenant ID (auto-injected)")
+
+    @model_validator(mode="after")
+    def _require_price_or_stock(self) -> "ChannelListingOfferUpdateInput":
+        if self.price is None and self.stock is None:
+            raise ValueError("لازم تحدد سعر جديد أو كمية جديدة (أو الاتنين).")
+        return self
+
+
+async def channel_listing_offer_update(
+    input_data: ChannelListingOfferUpdateInput,
+) -> dict[str, Any]:
+    """Update a listing's price and/or stock on the sales channel after merchant approval."""
+    company_id = _require_company(input_data.company_id)
+    if not company_id:
+        return _missing_company()
+    listing_id, error = _require_listing_id(input_data.listing_id)
+    if error:
+        return error
+    assert listing_id is not None
+    draft_updated_at = (input_data.draft_updated_at or "").strip()
+    if not draft_updated_at:
+        return _error_from_payload(
+            {"code": "DRAFT_UPDATED_AT_REQUIRED"},
+            "وقت تحديث الإعلان مطلوب عشان نتأكد إنه لسه هو نفسه.",
+        )
+    body: dict[str, Any] = {"draftUpdatedAt": draft_updated_at}
+    if input_data.price is not None:
+        body["price"] = input_data.price
+    if input_data.stock is not None:
+        body["stock"] = input_data.stock
+    if input_data.allow_unreviewed:
+        body["allowUnreviewed"] = True
+    try:
+        res = await _call(
+            "POST",
+            _listing_path(listing_id, "/offer"),
+            company_id=company_id,
+            json_body=body,
+        )
+    except Exception as exc:
+        return _error_result(exc, "تحديث السعر والمخزون على منصة البيع")
+    data, err = _unwrap(res, "تعذر تحديث السعر والمخزون على منصة البيع.")
+    if err:
+        return err
+    return {"success": True, "listing": data if isinstance(data, dict) else {}}
+
+
+def _format_offer_update(result: dict[str, Any]) -> str:
+    if not result.get("success"):
+        return _format_error(result, "تحديث السعر والمخزون على منصة البيع")
+    listing = result.get("listing") if isinstance(result.get("listing"), dict) else result
+    return "\n".join(["### تحديث السعر والمخزون على منصة البيع"] + _format_listing(listing))
 
 
 # ── FunctionTool instances ────────────────────────────────────────────────────
@@ -984,13 +1079,28 @@ channel_listing_publish_tool = FunctionTool(
     name="channel_listing_publish",
     description=(
         "انشر مسودة الإعلان على منصة البيع بعد موافقة التاجر الصريحة، باستخدام وقت تحديث "
-        "المسودة اللي رجع من آخر قراءة أو حفظ أو تحقق. محتاج موافقة التاجر دايماً."
+        "المسودة اللي رجع من آخر قراءة أو حفظ أو تحقق. الإعلان بيتبعت بكمية 0 (مش معروض للبيع) "
+        "لحد ما مراجعة المنصة تخلص، وبعدها بنفتح البيع بالكمية والسعر بـ channel_listing_offer_update. "
+        "محتاج موافقة التاجر دايماً."
     ),
     func=channel_listing_publish,
     input_model=ChannelListingPublishInput,
     format_result=_format_publish,
     # Goes live on Amazon, noon or Jumia.
     facts=ToolFacts("نشر المنتج على منصة البيع", "approval"),
+)
+
+channel_listing_offer_update_tool = FunctionTool(
+    name="channel_listing_offer_update",
+    description=(
+        "عدّل سعر أو كمية الإعلان على منصة البيع بعد موافقة التاجر الصريحة، باستخدام وقت تحديث "
+        "الإعلان اللي رجع من آخر قراءة أو حفظ أو تحقق. ابعت السعر أو الكمية أو الاتنين. "
+        "محتاج موافقة التاجر دايماً."
+    ),
+    func=channel_listing_offer_update,
+    input_model=ChannelListingOfferUpdateInput,
+    format_result=_format_offer_update,
+    facts=ToolFacts("تحديث السعر والمخزون على منصة البيع", "approval"),
 )
 
 __all_tools__ = [
@@ -1003,4 +1113,5 @@ __all_tools__ = [
     channel_listing_status_refresh_tool,
     channel_listing_draft_delete_tool,
     channel_listing_publish_tool,
+    channel_listing_offer_update_tool,
 ]

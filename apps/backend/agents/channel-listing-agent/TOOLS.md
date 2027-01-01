@@ -9,10 +9,11 @@
 - `channel_listing_validate`: تحقق من المسودة وحدّث العوائق والتحذيرات. مش بينشر حاجة.
 - `channel_listing_status_refresh`: اسأل المنصة عن حالة الإعلان الحالية.
 - `channel_listing_draft_delete`: احذف مسودة إعلان لسه ما اتنشرتش.
-- `channel_listing_publish`: انشر الإعلان بعد موافقة التاجر الصريحة. محتاج `listing_id`، `draft_updated_at` من آخر قراءة/حفظ/تحقق، و`price` بنفس سعر المسودة، و`summary` فيه المنتج والمنصة والدولة والسعر وأي خسارة مقبولة. محتاج موافقة دائمًا.
+- `channel_listing_publish`: انشر الإعلان بعد موافقة التاجر الصريحة. محتاج `listing_id`، `draft_updated_at` من آخر قراءة/حفظ/تحقق، و`price` بنفس سعر المسودة، و`summary` فيه المنتج والمنصة والدولة والسعر وأي خسارة مقبولة. محتاج موافقة دائمًا. بيتبعت بمخزون 0 لحد ما المراجعة تخلص.
+- `channel_listing_offer_update`: حدّث السعر أو الكمية لإعلان منشور، وبيه بيتفتح البيع بعد المراجعة. محتاج `listing_id`، `draft_updated_at` من آخر قراءة، و`price` أو `stock` أو الاتنين، و`summary`. محتاج موافقة دائمًا.
 
 ## أدوات مساعدة
-- `read_skill_resource`: اقرأ سياسات المنصة من `channel-listing` (`amazon.md`, `noon.md`, `jumia.md`).
+- `read_skill_resource`: اقرأ سياسات المنصة من `channel-listing` (`amazon.md`, `noon.md`, `jumia.md`) وطريقة الشغل والأخطاء والمخالفات (`listing-playbook.md`, `amazon-errors.md`, `account-health.md`).
 - `product_search`, `category_list`: افهم المنتجات والتصنيفات في المتجر.
 - `knowledge_search`, `session_search`: راجع سياسات المتجر وكلام التاجر السابق قبل ما تسأل عن حاجة.
 - `search_tools`, `platform_tools_catalog`: استعرض أدوات المنصة المتاحة.

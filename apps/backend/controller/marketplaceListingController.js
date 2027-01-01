@@ -143,10 +143,26 @@ exports.publishListing = async (req, res) => {
     const listing = await listingService.publishListing(companyId, req.params?.id, {
       draftUpdatedAt: req.body?.draftUpdatedAt,
       price: req.body?.price,
+      holdStock: req.body?.holdStock === true,
     });
     return res.json({ success: true, data: listing });
   } catch (error) {
     return handleError(res, error, 'publish');
+  }
+};
+
+exports.updateOffer = async (req, res) => {
+  try {
+    const companyId = requireCompanyId(req);
+    const listing = await listingService.updateOffer(companyId, req.params?.id, {
+      draftUpdatedAt: req.body?.draftUpdatedAt,
+      price: req.body?.price,
+      stock: req.body?.stock,
+      allowUnreviewed: req.body?.allowUnreviewed === true,
+    });
+    return res.json({ success: true, data: listing });
+  } catch (error) {
+    return handleError(res, error, 'offer');
   }
 };
 

@@ -1194,6 +1194,7 @@ roles:
     - channel_listing_status_refresh
     - channel_listing_draft_delete
     - channel_listing_publish
+    - channel_listing_offer_update
     - read_skill_resource
     - product_search
     - category_list

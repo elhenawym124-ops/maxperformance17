@@ -281,8 +281,59 @@ function productDataIssues({ product, variant, imageCount }) {
   return missing;
 }
 
+function normalizeTitle(value) {
+  return String(value === undefined || value === null ? '' : value)
+    .replace(/[\u064B-\u0652\u0640]/g, '')
+    .replace(/[أإآ]/g, 'ا')
+    .trim()
+    .toLowerCase()
+    .replace(/\s+/g, ' ');
+}
+
+function mainImageOf(listing) {
+  const list = Array.isArray(listing?.images) ? listing.images : [];
+  const first = list[0];
+  if (!first) return '';
+  return typeof first === 'string' ? first.trim() : String(first?.url || '').trim();
+}
+
+/**
+ * Duplicate listing issues against other rows of the same company + platform + country.
+ * Pure: `others` is the list of parsed listing objects from storage.
+ */
+function duplicateIssues(listing, others) {
+  const blockers = [];
+  const warnings = [];
+  if (!listing || typeof listing !== 'object') return { blockers, warnings };
+  const title = normalizeTitle(listing?.draft?.titleEn);
+  const sku = String(listing.sku || '').trim();
+  const image = mainImageOf(listing);
+  (Array.isArray(others) ? others : []).forEach((other) => {
+    if (!other || typeof other !== 'object') return;
+    if (listing.id && other.id && String(other.id) === String(listing.id)) return;
+    const otherTitle = normalizeTitle(other?.draft?.titleEn);
+    const sameProduct = String(other.productId || '') === String(listing.productId || '');
+    if (title && otherTitle && title === otherTitle) {
+      if (!sameProduct) {
+        blockers.push({ field: 'titleEn', message: 'يوجد إعلان آخر لمنتج مختلف بنفس العنوان الإنجليزي على نفس المنصة' });
+      } else if (String(other.variantId || '') !== String(listing.variantId || '')) {
+        warnings.push({ field: 'titleEn', message: 'نسخة أخرى من نفس المنتج لها نفس العنوان الإنجليزي' });
+      }
+    }
+    if (sku && String(other.sku || '').trim() === sku) {
+      blockers.push({ field: 'sku', message: 'رمز SKU مستخدم بالفعل في إعلان آخر على نفس المنصة' });
+    }
+    if (image && mainImageOf(other) === image && !sameProduct) {
+      warnings.push({ field: 'images', message: 'الصورة الرئيسية مستخدمة في منتج آخر على نفس المنصة' });
+    }
+  });
+  return { blockers, warnings };
+}
+
 module.exports = {
   CURRENCY_BY_COUNTRY,
+  duplicateIssues,
+  normalizeTitle,
   SERVICE_FILLED_KEYS,
   isValidGtin,
   isValidSkuBarcode,

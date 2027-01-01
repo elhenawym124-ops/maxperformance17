@@ -10,6 +10,7 @@ const {
   roundPrice,
 } = require('./marketplaceListingShared');
 const { resolveDef, hasSelector, languageTag, wrapValue, schemaToFields } = require('./marketplaceListingAmazonSchema');
+const { amazonHint } = require('./marketplaceListingAmazonHints');
 
 const HOST = 'sellingpartnerapi-eu.amazon.com';
 const BASE = `https://${HOST}`;
@@ -160,9 +161,13 @@ function parseIssues(json) {
   const blockers = [];
   const warnings = [];
   (Array.isArray(json?.issues) ? json.issues : []).forEach((issue) => {
+    const code = issue?.code;
+    const hint = amazonHint(code);
+    const baseMessage = issue?.message || (code !== undefined && code !== null ? String(code) : 'مشكلة من أمازون');
     const entry = {
-      field: Array.isArray(issue?.attributeNames) && issue.attributeNames[0] ? issue.attributeNames[0] : (issue?.code || 'amazon'),
-      message: issue?.message || issue?.code || 'مشكلة من أمازون',
+      field: Array.isArray(issue?.attributeNames) && issue.attributeNames[0] ? issue.attributeNames[0] : (code || 'amazon'),
+      code,
+      message: hint ? `${baseMessage} — الحل: ${hint}` : baseMessage,
     };
     if (String(issue?.severity || '').toUpperCase() === 'ERROR') blockers.push(entry);
     else if (String(issue?.severity || '').toUpperCase() === 'WARNING') warnings.push(entry);
@@ -239,6 +244,63 @@ async function publish(listing, ctx) {
   };
 }
 
+async function updateOffer(listing, ctx, { price, stock } = {}) {
+  const session = await getSession(ctx);
+  const sellerId = sellerIdOf(session);
+  const sku = String(listing.sku || '').trim();
+  const draft = listing.draft || {};
+  const productType = String(draft.category || '').trim();
+  if (!sku) throw listingError('INVALID_INPUT', 400, 'رمز SKU مطلوب');
+  if (!productType) throw listingError('INVALID_INPUT', 400, 'فئة المنتج مطلوبة');
+  const schema = await fetchSchema(session, ctx, productType);
+  const props = schema?.properties && typeof schema.properties === 'object' ? schema.properties : {};
+  const selectors = { marketplaceId: marketplaceIdOf(session), languageTag: languageTag(schema, 'en') };
+  const patches = [];
+  if (stock !== undefined && stock !== null) {
+    const quantity = Math.max(0, Math.floor(Number(stock) || 0));
+    const raw = [{ fulfillment_channel_code: 'DEFAULT', quantity }];
+    const value = props.fulfillment_availability
+      ? wrapValue(resolveDef(schema, props.fulfillment_availability), raw, selectors)
+      : raw;
+    patches.push({ op: 'replace', path: '/attributes/fulfillment_availability', value });
+  }
+  if (price !== undefined && price !== null) {
+    const amount = roundPrice(price);
+    const raw = [{
+      currency: listing.pricing?.currency || 'EGP',
+      our_price: [{ schedule: [{ value_with_tax: amount }] }],
+    }];
+    if (props.purchasable_offer) {
+      const value = wrapValue(resolveDef(schema, props.purchasable_offer), raw, selectors);
+      patches.push({ op: 'replace', path: '/attributes/purchasable_offer', value });
+    } else if (props.standard_price) {
+      const value = wrapValue(resolveDef(schema, props.standard_price), amount, selectors);
+      patches.push({ op: 'replace', path: '/attributes/standard_price', value });
+    } else {
+      patches.push({ op: 'replace', path: '/attributes/purchasable_offer', value: raw });
+    }
+  }
+  const { json } = await callPlatformJson(
+    session,
+    'Amazon',
+    'PATCH',
+    `${BASE}/listings/2021-08-01/items/${encodeURIComponent(sellerId)}/${encodeURIComponent(sku)}`,
+    {
+      query: { marketplaceIds: marketplaceIdOf(session), includedData: 'issues' },
+      body: { productType, patches },
+    },
+  );
+  const { blockers, warnings } = parseIssues(json);
+  const status = String(json?.status || '').toUpperCase();
+  if (status !== 'ACCEPTED' || blockers.length > 0) {
+    const messages = blockers.map((item) => item.message);
+    throw platformRejected(messages[0] || `أمازون لم تقبل تحديث العرض (${status || 'UNKNOWN'})`, {
+      errors: blockers,
+    });
+  }
+  return { warnings };
+}
+
 async function fetchStatus(listing, ctx) {
   const session = await getSession(ctx);
   const sellerId = sellerIdOf(session);
@@ -250,6 +312,7 @@ async function fetchStatus(listing, ctx) {
     return {
       status: 'FAILED',
       remote: { id: listing.remote?.id || sku, status: 'NOT_FOUND', messages: ['الإعلان غير موجود في أمازون'] },
+      approved: false,
     };
   }
   const json = await readJsonSafe(res);
@@ -265,6 +328,7 @@ async function fetchStatus(listing, ctx) {
   if (blockers.length > 0) status = 'REJECTED';
   else if (statuses.includes('BUYABLE')) status = 'LIVE';
   const messages = [...blockers, ...warnings].map((item) => item.message);
+  const approved = blockers.length === 0 && (statuses.includes('DISCOVERABLE') || statuses.includes('BUYABLE'));
   return {
     status,
     remote: {
@@ -272,6 +336,7 @@ async function fetchStatus(listing, ctx) {
       status: statuses.join(',') || summary.status || 'UNKNOWN',
       messages,
     },
+    approved,
   };
 }
 
@@ -282,9 +347,11 @@ module.exports = {
   validate,
   publish,
   fetchStatus,
+  updateOffer,
   // exported for unit tests
   wrapValue,
   buildAttributes,
+  parseIssues,
   schemaToFields,
   clearAmazonCaches,
 };

@@ -84,6 +84,7 @@ router.put('/listings/draft', canManageConnections, listingController.saveDraft)
 router.get('/listings/:id', listingController.getListing);
 router.post('/listings/:id/validate', canManageConnections, listingController.validateListing);
 router.post('/listings/:id/publish', canManageConnections, listingController.publishListing);
+router.post('/listings/:id/offer', canManageConnections, listingController.updateOffer);
 router.post('/listings/:id/refresh', canManageConnections, listingController.refreshListing);
 router.delete('/listings/:id', canManageConnections, listingController.deleteListing);
 

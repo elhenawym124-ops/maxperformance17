@@ -216,6 +216,38 @@ function stepError(err, step, remoteId) {
   return out;
 }
 
+async function upsertPrice(session, { sku, countryCode, price }) {
+  const { json } = await callPlatformJson(session, 'Noon', 'POST', `${BASE}/pricing/v1/pricing/upsert`, {
+    body: {
+      items: [{ partner_sku: sku, country_code: countryCode, price, is_active: true }],
+    },
+  });
+  statusOkItem(Array.isArray(json?.items) ? json.items[0] : null, 'pricing');
+}
+
+async function resolveWarehouse(session, draft) {
+  const preset = draft?.warehouseCode ? String(draft.warehouseCode).trim() : '';
+  if (preset) return { warehouseCode: preset, reason: null };
+  try {
+    const { json } = await callPlatformJson(session, 'Noon', 'POST', `${BASE}/warehouse-platform/v1/warehouses/list`, { body: {} });
+    const warehouses = (Array.isArray(json?.warehouses) ? json.warehouses : []).filter((w) => w && w.is_active !== false);
+    if (warehouses.length === 1) {
+      const code = String(warehouses[0].warehouse_code || '').trim();
+      return { warehouseCode: code, reason: code ? null : 'none' };
+    }
+    return { warehouseCode: '', reason: warehouses.length === 0 ? 'none' : 'multiple' };
+  } catch {
+    return { warehouseCode: '', reason: 'error' };
+  }
+}
+
+async function updateStock(session, { warehouseCode, sku, stock }) {
+  const { json } = await callPlatformJson(session, 'Noon', 'POST', `${BASE}/stock/v1/stock-update`, {
+    body: { items: [{ warehouse_code: warehouseCode, partner_sku: sku, qty: stock }] },
+  });
+  statusOkItem(Array.isArray(json?.items) ? json.items[0] : null, 'stock');
+}
+
 async function publish(listing, ctx) {
   const session = await getSession(ctx);
   const draft = listing.draft || {};
@@ -270,37 +302,25 @@ async function publish(listing, ctx) {
   }
 
   try {
-    const { json } = await callPlatformJson(session, 'Noon', 'POST', `${BASE}/pricing/v1/pricing/upsert`, {
-      body: {
-        items: [{ partner_sku: sku, country_code: countryCode, price, is_active: true }],
-      },
-    });
-    statusOkItem(Array.isArray(json?.items) ? json.items[0] : null, 'pricing');
+    await upsertPrice(session, { sku, countryCode, price });
   } catch (err) {
     throw stepError(err, 'pricing', remoteId);
   }
 
-  let warehouseCode = draft.warehouseCode ? String(draft.warehouseCode).trim() : '';
+  const warehouse = await resolveWarehouse(session, draft);
+  const warehouseCode = warehouse.warehouseCode;
   if (!warehouseCode) {
-    try {
-      const { json } = await callPlatformJson(session, 'Noon', 'POST', `${BASE}/warehouse-platform/v1/warehouses/list`, { body: {} });
-      const warehouses = (Array.isArray(json?.warehouses) ? json.warehouses : []).filter((w) => w && w.is_active !== false);
-      if (warehouses.length === 1) warehouseCode = String(warehouses[0].warehouse_code || '').trim();
-      else if (warehouses.length === 0) {
-        warnings.push({ field: 'warehouseCode', message: 'لا يوجد مستودع فعّال في Noon، تم تخطي تحديث المخزون' });
-      } else {
-        warnings.push({ field: 'warehouseCode', message: 'يوجد أكثر من مستودع في Noon، اختر مستودعًا لتحديث المخزون' });
-      }
-    } catch (err) {
+    if (warehouse.reason === 'error') {
       warnings.push({ field: 'warehouseCode', message: 'تعذر جلب مستودعات Noon، تم تخطي تحديث المخزون' });
+    } else if (warehouse.reason === 'multiple') {
+      warnings.push({ field: 'warehouseCode', message: 'يوجد أكثر من مستودع في Noon، اختر مستودعًا لتحديث المخزون' });
+    } else {
+      warnings.push({ field: 'warehouseCode', message: 'لا يوجد مستودع فعّال في Noon، تم تخطي تحديث المخزون' });
     }
   }
   if (warehouseCode) {
     try {
-      const { json } = await callPlatformJson(session, 'Noon', 'POST', `${BASE}/stock/v1/stock-update`, {
-        body: { items: [{ warehouse_code: warehouseCode, partner_sku: sku, qty: stock }] },
-      });
-      statusOkItem(Array.isArray(json?.items) ? json.items[0] : null, 'stock');
+      await updateStock(session, { warehouseCode, sku, stock });
     } catch (err) {
       throw stepError(err, 'stock', remoteId);
     }
@@ -311,6 +331,46 @@ async function publish(listing, ctx) {
     remote: { id: remoteId, status: 'IN_REVIEW', messages },
     warnings,
   };
+}
+
+async function updateOffer(listing, ctx, { price, stock } = {}) {
+  const session = await getSession(ctx);
+  const draft = listing.draft || {};
+  const sku = String(listing.sku || '').trim();
+  if (!sku) throw listingError('INVALID_INPUT', 400, 'رمز SKU مطلوب');
+  const countryCode = COUNTRY_CODES[listing.country] || 'eg';
+  const remoteId = listing.remote?.id || null;
+  const warnings = [];
+  const hasPrice = price !== undefined && price !== null;
+  const hasStock = stock !== undefined && stock !== null;
+  // Resolve the warehouse first so a missing one changes nothing on noon.
+  const warehouse = hasStock ? await resolveWarehouse(session, draft) : null;
+  if (hasStock && !warehouse.warehouseCode) {
+    if (warehouse.reason === 'error') throw platformUnavailable('تعذر جلب مستودعات Noon، أعد المحاولة بعد قليل');
+    throw listingError('WAREHOUSE_REQUIRED', 422, 'حدد مستودع Noon أولًا لتحديث المخزون');
+  }
+  if (hasPrice) {
+    try {
+      await upsertPrice(session, { sku, countryCode, price: roundPrice(price) });
+    } catch (err) {
+      throw stepError(err, 'pricing', remoteId);
+    }
+  }
+  if (hasStock) {
+    const suffix = hasPrice ? ' — تم تحديث السعر بالفعل في Noon' : '';
+    try {
+      await updateStock(session, {
+        warehouseCode: warehouse.warehouseCode,
+        sku,
+        stock: Math.max(0, Math.floor(Number(stock) || 0)),
+      });
+    } catch (err) {
+      const out = stepError(err, 'stock', remoteId);
+      if (hasPrice) out.message = `${out.message}${suffix}`;
+      throw out;
+    }
+  }
+  return { warnings };
 }
 
 async function validate(listing) {
@@ -372,9 +432,12 @@ async function fetchStatus(listing, ctx) {
   if (rejected) status = 'REJECTED';
   else if (liveOffer) status = 'LIVE';
   const uniqueMessages = [...new Set(messages)].slice(0, 20);
+  const approved = !rejected && statuses.length > 0
+    && statuses.every((entry) => String(entry?.qc?.status || '').toUpperCase() === 'QC_STATUS_APPROVED');
   return {
     status,
     remote: { id: remoteId, status: status === 'LIVE' ? 'LIVE' : status, messages: uniqueMessages },
+    approved,
   };
 }
 
@@ -385,6 +448,7 @@ module.exports = {
   validate,
   publish,
   fetchStatus,
+  updateOffer,
   buildAttributes,
   mapFields,
 };

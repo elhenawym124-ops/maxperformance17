@@ -106,6 +106,48 @@ describe('marketplaceListingRules pricing and fields', () => {
     expect(ok.blockers.some((b) => b.field === 'attributes.color')).toBe(false);
   });
 
+  test('duplicateIssues detects title, sku and main image duplicates', () => {
+    const base = {
+      id: 'l1', productId: 'p1', variantId: '', sku: 'SKU-1',
+      draft: { titleEn: 'Useful  English Product Title' },
+      images: ['https://cdn.example.com/main.jpg'],
+    };
+    const self = rules.duplicateIssues(base, [{ ...base }]);
+    expect(self.blockers).toHaveLength(0);
+    expect(self.warnings).toHaveLength(0);
+
+    const otherProductSameTitle = rules.duplicateIssues(base, [{
+      id: 'l2', productId: 'p2', variantId: '', sku: 'SKU-2',
+      draft: { titleEn: 'useful english product title' },
+      images: ['https://cdn.example.com/other.jpg'],
+    }]);
+    expect(otherProductSameTitle.blockers.some((b) => b.field === 'titleEn')).toBe(true);
+    expect(otherProductSameTitle.warnings.some((w) => w.field === 'images')).toBe(false);
+
+    const otherVariantSameTitle = rules.duplicateIssues(base, [{
+      id: 'l3', productId: 'p1', variantId: 'v2', sku: 'SKU-3',
+      draft: { titleEn: 'Useful English Product Title' },
+      images: ['https://cdn.example.com/other.jpg'],
+    }]);
+    expect(otherVariantSameTitle.blockers).toHaveLength(0);
+    expect(otherVariantSameTitle.warnings.some((w) => w.field === 'titleEn')).toBe(true);
+
+    const sameSku = rules.duplicateIssues(base, [{
+      id: 'l4', productId: 'p3', variantId: '', sku: 'SKU-1',
+      draft: { titleEn: 'Totally Different Title' },
+      images: ['https://cdn.example.com/other.jpg'],
+    }]);
+    expect(sameSku.blockers.some((b) => b.field === 'sku')).toBe(true);
+
+    const sameImage = rules.duplicateIssues(base, [{
+      id: 'l5', productId: 'p4', variantId: '', sku: 'SKU-5',
+      draft: { titleEn: 'Another Different Title' },
+      images: ['https://cdn.example.com/main.jpg'],
+    }]);
+    expect(sameImage.blockers).toHaveLength(0);
+    expect(sameImage.warnings.some((w) => w.field === 'images')).toBe(true);
+  });
+
   test('jumia title length and public https image are blockers', () => {
     const res = rules.validateListing({
       listing: listing({ platform: 'jumia' }, { price: 500, titleEn: 'Short' }),

@@ -1,6 +1,11 @@
 process.env.JWT_SECRET = process.env.JWT_SECRET || 'marketplace-listing-test-secret';
 
+jest.mock('../services/marketplaceListingImages', () => ({
+  inspectImages: jest.fn(async () => ({ blockers: [], warnings: [] })),
+}));
+
 const service = require('../services/marketplaceListingService');
+const listingImages = require('../services/marketplaceListingImages');
 const storage = require('../services/marketplaceListingStorage');
 const ops = require('../services/marketplaceHubOpsService');
 const connectionService = require('../services/marketplaceHubConnectionService');
@@ -575,5 +580,469 @@ describe('connected channel account summaries (esc_6a7379456643)', () => {
     expect(noon).toMatchObject({ projectCode: 'PRJ_CAIRO', accountLabel: 'PRJ_CAIRO', connected: true });
     expect(JSON.stringify(noon)).not.toContain('BEGIN PRIVATE KEY');
     expect(jumia).toMatchObject({ storeName: 'Jumia Cairo', status: 'CONNECTED', connected: true });
+  });
+});
+
+describe('held stock, duplicates and offer updates', () => {
+  const noonCreds = { keyId: 'k', privateKey: NOON_KEY, projectCode: 'P1' };
+  const withNoonLogin = (handler) => (url, options) => (url.includes('/identity/public/v1/api/login')
+    ? makeRes(200, {}, { setCookies: ['s=1; Path=/'] })
+    : handler(url, options));
+
+  const defMarketplace = { type: 'array', items: { type: 'object', properties: { value: {}, marketplace_id: {} } } };
+  const defLanguage = { type: 'array', items: { type: 'object', properties: { value: {}, language_tag: {} } } };
+  const amazonSchema = {
+    type: 'object',
+    properties: {
+      item_name: defLanguage,
+      brand: defMarketplace,
+      product_description: defLanguage,
+      main_product_image_locator: defMarketplace,
+      other_product_image_locator: defMarketplace,
+      purchasable_offer: defMarketplace,
+      fulfillment_availability: defMarketplace,
+      externally_assigned_product_identifier: defMarketplace,
+    },
+    required: [],
+  };
+
+  function amazonHandler(capture) {
+    return (url, options = {}) => {
+      if (url === 'https://api.amazon.com/auth/o2/token') {
+        return makeRes(200, { access_token: 'lwa', expires_in: 3600 });
+      }
+      if (url.includes('/definitions/2020-09-01/productTypes/')) {
+        return makeRes(200, { schema: { link: { resource: 'https://bucket.s3.amazonaws.com/amz-offer-schema.json' } } });
+      }
+      if (url.includes('amz-offer-schema.json')) return makeRes(200, amazonSchema);
+      if (url.includes('/listings/2021-08-01/items/')) {
+        if (String(options.method || '').toUpperCase() === 'GET') return makeRes(404, {});
+        const body = JSON.parse(options.body || '{}');
+        if (!url.includes('mode=VALIDATION_PREVIEW') && body.attributes) capture.push(body);
+        return makeRes(200, { status: 'ACCEPTED', issues: [] });
+      }
+      throw new Error(`unexpected url ${url}`);
+    };
+  }
+
+  function jumiaHandler(capture) {
+    return (url, options = {}) => {
+      if (url === 'https://vendor-api.jumia.com/token') {
+        return makeRes(200, { access_token: 'acc', refresh_token: 'rot', expires_in: 3600 });
+      }
+      if (url.endsWith('/shops')) return makeRes(200, [{ id: 'shop-1', businessClients: [{ countryCode: 'EG', status: 'ACTIVE' }] }]);
+      if (url.includes('/catalog/categories')) {
+        return makeRes(200, { categories: [{ code: '100', name: 'Phones', hasChildren: false, attributeSet: { sid: 'as1' } }], page: { totalOfPages: 1 } });
+      }
+      if (url.includes('/catalog/attribute-sets/')) return makeRes(200, { attributes: [] });
+      if (url.includes('/catalog/products')) return makeRes(200, { products: [] });
+      if (url.endsWith('/feeds/products/create')) {
+        capture.push(JSON.parse(options.body || '{}'));
+        return makeRes(200, { feedId: 'F1' });
+      }
+      throw new Error(`unexpected url ${url}`);
+    };
+  }
+
+  async function publishNoonListing(prisma, publishOptions = {}) {
+    const draft = await makeDraft(prisma);
+    addConnection(prisma, 'co-a', 'noon', 'EGY', noonCreds);
+    clearSessionCache();
+    stubFetch(withNoonLogin(noonHandler()));
+    const published = await service.publishListing('co-a', draft.id, {
+      draftUpdatedAt: draft.updatedAt, price: 500, ...publishOptions,
+    }, prisma);
+    return { draft, published };
+  }
+
+  test('held stock sends quantity 0 on noon and persists across edits and re-publish', async () => {
+    const prisma = makePrisma({ products: [baseProduct()] });
+    const draft = await makeDraft(prisma);
+    addConnection(prisma, 'co-a', 'noon', 'EGY', noonCreds);
+    clearSessionCache();
+    let stockBody = null;
+    stubFetch(withNoonLogin((url, options) => {
+      if (url.includes('/stock/v1/stock-update')) {
+        stockBody = JSON.parse(options.body);
+        return makeRes(200, { items: [{ status: { status_id: 0 } }] });
+      }
+      return noonHandler()(url, options);
+    }));
+    const published = await service.publishListing('co-a', draft.id, {
+      draftUpdatedAt: draft.updatedAt, price: 500, holdStock: true,
+    }, prisma);
+    expect(published.stockHeld).toBe(true);
+    expect(stockBody.items[0].qty).toBe(0);
+    expect(readCfg(prisma, draft.id).stockHeld).toBe(true);
+
+    const edited = await service.saveDraft('co-a', {
+      platform: 'noon', country: 'EGY', productId: 'p1', titleEn: 'Useful English Product Title Updated',
+    }, prisma);
+    expect(edited.stockHeld).toBe(true);
+
+    stockBody = null;
+    stubFetch(withNoonLogin((url, options) => {
+      if (url.includes('/stock/v1/stock-update')) {
+        stockBody = JSON.parse(options.body);
+        return makeRes(200, { items: [{ status: { status_id: 0 } }] });
+      }
+      return noonHandler()(url, options);
+    }));
+    const republished = await service.publishListing('co-a', draft.id, {
+      draftUpdatedAt: edited.updatedAt, price: 500,
+    }, prisma);
+    expect(republished.stockHeld).toBe(true);
+    expect(stockBody.items[0].qty).toBe(0);
+  });
+
+  test('default publish keeps real stock and failed publish still persists stockHeld', async () => {
+    const prismaDefault = makePrisma({ products: [baseProduct()] });
+    const draftDefault = await makeDraft(prismaDefault);
+    addConnection(prismaDefault, 'co-a', 'noon', 'EGY', noonCreds);
+    clearSessionCache();
+    let stockBody = null;
+    stubFetch(withNoonLogin((url, options) => {
+      if (url.includes('/stock/v1/stock-update')) {
+        stockBody = JSON.parse(options.body);
+        return makeRes(200, { items: [{ status: { status_id: 0 } }] });
+      }
+      return noonHandler()(url, options);
+    }));
+    const regular = await service.publishListing('co-a', draftDefault.id, {
+      draftUpdatedAt: draftDefault.updatedAt, price: 500,
+    }, prismaDefault);
+    expect(regular.stockHeld).toBe(false);
+    expect(stockBody.items[0].qty).toBe(5);
+
+    const prismaFail = makePrisma({ products: [baseProduct()] });
+    const draftFail = await makeDraft(prismaFail);
+    addConnection(prismaFail, 'co-a', 'noon', 'EGY', noonCreds);
+    clearSessionCache();
+    stubFetch(withNoonLogin((url, options) => {
+      if (url.includes('/pricing/v1/pricing/upsert')) return makeRes(500, {});
+      return noonHandler()(url, options);
+    }));
+    await expect(service.publishListing('co-a', draftFail.id, {
+      draftUpdatedAt: draftFail.updatedAt, price: 500, holdStock: true,
+    }, prismaFail)).rejects.toMatchObject({ code: 'PLATFORM_UNAVAILABLE' });
+    const failed = readCfg(prismaFail, draftFail.id);
+    expect(failed.status).toBe('FAILED');
+    expect(failed.stockHeld).toBe(true);
+  });
+
+  test('held stock sends quantity 0 on amazon; default sends the real quantity', async () => {
+    const prisma = makePrisma({ products: [baseProduct({ stock: 8 })] });
+    const draft = await makeDraft(prisma, { platform: 'amazon' });
+    addConnection(prisma, 'co-a', 'amazon', 'EGY', {
+      apiKey: 'cid', apiSecret: 'sec', refreshToken: 'rt', sellingPartnerId: 'A2SELLER',
+    });
+    clearSessionCache();
+    amazon.clearAmazonCaches();
+    const captured = [];
+    stubFetch(amazonHandler(captured));
+    const published = await service.publishListing('co-a', draft.id, {
+      draftUpdatedAt: draft.updatedAt, price: 500, holdStock: true,
+    }, prisma);
+    expect(published.stockHeld).toBe(true);
+    expect(captured).toHaveLength(1);
+    expect(captured[0].attributes.fulfillment_availability[0].quantity).toBe(0);
+
+    const prismaNormal = makePrisma({ products: [baseProduct({ stock: 8 })] });
+    const draftNormal = await makeDraft(prismaNormal, { platform: 'amazon' });
+    addConnection(prismaNormal, 'co-a', 'amazon', 'EGY', {
+      apiKey: 'cid', apiSecret: 'sec', refreshToken: 'rt', sellingPartnerId: 'A2SELLER',
+    });
+    clearSessionCache();
+    amazon.clearAmazonCaches();
+    const capturedNormal = [];
+    stubFetch(amazonHandler(capturedNormal));
+    const normal = await service.publishListing('co-a', draftNormal.id, {
+      draftUpdatedAt: draftNormal.updatedAt, price: 500,
+    }, prismaNormal);
+    expect(normal.stockHeld).toBe(false);
+    expect(capturedNormal[0].attributes.fulfillment_availability[0].quantity).toBe(8);
+  });
+
+  test('held stock sends quantity 0 on jumia; default sends the real quantity', async () => {
+    const jumiaAdapter = require('../services/marketplaceListingJumia');
+    const prisma = makePrisma({ products: [baseProduct()] });
+    const draft = await makeDraft(prisma, { platform: 'jumia', category: '100', brand: 'Generic' });
+    addConnection(prisma, 'co-a', 'jumia', 'EGY', { clientId: 'cid', refreshToken: 'rt' });
+    clearSessionCache();
+    jumiaAdapter.clearJumiaCaches();
+    const captured = [];
+    stubFetch(jumiaHandler(captured));
+    const published = await service.publishListing('co-a', draft.id, {
+      draftUpdatedAt: draft.updatedAt, price: 500, holdStock: true,
+    }, prisma);
+    expect(published.stockHeld).toBe(true);
+    expect(captured[0].products[0].stock).toBe(0);
+
+    const prismaNormal = makePrisma({ products: [baseProduct()] });
+    const draftNormal = await makeDraft(prismaNormal, { platform: 'jumia', category: '100', brand: 'Generic' });
+    addConnection(prismaNormal, 'co-a', 'jumia', 'EGY', { clientId: 'cid', refreshToken: 'rt' });
+    clearSessionCache();
+    const capturedNormal = [];
+    stubFetch(jumiaHandler(capturedNormal));
+    const normal = await service.publishListing('co-a', draftNormal.id, {
+      draftUpdatedAt: draftNormal.updatedAt, price: 500,
+    }, prismaNormal);
+    expect(normal.stockHeld).toBe(false);
+    expect(capturedNormal[0].products[0].stock).toBe(5);
+  });
+
+  test('updateOffer success saves draft, pricing, timestamps and unlocks held stock', async () => {
+    const prisma = makePrisma({ products: [baseProduct()] });
+    const { published } = await publishNoonListing(prisma, { holdStock: true });
+    let priceBody = null;
+    let stockBody = null;
+    stubFetch(withNoonLogin((url, options) => {
+      if (url.includes('/pricing/v1/pricing/upsert')) {
+        priceBody = JSON.parse(options.body);
+        return makeRes(200, { items: [{ status: { status_id: 0 } }] });
+      }
+      if (url.includes('/stock/v1/stock-update')) {
+        stockBody = JSON.parse(options.body);
+        return makeRes(200, { items: [{ status: { status_id: 0 } }] });
+      }
+      return noonHandler()(url, options);
+    }));
+    await expect(service.updateOffer('co-a', published.id, {
+      draftUpdatedAt: published.updatedAt, stock: 3,
+    }, prisma)).rejects.toMatchObject({ code: 'NOT_REVIEWED_YET', statusCode: 409 });
+    await new Promise((resolve) => setTimeout(resolve, 5));
+
+    const updated = await service.updateOffer('co-a', published.id, {
+      draftUpdatedAt: published.updatedAt, price: 650, stock: 3, allowUnreviewed: true,
+    }, prisma);
+    expect(updated.draft.price).toBe(650);
+    expect(updated.draft.stock).toBe(3);
+    expect(updated.pricing.price).toBe(650);
+    expect(updated.remote.id).toBe(published.remote.id);
+    expect(updated.status).toBe(published.status);
+    expect(updated.stockHeld).toBe(false);
+    expect(updated.readyToOpen).toBe(false);
+    expect(updated.offerUpdatedAt).toBeTruthy();
+    expect(updated.updatedAt).not.toBe(published.updatedAt);
+    expect(priceBody.items[0].price).toBe(650);
+    expect(stockBody.items[0].qty).toBe(3);
+    const saved = readCfg(prisma, published.id);
+    expect(saved.stockHeld).toBe(false);
+    expect(saved.pricing.price).toBe(650);
+    expect(saved.offerUpdatedAt).toBeTruthy();
+  });
+
+  test('updateOffer price only keeps held stock and does not call stock update', async () => {
+    const prisma = makePrisma({ products: [baseProduct()] });
+    const { published } = await publishNoonListing(prisma, { holdStock: true });
+    const calls = stubFetch(withNoonLogin(noonHandler()));
+    const updated = await service.updateOffer('co-a', published.id, {
+      draftUpdatedAt: published.updatedAt, price: 600,
+    }, prisma);
+    expect(updated.draft.price).toBe(600);
+    expect(updated.stockHeld).toBe(true);
+    expect(updated.remote.id).toBe(published.remote.id);
+    expect(calls.some((c) => c.url.includes('/pricing/v1/pricing/upsert'))).toBe(true);
+    expect(calls.some((c) => c.url.includes('/stock/v1/stock-update'))).toBe(false);
+  });
+
+  test('updateOffer concurrent calls only send one platform request', async () => {
+    const prisma = makePrisma({ products: [baseProduct()] });
+    const { published } = await publishNoonListing(prisma);
+    let release;
+    let markEntered;
+    const gate = new Promise((resolve) => { release = resolve; });
+    const entered = new Promise((resolve) => { markEntered = resolve; });
+    let pricingCalls = 0;
+    stubFetch(withNoonLogin((url, options) => {
+      if (url.includes('/pricing/v1/pricing/upsert')) {
+        pricingCalls += 1;
+        markEntered();
+        return gate.then(() => makeRes(200, { items: [{ status: { status_id: 0 } }] }));
+      }
+      return noonHandler()(url, options);
+    }));
+    const first = service.updateOffer('co-a', published.id, {
+      draftUpdatedAt: published.updatedAt, price: 610,
+    }, prisma);
+    await entered;
+    await expect(service.updateOffer('co-a', published.id, {
+      draftUpdatedAt: published.updatedAt, price: 620,
+    }, prisma)).rejects.toMatchObject({ code: 'PUBLISH_IN_PROGRESS', statusCode: 409 });
+    release();
+    const result = await first;
+    expect(result.draft.price).toBe(610);
+    expect(pricingCalls).toBe(1);
+  });
+
+  test('updateOffer failure restores the previous listing state', async () => {
+    const prisma = makePrisma({ products: [baseProduct()] });
+    const { published } = await publishNoonListing(prisma);
+    const before = readCfg(prisma, published.id);
+    stubFetch(withNoonLogin((url, options) => {
+      if (url.includes('/pricing/v1/pricing/upsert')) return makeRes(500, {});
+      return noonHandler()(url, options);
+    }));
+    await expect(service.updateOffer('co-a', published.id, {
+      draftUpdatedAt: published.updatedAt, price: 700,
+    }, prisma)).rejects.toMatchObject({ code: 'PLATFORM_UNAVAILABLE' });
+    const after = readCfg(prisma, published.id);
+    expect(after.status).toBe(before.status);
+    expect(after.draft).toEqual(before.draft);
+    expect(after.updatedAt).toBe(before.updatedAt);
+    expect(after.remote).toEqual(before.remote);
+    expect(after.offerUpdatedAt).toBeUndefined();
+  });
+
+  test('noon stock failure after price success says the price was already updated', async () => {
+    const prisma = makePrisma({ products: [baseProduct()] });
+    const { published } = await publishNoonListing(prisma, { holdStock: true });
+    stubFetch(withNoonLogin((url, options) => {
+      if (url.includes('/pricing/v1/pricing/upsert')) return makeRes(200, { items: [{ status: { status_id: 0 } }] });
+      if (url.includes('/stock/v1/stock-update')) return makeRes(500, {});
+      return noonHandler()(url, options);
+    }));
+    let failure;
+    try {
+      await service.updateOffer('co-a', published.id, {
+        draftUpdatedAt: published.updatedAt, price: 700, stock: 2, allowUnreviewed: true,
+      }, prisma);
+    } catch (err) { failure = err; }
+    expect(failure).toBeTruthy();
+    expect(failure.message).toContain('تم تحديث السعر');
+    expect(readCfg(prisma, published.id).draft.price).toBeUndefined();
+  });
+
+  test('updateOffer noon stock requires a single known warehouse', async () => {
+    const prisma = makePrisma({ products: [baseProduct()] });
+    const { published } = await publishNoonListing(prisma);
+    const offerCalls = stubFetch(withNoonLogin((url, options) => {
+      if (url.includes('/warehouse-platform/v1/warehouses/list')) {
+        return makeRes(200, { warehouses: [{ warehouse_code: 'A', is_active: true }, { warehouse_code: 'B', is_active: true }] });
+      }
+      return noonHandler()(url, options);
+    }));
+    await expect(service.updateOffer('co-a', published.id, {
+      draftUpdatedAt: published.updatedAt, price: 500, stock: 2,
+    }, prisma)).rejects.toMatchObject({ code: 'WAREHOUSE_REQUIRED', statusCode: 422 });
+    expect(offerCalls.some((c) => c.url.includes('/pricing/v1/pricing/upsert'))).toBe(false);
+  });
+
+  test('updateOffer price blockers only, acceptLoss applies and other blockers do not block', async () => {
+    const prisma = makePrisma({ products: [baseProduct()] });
+    const { published } = await publishNoonListing(prisma);
+    const calls = stubFetch(withNoonLogin(noonHandler()));
+    let failure;
+    try {
+      await service.updateOffer('co-a', published.id, {
+        draftUpdatedAt: published.updatedAt, price: 1,
+      }, prisma);
+    } catch (err) { failure = err; }
+    expect(failure.code).toBe('HAS_BLOCKERS');
+    expect(failure.statusCode).toBe(422);
+    expect(failure.errors.length).toBeGreaterThan(0);
+    expect(failure.errors.every((e) => e.field === 'price')).toBe(true);
+    expect(calls.some((c) => c.url.includes('/pricing/v1/pricing/upsert'))).toBe(false);
+
+    const relaxed = await service.saveDraft('co-a', {
+      platform: 'noon', country: 'EGY', productId: 'p1', acceptLoss: true,
+    }, prisma);
+    const accepted = await service.updateOffer('co-a', published.id, {
+      draftUpdatedAt: relaxed.updatedAt, price: 1,
+    }, prisma);
+    expect(accepted.draft.price).toBe(1);
+    expect(accepted.status).toBe('DRAFT');
+
+    const cleared = await service.saveDraft('co-a', {
+      platform: 'noon', country: 'EGY', productId: 'p1', descriptionEn: '',
+    }, prisma);
+    const withOtherBlocker = await service.updateOffer('co-a', published.id, {
+      draftUpdatedAt: cleared.updatedAt, price: 500,
+    }, prisma);
+    expect(withOtherBlocker.draft.price).toBe(500);
+  });
+
+  test('updateOffer validates input, state and published requirement', async () => {
+    const prisma = makePrisma({ products: [baseProduct()] });
+    const draft = await makeDraft(prisma);
+    await expect(service.updateOffer('co-a', draft.id, {
+      draftUpdatedAt: draft.updatedAt, price: 600,
+    }, prisma)).rejects.toMatchObject({ code: 'INVALID_INPUT' });
+
+    const { published } = await publishNoonListing(prisma);
+    for (const bad of [
+      {},
+      { price: 0 },
+      { price: -5 },
+      { stock: -1 },
+      { stock: 1.5 },
+    ]) {
+      await expect(service.updateOffer('co-a', published.id, {
+        draftUpdatedAt: published.updatedAt, ...bad,
+      }, prisma)).rejects.toMatchObject({ code: 'INVALID_INPUT' });
+    }
+    await expect(service.updateOffer('co-a', published.id, {
+      draftUpdatedAt: 'wrong-timestamp', price: 600,
+    }, prisma)).rejects.toMatchObject({ code: 'DRAFT_CHANGED', statusCode: 409 });
+
+    for (const row of prisma.__configs.values()) {
+      if (row.id !== published.id) continue;
+      const payload = JSON.parse(row.payloadJson);
+      payload.status = 'REJECTED';
+      row.payloadJson = JSON.stringify(payload);
+    }
+    await expect(service.updateOffer('co-a', published.id, {
+      draftUpdatedAt: published.updatedAt, price: 600,
+    }, prisma)).rejects.toMatchObject({ code: 'LISTING_REJECTED', statusCode: 409 });
+  });
+
+  test('refreshListing stores readyToOpen from approval and held stock', async () => {
+    const prisma = makePrisma({ products: [baseProduct()] });
+    const { published } = await publishNoonListing(prisma, { holdStock: true });
+    let statuses = [{ qc: { status: 'QC_STATUS_APPROVED' } }];
+    stubFetch(withNoonLogin((url, options) => {
+      if (url.includes('/content/v1/product/content/get')) return makeRes(200, { statuses });
+      if (url.includes('/offer/v1/product/')) return makeRes(200, { offers: [] });
+      return noonHandler()(url, options);
+    }));
+    const approved = await service.refreshListing('co-a', published.id, prisma);
+    expect(approved.readyToOpen).toBe(true);
+    expect(approved.status).toBe('IN_REVIEW');
+    statuses = [{ qc: { status: 'QC_STATUS_REJECTED', rejection_reasons: ['Bad'] } }];
+    const rejected = await service.refreshListing('co-a', published.id, prisma);
+    expect(rejected.readyToOpen).toBe(false);
+    expect(rejected.status).toBe('REJECTED');
+  });
+
+  test('validateListingById blocks duplicate title/sku, warns duplicate image, and image blockers merge', async () => {
+    const prisma = makePrisma({ products: [baseProduct(), baseProduct({ id: 'p2', name: 'Other' })] });
+    const first = await makeDraft(prisma);
+    await service.saveDraft('co-a', {
+      platform: 'noon', country: 'EGY', productId: 'p2', category: 'electronics-phones',
+      brand: 'Acme', titleEn: 'Useful English Product Title', descriptionEn: 'Useful English description',
+    }, prisma);
+    addConnection(prisma, 'co-a', 'noon', 'EGY', noonCreds);
+    clearSessionCache();
+    stubFetch(withNoonLogin(noonHandler()));
+    const validated = await service.validateListingById('co-a', first.id, prisma);
+    expect(validated.blockers.some((b) => b.field === 'titleEn')).toBe(true);
+    expect(validated.blockers.some((b) => b.field === 'sku')).toBe(true);
+    expect(validated.warnings.some((w) => w.field === 'images')).toBe(true);
+
+    const prismaImage = makePrisma({ products: [baseProduct()] });
+    const draftImage = await makeDraft(prismaImage);
+    addConnection(prismaImage, 'co-a', 'noon', 'EGY', noonCreds);
+    clearSessionCache();
+    stubFetch(withNoonLogin(noonHandler()));
+    listingImages.inspectImages.mockResolvedValueOnce({
+      blockers: [{ field: 'images', message: 'صورة الاختبار غير صالحة' }],
+      warnings: [],
+    });
+    await expect(service.publishListing('co-a', draftImage.id, {
+      draftUpdatedAt: draftImage.updatedAt, price: 500,
+    }, prismaImage)).rejects.toMatchObject({
+      code: 'HAS_BLOCKERS',
+      errors: [expect.objectContaining({ field: 'images', message: 'صورة الاختبار غير صالحة' })],
+    });
   });
 });

@@ -242,6 +242,61 @@ async function publish(listing, ctx) {
   };
 }
 
+function findCatalogEntry(json, sku) {
+  const products = Array.isArray(json?.products) ? json.products : [];
+  for (const product of products) {
+    const variations = Array.isArray(product?.variations) ? product.variations : [];
+    const variation = variations.find((item) => String(item?.sellerSku || '') === String(sku));
+    if (variation) return { id: variation.id || product?.id || null };
+    if (String(product?.sellerSku || '') === String(sku)) return { id: product?.id || null };
+  }
+  return null;
+}
+
+async function updateOffer(listing, ctx, { price, stock } = {}) {
+  const session = await getSession(ctx);
+  const sku = String(listing.sku || '').trim();
+  if (!sku) throw listingError('INVALID_INPUT', 400, 'رمز SKU مطلوب');
+  const hasPrice = price !== undefined && price !== null;
+  const hasStock = stock !== undefined && stock !== null;
+  const shopId = await getShopId(session);
+  const { json } = await callPlatformJson(session, 'Jumia', 'GET', `${BASE}/catalog/products`, {
+    query: { sellerSku: sku, shopId, size: 10 },
+  });
+  const entry = findCatalogEntry(json, sku);
+  if (!entry || !entry.id) {
+    throw listingError('NOT_REVIEWED_YET', 409, 'المنتج لم يظهر بعد في كتالوج Jumia؛ حدّث حالة الإعلان أولًا ثم أعد المحاولة');
+  }
+  const id = String(entry.id);
+  const warnings = [{
+    field: 'offer',
+    message: 'Jumia تنفذ تحديث السعر/المخزون عبر قائمة انتظار (feed) وقد يستغرق ظهوره بعض الوقت',
+  }];
+  if (hasPrice) {
+    const { json: priceJson } = await callPlatformJson(session, 'Jumia', 'POST', `${BASE}/feeds/products/price`, {
+      body: { products: [{ id, sellerSku: sku, price: { currency: 'EGP', value: roundPrice(price) } }] },
+    });
+    if (!(priceJson?.feedId || priceJson?.feedSid || priceJson?.id)) {
+      throw platformRejected('لم تُرجع منصة Jumia معرّف التغذية (feedId)');
+    }
+  }
+  if (hasStock) {
+    const quantity = Math.max(0, Math.floor(Number(stock) || 0));
+    try {
+      const { json: stockJson } = await callPlatformJson(session, 'Jumia', 'POST', `${BASE}/feeds/products/stock`, {
+        body: { products: [{ sellerSku: sku, id, stock: quantity }] },
+      });
+      if (!(stockJson?.feedId || stockJson?.feedSid || stockJson?.id)) {
+        throw platformRejected('لم تُرجع منصة Jumia معرّف التغذية (feedId)');
+      }
+    } catch (err) {
+      if (hasPrice) err.message = `${err.message} — تم إرسال السعر الجديد بالفعل إلى Jumia`;
+      throw err;
+    }
+  }
+  return { warnings };
+}
+
 async function validate(listing, ctx) {
   const session = await getSession(ctx);
   const blockers = [];
@@ -302,6 +357,7 @@ async function fetchStatus(listing, ctx) {
     if (feedStatus !== 'FAILED') messages.push(err?.message || 'تعذر جلب حالة المنتج من Jumia');
   }
   let status = 'IN_REVIEW';
+  let approved = false;
   const failedItem = (Array.isArray(feed?.feedItems) ? feed.feedItems : [])
     .some((item) => String(item?.sellerSKU || sku) === sku && String(item?.status || '').toUpperCase() === 'FAILED');
   if (feedStatus === 'FAILED' || failedItem) {
@@ -311,6 +367,7 @@ async function fetchStatus(listing, ctx) {
       .find((c) => String(c?.countryCode || '').toUpperCase() === 'EG') || null;
     const qcStatus = String(client?.qc?.status || '').toUpperCase();
     const productStatus = String(client?.status || '').toUpperCase();
+    approved = qcStatus === 'APPROVED';
     if (client?.qc?.rejectionReason) messages.push(String(client.qc.rejectionReason));
     if (client?.qc?.rejectionComment) messages.push(String(client.qc.rejectionComment));
     if (qcStatus === 'REJECTED') status = 'REJECTED';
@@ -321,6 +378,7 @@ async function fetchStatus(listing, ctx) {
   return {
     status,
     remote: { id: String(remoteId), status: feedStatus || status, messages: uniqueMessages },
+    approved,
   };
 }
 
@@ -331,6 +389,8 @@ module.exports = {
   validate,
   publish,
   fetchStatus,
+  updateOffer,
+  findCatalogEntry,
   buildJumiaAttributes,
   mapJumiaFields,
   clearJumiaCaches,

@@ -1,7 +1,7 @@
 {
   "id": "channel-listing",
   "displayName": "Channel Listing",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "description": "Prepare product listings for Amazon, noon and Jumia from real merchant product facts: check products, pick a category, fill required fields, save and validate a draft, show price and estimated profit, follow each platform's official title, image, barcode, brand and prohibited-product policies, publish only after merchant approval, and refresh status later.",
   "allowedTools": [
     "channel_products_check",
@@ -13,8 +13,9 @@
     "channel_listing_status_refresh",
     "channel_listing_draft_delete",
     "channel_listing_publish",
+    "channel_listing_offer_update",
     "read_skill_resource"
   ],
   "requiresHumanApproval": true,
-  "maxToolCount": 10
+  "maxToolCount": 11
 }

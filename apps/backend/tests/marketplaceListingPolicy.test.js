@@ -314,6 +314,149 @@ describe('validateListing integration', () => {
   });
 });
 
+describe('foreign brand guard', () => {
+  test('blocks foreign famous brands on amazon/noon and warns on jumia', () => {
+    const amazon = policyIssues({ platform: 'amazon', draft: { brand: 'Acme', titleEn: 'Samsung Wireless Charger' } });
+    expect(has(amazon.blockers, 'titleEn', 'Samsung')).toBe(true);
+    expect(amazon.blockers.find((b) => b.field === 'titleEn' && b.message.includes('Samsung')).message).toContain('أو أزل');
+
+    const noon = policyIssues({ platform: 'noon', draft: { brand: 'Acme', titleAr: 'هاتف سامسونج' } });
+    expect(has(noon.blockers, 'titleAr', 'Samsung')).toBe(true);
+
+    const jumia = policyIssues({ platform: 'jumia', draft: { brand: 'Acme', titleEn: 'Nike Running Shoes' } });
+    expect(has(jumia.warnings, 'titleEn', 'Nike')).toBe(true);
+    expect(has(jumia.blockers, 'titleEn', 'Nike')).toBe(false);
+
+    const bullets = policyIssues({ platform: 'amazon', draft: { brand: 'Acme', bulletsEn: ['Works like Dettol'] } });
+    expect(has(bullets.blockers, 'bulletsEn', 'Dettol')).toBe(true);
+
+    const desc = policyIssues({ platform: 'noon', draft: { brand: 'Acme', descriptionEn: 'Compare with Lego bricks' } });
+    expect(has(desc.blockers, 'descriptionEn', 'Lego')).toBe(true);
+
+    const oneIssue = policyIssues({ platform: 'amazon', draft: { brand: 'Acme', titleEn: 'Samsung and Nike Charger' } });
+    expect(count(oneIssue.blockers, 'titleEn', 'علامة تجارية أخرى')).toBe(1);
+  });
+
+  test('compatible-for mentions are warnings on all platforms', () => {
+    const samples = [
+      'Silicone case compatible with iPhone 15',
+      'Charger for Samsung phone',
+      'Holder fits Huawei Mate',
+      'شاحن متوافق مع ايفون',
+      'كفر مناسب ل سامسونج',
+      'حافظة يناسب ايفون',
+      'غطاء لأجهزة سامسونج',
+      'كفر لسامسونج',
+    ];
+    samples.forEach((title) => {
+      ['amazon', 'noon', 'jumia'].forEach((platform) => {
+        const res = policyIssues({ platform, draft: { brand: 'Acme', titleEn: title } });
+        const brandWarnings = res.warnings.filter((w) => w.field === 'titleEn' && w.message.includes('علامة تجارية'));
+        expect(brandWarnings.some((w) => w.message.includes('متوافقة') || w.message.includes('ملحق'))).toBe(true);
+        expect(res.blockers.some((b) => b.field === 'titleEn' && b.message.includes('علامة تجارية'))).toBe(false);
+      });
+    });
+  });
+
+  test('a word that only ends with lam before the brand is not a compatibility mention', () => {
+    const res = policyIssues({ platform: 'amazon', draft: { brand: 'Acme', titleAr: 'مسحوق غسيل سامسونج' } });
+    expect(has(res.blockers, 'titleAr', 'Samsung')).toBe(true);
+    const loreal = policyIssues({ platform: 'amazon', draft: { brand: 'Acme', titleEn: "L'Oreal Shampoo" } });
+    expect(has(loreal.blockers, 'titleEn', 'L')).toBe(true);
+  });
+
+  test('own brand, whole words, hamza and diacritics are handled', () => {
+    const samsung = policyIssues({ platform: 'amazon', draft: { brand: 'Samsung', titleEn: 'Samsung Galaxy S24' } });
+    expect(has(samsung.blockers, 'titleEn', 'علامة تجارية')).toBe(false);
+    const arabicOwn = policyIssues({ platform: 'amazon', draft: { brand: 'سامسونج', titleAr: 'هاتف سامسونج' } });
+    expect(has(arabicOwn.blockers, 'titleAr', 'علامة تجارية')).toBe(false);
+    const iphoneOwn = policyIssues({ platform: 'noon', draft: { brand: 'iPhone', titleAr: 'غطاء آيفون' } });
+    expect(has(iphoneOwn.blockers, 'titleAr', 'علامة تجارية')).toBe(false);
+
+    const substring = policyIssues({ platform: 'amazon', draft: { brand: 'Acme', titleEn: 'SamsungX phone' } });
+    expect(has(substring.blockers, 'titleEn', 'علامة تجارية')).toBe(false);
+
+    const diacritics = policyIssues({ platform: 'amazon', draft: { brand: 'Acme', titleAr: 'هاتف سَامْسُونج' } });
+    expect(has(diacritics.blockers, 'titleAr', 'Samsung')).toBe(true);
+
+    const arabicWord = policyIssues({ platform: 'amazon', draft: { brand: 'Acme', titleAr: 'جار سامسونج' } });
+    expect(has(arabicWord.blockers, 'titleAr', 'Samsung')).toBe(true);
+  });
+
+  test('ambiguous words are not treated as brands (false positives)', () => {
+    const titles = [
+      'Glass set of 6 Drinking Glasses',
+      'Fresh Apple Juice Bottle',
+      'National Frozen Food Container',
+      'Sharp Tulip Anna Design Vase',
+      'Galaxy Night Lamp',
+    ];
+    titles.forEach((titleEn) => {
+      const res = policyIssues({ platform: 'noon', draft: { brand: 'Generic', titleEn } });
+      expect(res.blockers.some((b) => b.message.includes('علامة تجارية'))).toBe(false);
+      expect(res.warnings.some((w) => w.message.includes('علامة تجارية'))).toBe(false);
+    });
+  });
+});
+
+describe('claims guards', () => {
+  test('warns on unverifiable claims across title, bullets and description', () => {
+    const samples = ['Best quality mouse', 'Number one choice', '#1 seller', '100% satisfaction guaranteed', 'Original design', 'أفضل منتج', 'رقم 1 في السوق', 'أصلي 100', 'مضمون 100%'];
+    samples.forEach((titleEn) => {
+      ['amazon', 'noon', 'jumia'].forEach((platform) => {
+        const res = policyIssues({ platform, draft: { titleEn } });
+        expect(has(res.warnings, 'titleEn', 'ادعاء')).toBe(true);
+      });
+    });
+    const bullets = policyIssues({ platform: 'amazon', draft: { bulletsEn: ['best value ever'] } });
+    expect(has(bullets.warnings, 'bulletsEn', 'ادعاء')).toBe(true);
+    const desc = policyIssues({ platform: 'amazon', draft: { descriptionEn: 'This is the best item' } });
+    expect(has(desc.warnings, 'descriptionEn', 'ادعاء')).toBe(true);
+  });
+
+  test('100% composition and promo overlap do not warn as claims', () => {
+    const cotton = policyIssues({ platform: 'amazon', draft: { descriptionEn: '100% cotton fabric' } });
+    expect(has(cotton.warnings, 'descriptionEn', 'ادعاء')).toBe(false);
+    const qutn = policyIssues({ platform: 'amazon', draft: { descriptionEn: 'قطن 100% قطن' } });
+    expect(has(qutn.warnings, 'descriptionEn', 'ادعاء')).toBe(false);
+    const cottonTitle = policyIssues({ platform: 'noon', draft: { titleEn: '100% cotton shirt' } });
+    expect(has(cottonTitle.warnings, 'titleEn', 'ادعاء')).toBe(false);
+
+    const promo = policyIssues({ platform: 'amazon', draft: { titleEn: 'Best Seller Mouse' } });
+    expect(has(promo.warnings, 'titleEn', 'ترويجية')).toBe(true);
+    expect(has(promo.warnings, 'titleEn', 'ادعاء')).toBe(false);
+    const promoAr = policyIssues({ platform: 'amazon', draft: { titleAr: 'منتج أفضل سعر' } });
+    expect(has(promoAr.warnings, 'titleAr', 'ترويجية')).toBe(true);
+    expect(has(promoAr.warnings, 'titleAr', 'ادعاء')).toBe(false);
+  });
+
+  test('medical claims warn with their own message', () => {
+    ['This cream cures acne', 'treats back pain', 'heals wounds', 'يعالج الصداع', 'يشفي الجروح', 'علاج نهائي للبشرة'].forEach((text) => {
+      const res = policyIssues({ platform: 'amazon', draft: { descriptionEn: text } });
+      expect(has(res.warnings, 'descriptionEn', 'طبي')).toBe(true);
+    });
+    const clean = policyIssues({ platform: 'amazon', draft: { descriptionEn: 'Soft towel for daily use' } });
+    expect(has(clean.warnings, 'descriptionEn', 'طبي')).toBe(false);
+  });
+});
+
+describe('amazon title quantity warning', () => {
+  test('warns on images when the title mentions more than one piece', () => {
+    const samples = ['طقم 12 قطعة', 'طقم 6 قطع', '12 قطعة', 'Glass set of 6', 'Pack of 3 towels', '4 pieces set', '2 pcs cable'];
+    samples.forEach((titleEn) => {
+      const res = policyIssues({ platform: 'amazon', draft: { titleEn } });
+      expect(has(res.warnings, 'images', 'الكمية')).toBe(true);
+      expect(has(res.blockers, 'images')).toBe(false);
+    });
+    ['Set of 1', '1 piece', 'طقم قطعة واحدة', 'Single Glass'].forEach((titleEn) => {
+      const res = policyIssues({ platform: 'amazon', draft: { titleEn } });
+      expect(has(res.warnings, 'images', 'الكمية')).toBe(false);
+    });
+    const noon = policyIssues({ platform: 'noon', draft: { titleEn: 'Glass set of 6' } });
+    expect(has(noon.warnings, 'images', 'الكمية')).toBe(false);
+  });
+});
+
 test('noon does not count joining words as repetition', () => {
   const run = (titleEn) => policyIssues({ platform: 'noon', draft: { titleEn }, images: [] })
     .warnings.some((w) => w.message.includes('تكرار'));

@@ -10,12 +10,15 @@ from __future__ import annotations
 import asyncio
 from unittest.mock import patch
 
+from pydantic import ValidationError
+
 from src.tools.backend_client import BackendAPIError, _strict_capability_identity
 from src.tools.definitions.channel_listing import (
     ChannelCategoryFieldsInput,
     ChannelCategorySearchInput,
     ChannelListingDraftDeleteInput,
     ChannelListingDraftSaveInput,
+    ChannelListingOfferUpdateInput,
     ChannelListingPublishInput,
     ChannelListingReadInput,
     ChannelListingStatusRefreshInput,
@@ -29,6 +32,8 @@ from src.tools.definitions.channel_listing import (
     channel_listing_draft_delete_tool,
     channel_listing_draft_save,
     channel_listing_draft_save_tool,
+    channel_listing_offer_update,
+    channel_listing_offer_update_tool,
     channel_listing_publish,
     channel_listing_publish_tool,
     channel_listing_read,
@@ -415,6 +420,7 @@ def test_validate_refresh_delete_and_publish_request_shapes():
         "companyId": "comp_1",
         "draftUpdatedAt": "2026-12-28T12:00:00Z",
         "price": 500,
+        "holdStock": True,
     }
     formatted = channel_listing_publish_tool.format_result(publish_result)
     assert "lst_1" in formatted and "تحت المراجعة" in formatted
@@ -422,6 +428,106 @@ def test_validate_refresh_delete_and_publish_request_shapes():
         {"success": True, "listing": {**_LISTING, "status": "FAILED"}}
     )
     assert "ما اتنشرش" in failed and "تحت المراجعة عند المنصة" not in failed
+
+
+def test_publish_and_listing_format_held_stock_lines():
+    held = {**_LISTING, "status": "IN_REVIEW", "stockHeld": True, "readyToOpen": False}
+    formatted = channel_listing_publish_tool.format_result({"success": True, "listing": held})
+    assert "- المخزون: محجوز على 0 لحد ما مراجعة المنصة تخلص" in formatted
+    assert "بكمية 0" in formatted and "channel_listing_offer_update" in formatted
+
+    ready = {**_LISTING, "status": "IN_REVIEW", "stockHeld": False, "readyToOpen": True}
+    ready_formatted = channel_listing_read_tool.format_result({"success": True, "listing": ready})
+    assert "- المراجعة خلصت: اعرض على التاجر فتح البيع بالكمية والسعر" in ready_formatted
+    assert "محجوز على 0" not in ready_formatted
+
+
+def test_offer_update_sends_only_given_fields():
+    price_client = _RecordingClient(responses=[{"success": True, "data": _LISTING}])
+    with _patched(price_client):
+        result = _run(
+            channel_listing_offer_update(
+                ChannelListingOfferUpdateInput(
+                    listing_id="lst_1",
+                    draft_updated_at="2026-12-28T12:00:00Z",
+                    price=550,
+                    summary="تعديل سعر حذاء رياضي على أمازون مصر لـ 550 جنيه",
+                    company_id="comp_1",
+                )
+            )
+        )
+    assert result["success"] is True
+    assert price_client.calls[0]["method"] == "POST"
+    assert price_client.calls[0]["path"] == "/api/v1/marketplace-hub/listings/lst_1/offer"
+    assert price_client.calls[0]["json_body"] == {
+        "companyId": "comp_1",
+        "draftUpdatedAt": "2026-12-28T12:00:00Z",
+        "price": 550,
+    }
+    formatted = channel_listing_offer_update_tool.format_result(result)
+    assert "تحديث السعر والمخزون على منصة البيع" in formatted
+    assert "lst_1" in formatted
+
+    stock_client = _RecordingClient(responses=[{"success": True, "data": _LISTING}])
+    with _patched(stock_client):
+        _run(
+            channel_listing_offer_update(
+                ChannelListingOfferUpdateInput(
+                    listing_id="lst_1",
+                    draft_updated_at="2026-12-28T12:00:00Z",
+                    stock=7,
+                    summary="تعديل كمية حذاء رياضي على أمازون مصر لـ 7 قطع",
+                    company_id="comp_1",
+                )
+            )
+        )
+    assert stock_client.calls[0]["json_body"] == {
+        "companyId": "comp_1",
+        "draftUpdatedAt": "2026-12-28T12:00:00Z",
+        "stock": 7,
+    }
+
+    both_client = _RecordingClient(responses=[{"success": True, "data": _LISTING}])
+    with _patched(both_client):
+        _run(
+            channel_listing_offer_update(
+                ChannelListingOfferUpdateInput(
+                    listing_id="lst_1",
+                    draft_updated_at="2026-12-28T12:00:00Z",
+                    price=600,
+                    stock=0,
+                    allow_unreviewed=True,
+                    summary="تعديل سعر وكمية حذاء رياضي على أمازون مصر",
+                    company_id="comp_1",
+                )
+            )
+        )
+    assert both_client.calls[0]["json_body"] == {
+        "companyId": "comp_1",
+        "draftUpdatedAt": "2026-12-28T12:00:00Z",
+        "price": 600,
+        "stock": 0,
+        "allowUnreviewed": True,
+    }
+
+
+def test_offer_update_rejects_empty_update():
+    for kwargs in (
+        {},
+        {"price": None, "stock": None},
+    ):
+        try:
+            ChannelListingOfferUpdateInput(
+                listing_id="lst_1",
+                draft_updated_at="2026-12-28T12:00:00Z",
+                summary="تعديل من غير سعر ولا كمية",
+                company_id="comp_1",
+                **kwargs,
+            )
+        except ValidationError:
+            pass
+        else:
+            raise AssertionError("empty offer update must be rejected")
 
 
 def test_publish_rejects_blank_draft_updated_at_before_calling_backend():
@@ -528,6 +634,18 @@ def test_error_codes_from_details_reach_each_formatted_result():
             channel_listing_publish,
             channel_listing_publish_tool,
         ),
+        (
+            "NOT_REVIEWED_YET",
+            ChannelListingOfferUpdateInput(
+                listing_id="lst_1",
+                draft_updated_at="2026-12-28T12:00:00Z",
+                price=550,
+                summary="تعديل سعر منتج على المنصة",
+                company_id="comp_1",
+            ),
+            channel_listing_offer_update,
+            channel_listing_offer_update_tool,
+        ),
     ]
     for code, payload, func, tool in cases:
         error = BackendAPIError(
@@ -619,6 +737,15 @@ def test_all_tools_require_company_id_and_do_not_call_backend():
                 summary="نشر منتج على المنصة",
             ),
         ),
+        (
+            channel_listing_offer_update,
+            ChannelListingOfferUpdateInput(
+                listing_id="lst_1",
+                draft_updated_at="2026-12-28T12:00:00Z",
+                price=550,
+                summary="تعديل سعر منتج على المنصة",
+            ),
+        ),
     ]
     with _patched(_NeverClient()):
         for func, payload in calls:
@@ -631,6 +758,7 @@ def test_tool_classification_and_input_models():
     from src.tools.registry import get_tool
 
     assert get_tool("channel_listing_publish").approval_mode == "always_require"
+    assert get_tool("channel_listing_offer_update").approval_mode == "always_require"
     for name in (
         "channel_products_check",
         "channel_category_search",
@@ -652,6 +780,7 @@ def test_tool_classification_and_input_models():
         "channel_listing_status_refresh",
         "channel_listing_draft_delete",
         "channel_listing_publish",
+        "channel_listing_offer_update",
     ):
         tool = get_tool(name)
         assert tool is not None, name
@@ -679,6 +808,12 @@ _CHAT_CALLS = {
         "draft_updated_at": "2026-12-28T12:00:00Z",
         "price": 500,
         "summary": "نشر حذاء رياضي على أمازون مصر بسعر 500 جنيه",
+    },
+    "channel_listing_offer_update": {
+        "listing_id": "lst_1",
+        "draft_updated_at": "2026-12-28T12:00:00Z",
+        "price": 550,
+        "summary": "تعديل سعر حذاء رياضي على أمازون مصر لـ 550 جنيه",
     },
 }
 

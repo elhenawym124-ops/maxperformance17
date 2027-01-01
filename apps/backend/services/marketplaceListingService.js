@@ -9,6 +9,7 @@ const {
 } = require('./marketplaceListingContext');
 const { pickDraftFields } = require('./marketplaceListingDraft');
 const { openPlatformSession } = require('./marketplaceListingSession');
+const listingImages = require('./marketplaceListingImages');
 const {
   listingError,
   invalidInput,
@@ -198,6 +199,13 @@ async function validateListingById(companyId, id, prisma) {
 
   const fields = await loadFields(listing, ctx);
   await compileListing({ listing, ctx, fields });
+  const others = await storage.listListingRows(companyId, { platform, country }, prisma);
+  const duplicates = rules.duplicateIssues(listing, others);
+  listing.blockers = mergeWarnings(listing.blockers, duplicates.blockers);
+  listing.warnings = mergeWarnings(listing.warnings, duplicates.warnings);
+  const imageIssues = await listingImages.inspectImages({ images: listing.images, platform });
+  listing.blockers = mergeWarnings(listing.blockers, imageIssues?.blockers);
+  listing.warnings = mergeWarnings(listing.warnings, imageIssues?.warnings);
   const adapterResult = await adapter.validate(listing, ctx);
   listing.blockers = mergeWarnings(listing.blockers, adapterResult?.blockers);
   listing.warnings = mergeWarnings(listing.warnings, adapterResult?.warnings);
@@ -208,7 +216,7 @@ async function validateListingById(companyId, id, prisma) {
   return listing;
 }
 
-async function publishListing(companyId, id, { draftUpdatedAt, price } = {}, prisma) {
+async function publishListing(companyId, id, { draftUpdatedAt, price, holdStock } = {}, prisma) {
   const row = await storage.getListingRow(companyId, id, prisma);
   if (!row) throw listingNotFound();
   const listing = storage.parseListingRow(row);
@@ -227,6 +235,16 @@ async function publishListing(companyId, id, { draftUpdatedAt, price } = {}, pri
   if (Number(price) !== Number(listing.pricing?.price)) {
     throw listingError('DRAFT_CHANGED', 409, `سعر النشر الحالي ${listing.pricing?.price} ${listing.pricing?.currency} يختلف عن السعر الموافق عليه`);
   }
+  const others = await storage.listListingRows(companyId, { platform, country }, prisma);
+  const duplicates = rules.duplicateIssues(listing, others);
+  listing.blockers = mergeWarnings(listing.blockers, duplicates.blockers);
+  listing.warnings = mergeWarnings(listing.warnings, duplicates.warnings);
+  const imageIssues = await listingImages.inspectImages({ images: listing.images, platform });
+  listing.blockers = mergeWarnings(listing.blockers, imageIssues?.blockers);
+  listing.warnings = mergeWarnings(listing.warnings, imageIssues?.warnings);
+  const held = listing.stockHeld === true || (holdStock === true && !listing.publishedAt);
+  listing.stockHeld = held;
+  if (held) ctx.resolved = { ...(ctx.resolved || {}), stock: 0 };
   const adapterResult = await adapter.validate(listing, ctx);
   listing.blockers = mergeWarnings(listing.blockers, adapterResult?.blockers);
   listing.warnings = mergeWarnings(listing.warnings, adapterResult?.warnings);
@@ -297,6 +315,132 @@ async function publishListing(companyId, id, { draftUpdatedAt, price } = {}, pri
   return next;
 }
 
+function normalizeOfferPrice(value) {
+  const num = Number(value);
+  return Math.round((num + Number.EPSILON) * 100) / 100;
+}
+
+async function updateOffer(companyId, id, { draftUpdatedAt, price, stock, allowUnreviewed } = {}, prisma) {
+  const row = await storage.getListingRow(companyId, id, prisma);
+  if (!row) throw listingNotFound();
+  const listing = storage.parseListingRow(row);
+
+  const hasPrice = price !== undefined && price !== null && price !== '';
+  const hasStock = stock !== undefined && stock !== null && stock !== '';
+  if (!hasPrice && !hasStock) throw invalidInput('أدخل سعرًا جديدًا أو كمية مخزون');
+  let nextPrice;
+  if (hasPrice) {
+    const num = Number(price);
+    if (!Number.isFinite(num) || num <= 0) throw invalidInput('السعر يجب أن يكون أكبر من صفر');
+    nextPrice = normalizeOfferPrice(num);
+  }
+  let nextStock;
+  if (hasStock) {
+    const num = Number(stock);
+    if (!Number.isInteger(num) || num < 0) throw invalidInput('المخزون يجب أن يكون عددًا صحيحًا غير سالب');
+    nextStock = num;
+  }
+  if (!draftUpdatedAt || draftUpdatedAt !== listing.updatedAt) throw draftChanged();
+  assertNotPublishing(listing);
+  if (!listing.remote?.id || !listing.publishedAt) throw invalidInput('لا يمكن تحديث عرض إعلان لم يُنشر بعد');
+  if (['REJECTED', 'FAILED'].includes(listing.status)) {
+    throw listingError('LISTING_REJECTED', 409, 'الإعلان مرفوض أو فشل نشره: أصلح المشكلة وأعد النشر أولًا');
+  }
+  if (hasStock && nextStock > 0 && listing.stockHeld && !listing.readyToOpen && allowUnreviewed !== true) {
+    throw listingError('NOT_REVIEWED_YET', 409, 'المخزون محجوز حتى اعتماد المنصة للعرض: حدّث حالة الإعلان أولًا أو أرسل allowUnreviewed');
+  }
+
+  const { platform, country } = assertPlatformCountry(listing.platform, listing.country);
+  const adapter = ADAPTERS[platform];
+  const itemKey = storage.buildItemKey(platform, country, listing.productId, listing.variantId || '');
+  const ctx = { companyId, platform, country, prisma };
+  Object.assign(ctx, await loadProductContext(companyId, listing.productId, listing.variantId, prisma));
+  ctx.session = await openPlatformSession(companyId, platform, country, prisma);
+
+  const prevStatus = listing.status === 'PUBLISHING'
+    ? (listing.offerPreviousStatus || 'IN_REVIEW')
+    : listing.status;
+  const previous = { ...listing, status: prevStatus };
+  delete previous.publishingStartedAt;
+  delete previous.offerPreviousStatus;
+
+  const draft = { ...(listing.draft || {}) };
+  if (hasPrice) draft.price = nextPrice;
+  if (hasStock) draft.stock = nextStock;
+  const working = { ...listing, status: prevStatus, draft };
+  const fields = await loadFields(working, ctx);
+  await compileListing({ listing: working, ctx, fields });
+  if (hasPrice) {
+    const priceBlockers = (working.blockers || []).filter((b) => b.field === 'price');
+    if (priceBlockers.length) {
+      throw listingError('HAS_BLOCKERS', 422, 'يوجد أخطاء تمنع تحديث السعر', { errors: priceBlockers });
+    }
+  }
+
+  const inFlight = {
+    ...listing,
+    status: 'PUBLISHING',
+    publishingStartedAt: nowIso(),
+    offerPreviousStatus: prevStatus,
+  };
+  const locked = await storage.saveListingConditional(companyId, itemKey, row.payloadJson, inFlight, prisma);
+  if (locked === 0) {
+    const latestRow = await storage.getListingRow(companyId, id, prisma);
+    const latest = latestRow ? storage.parseListingRow(latestRow) : null;
+    if (latest?.status === 'PUBLISHING' && !isStalePublishing(latest)) {
+      throw listingError('PUBLISH_IN_PROGRESS', 409, 'الإعلان قيد التحديث حاليًا');
+    }
+    throw draftChanged();
+  }
+  const inFlightRaw = JSON.stringify(inFlight);
+
+  const payload = {};
+  if (hasPrice) payload.price = nextPrice;
+  if (hasStock) payload.stock = nextStock;
+  let outcome;
+  try {
+    outcome = await adapter.updateOffer(working, ctx, payload);
+  } catch (err) {
+    const failure = err && err.code ? err : platformUnavailable(err?.message);
+    try {
+      await storage.saveListingConditional(companyId, itemKey, inFlightRaw, previous, prisma);
+    } catch (saveErr) {
+      console.error('[marketplace-listing] offer failure restore failed', listing.id, saveErr?.message);
+    }
+    throw failure;
+  }
+
+  const now = nowIso();
+  const next = {
+    ...previous,
+    status: prevStatus,
+    draft: {
+      ...(previous.draft || {}),
+      ...(hasPrice ? { price: nextPrice } : {}),
+      ...(hasStock ? { stock: nextStock } : {}),
+    },
+    pricing: working.pricing || previous.pricing,
+    warnings: mergeWarnings(previous.warnings, outcome?.warnings),
+    updatedAt: now,
+    offerUpdatedAt: now,
+  };
+  if (hasStock && nextStock > 0) {
+    next.stockHeld = false;
+    next.readyToOpen = false;
+  }
+  delete next.publishingStartedAt;
+  delete next.offerPreviousStatus;
+  try {
+    const saved = await storage.saveListingConditional(companyId, itemKey, inFlightRaw, next, prisma);
+    if (saved === 0) {
+      console.error('[marketplace-listing] offer outcome not saved (concurrent change)', listing.id);
+    }
+  } catch (saveErr) {
+    console.error('[marketplace-listing] offer outcome save failed', listing.id, saveErr?.message);
+  }
+  return next;
+}
+
 async function refreshListing(companyId, id, prisma) {
   const row = await storage.getListingRow(companyId, id, prisma);
   if (!row) throw listingNotFound();
@@ -308,10 +452,12 @@ async function refreshListing(companyId, id, prisma) {
   const ctx = { companyId, platform, country, prisma };
   ctx.session = await openPlatformSession(companyId, platform, country, prisma);
   const result = await adapter.fetchStatus(listing, ctx);
+  const status = result?.status || listing.status;
   const next = {
     ...listing,
-    status: result?.status || listing.status,
+    status,
     remote: result?.remote || listing.remote,
+    readyToOpen: Boolean(listing.stockHeld && result?.approved && status !== 'REJECTED'),
     updatedAt: nowIso(),
   };
   const itemKey = storage.buildItemKey(platform, country, listing.productId, listing.variantId || '');
@@ -362,6 +508,7 @@ module.exports = {
   saveDraft,
   validateListingById,
   publishListing,
+  updateOffer,
   refreshListing,
   deleteListing,
   searchCategories,
