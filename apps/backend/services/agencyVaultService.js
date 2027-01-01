@@ -23,7 +23,7 @@ const VALID_CREDENTIAL_TYPES = new Set(['META_ACCESS_TOKEN', 'PASSWORD']);
 
 const CREDENTIAL_TYPE_LABELS = {
   META_ACCESS_TOKEN: 'توكن Meta Ads (Access Token)',
-  PASSWORD: 'كلمة مرور',
+  PASSWORD: 'كلمة سر',
 };
 
 let schemaEnsured = false;
@@ -342,7 +342,7 @@ async function createVaultEntry(
   const isPassword = normalizeCredentialType(credentialType) === 'PASSWORD';
   const rawSecret = typeof secret !== 'string' ? '' : isPassword ? secret : secret.trim();
   if (rawSecret.length < 4) {
-    throw httpError(400, 'قيمة التوكن أو كلمة المرور قصيرة جدًا (4 أحرف على الأقل)', 'SECRET_TOO_SHORT');
+    throw httpError(400, 'قيمة التوكن أو كلمة السر قصيرة جدًا (4 أحرف على الأقل)', 'SECRET_TOO_SHORT');
   }
   if (rawSecret.length > 4096) {
     throw httpError(400, 'قيمة الاعتماد تتجاوز الحد المسموح', 'SECRET_TOO_LONG');
