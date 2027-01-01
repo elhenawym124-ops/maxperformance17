@@ -3,8 +3,10 @@
  * Handles HTTP endpoints for manual trigger, webhook ingress, and call log queries.
  */
 
-const crypto = require('crypto');
 const voiceCallService = require('../services/voice/voiceCallService');
+const { resolveRealCalling } = require('../services/voice/voiceCallHelpers');
+const { SECRET_HEADER, readEvent, secretMatches } = require('../services/voice/vapiCall');
+const tenantContext = require('../services/tenantContext');
 const { getSharedPrismaClient } = require('../services/sharedDatabase');
 const orderConfirmationService = require('../services/orderConfirmationService');
 
@@ -95,140 +97,85 @@ async function getOrderCallLogs(req, res) {
   }
 }
 
+/** One answer per request of the agent. A failed one must not lose the others, the customer is on the line. */
+async function runCallTool(call, { id, name, parameters }) {
+  try {
+    const result = await voiceCallService.handleVoiceToolCall({
+      companyId: call.companyId,
+      orderId: call.orderId,
+      guestOrderId: call.guestOrderId,
+      orderNumber: call.orderNumber,
+      toolName: name,
+      parameters,
+    });
+    return result.success
+      ? { toolCallId: id, name, result: JSON.stringify(result) }
+      : { toolCallId: id, name, error: result.error };
+  } catch (error) {
+    console.error(`[VOICE-CONTROLLER] ${name} failed for order ${call.orderNumber}:`, error.message);
+    return { toolCallId: id, name, error: 'تعذر تنفيذ الطلب الآن، برجاء التواصل مع خدمة العملاء' };
+  }
+}
+
 /**
- * Handle Vapi webhooks (real-time tool calls & end-of-call reports)
- * Secured against impersonation using ledger call mapping & HMAC / shared secret verification.
+ * Messages from the call provider: what the customer asked for during the call, and the report after it.
+ * Public address. The order comes from our own record of the call, never from the message.
  */
 async function handleVapiWebhook(req, res) {
   try {
-    const message = req.body?.message || req.body || {};
-    const call = message.call || req.body?.call || {};
-    const callId = call.id || message.callId || req.body?.callId;
-    const type = message.type || req.body?.type;
-
-    if (!callId) {
-      return res.status(400).json({ error: 'MISSING_CALL_ID' });
-    }
-
-    // 1. Identify job/call securely from ai_runtime_ledger mapping (do NOT trust body metadata)
+    const event = readEvent(req.body);
     const prisma = getSharedPrismaClient();
-    const callLedger = await prisma.aiRuntimeLedger.findUnique({
-      where: { idempotencyKey: `callid:${callId}` },
-    });
+    const record = event.callId
+      ? await prisma.aiRuntimeLedger.findUnique({ where: { idempotencyKey: `callid:${event.callId}` } })
+      : null;
+    const call = JSON.parse(record?.metadata || '{}');
 
-    if (!callLedger) {
-      return res.status(404).json({ error: 'UNKNOWN_CALL' });
+    // The same answer for an unknown call and a wrong secret, so nobody can find out which calls exist.
+    if (!call.companyId || !secretMatches(req.headers[SECRET_HEADER], call.secretHash)) {
+      return res.status(401).json({ error: 'INVALID_SIGNATURE' });
+    }
+    if (!['tool-calls', 'end-of-call-report'].includes(event.type)) {
+      return res.json({ success: true, ignored: true });
     }
 
-    let ledgerMeta = {};
-    try {
-      ledgerMeta = JSON.parse(callLedger.metadata || '{}');
-    } catch (_) {}
-
-    const companyId = ledgerMeta.companyId || callLedger.companyId;
-    if (!companyId) {
-      return res.status(404).json({ error: 'UNKNOWN_CALL' });
-    }
-
-    // 2. Verify shared secret header (x-vapi-secret)
-    const company = await prisma.company.findUnique({
-      where: { id: companyId },
-      select: { settings: true },
-    });
-    const parsedSettings = typeof company?.settings === 'string' ? JSON.parse(company.settings) : (company?.settings || {});
-    const expectedSecret = parsedSettings.voiceSettings?.webhookSecret || process.env.VAPI_WEBHOOK_SECRET;
-
-    if (expectedSecret) {
-      const receivedSecret = req.headers['x-vapi-secret'];
-      if (!receivedSecret) {
-        return res.status(401).json({ error: 'INVALID_SIGNATURE' });
-      }
-      const bufA = Buffer.from(receivedSecret);
-      const bufB = Buffer.from(expectedSecret);
-      if (bufA.length !== bufB.length || !crypto.timingSafeEqual(bufA, bufB)) {
-        return res.status(401).json({ error: 'INVALID_SIGNATURE' });
-      }
-    }
-
-    // 3. Deduplication: ensure each event is processed exactly once
-    const providerEventId = message.id || `${callId}:${type}:${message.endedReason || ''}`;
+    // Each message is handled once, also when the provider sends it again.
+    const messageKey = [event.callId, event.type, ...event.toolCalls.map((item) => item.id)].join(':');
     try {
       await prisma.aiRuntimeLedger.create({
         data: {
-          companyId,
+          companyId: call.companyId,
           channel: 'VOICE_CALL',
           status: 'COMPLETED',
-          idempotencyKey: `callevent:${callId}:${providerEventId}`,
-          metadata: JSON.stringify({ type, callId, providerEventId, receivedAt: new Date().toISOString() }),
+          idempotencyKey: `callevent:${messageKey}`,
+          metadata: JSON.stringify({ type: event.type, callId: event.callId, receivedAt: new Date().toISOString() }),
         },
       });
-    } catch (e) {
-      if (e.code === 'P2002' || e.message?.includes('Unique constraint')) {
-        return res.status(200).json({ success: true, duplicate: true });
-      }
-      throw e;
+    } catch (error) {
+      if (error.code === 'P2002') return res.json({ success: true, duplicate: true });
+      throw error;
     }
 
-    // 4. Live Tool Calling during the call
-    if (type === 'tool-calls' || type === 'function-call') {
-      const toolCalls = message.toolCalls || (message.functionCall ? [message.functionCall] : []);
-      const results = [];
-
-      for (const tCall of toolCalls) {
-        const toolName = tCall.function?.name || tCall.name;
-        let params = tCall.function?.arguments || tCall.arguments || {};
-        if (typeof params === 'string') {
-          try {
-            params = JSON.parse(params);
-          } catch (_) {
-            params = {};
-          }
-        }
-
-        const toolResult = await voiceCallService.handleVoiceToolCall({
-          companyId,
-          orderId: ledgerMeta.orderId,
-          guestOrderId: ledgerMeta.guestOrderId,
-          orderNumber: ledgerMeta.orderNumber,
-          toolName,
-          parameters: params,
-        });
-
-        results.push({
-          toolCallId: tCall.id,
-          result: JSON.stringify(toolResult),
-        });
+    return await tenantContext.run(call.companyId, async () => {
+      if (event.type === 'tool-calls') {
+        const results = [];
+        for (const item of event.toolCalls) results.push(await runCallTool(call, item));
+        return res.json({ results });
       }
-
-      return res.json({ results });
-    }
-
-    // 5. End-of-call report (recording, transcript, analytics)
-    if (type === 'end-of-call-report' || type === 'status-update') {
-      const recordingUrl = message.recordingUrl || call.recordingUrl || null;
-      const transcript = message.transcript || call.transcript || null;
-      const summary = message.summary || call.summary || null;
-      const duration = message.durationSeconds || call.duration || 0;
-      const status = message.endedReason || call.status || 'completed';
-
       await voiceCallService.handleVoiceCallCompleted({
-        callId,
-        provider: ledgerMeta.provider || 'VAPI',
-        status,
-        durationSeconds: duration,
-        recordingUrl,
-        transcript,
-        summary,
-        metadata: ledgerMeta,
+        callId: event.callId,
+        provider: call.provider,
+        status: event.report.outcome,
+        durationSeconds: event.report.durationSeconds,
+        recordingUrl: event.report.recordingUrl,
+        transcript: event.report.transcript,
+        summary: event.report.summary,
+        metadata: call,
       });
-
       return res.json({ success: true, processed: true });
-    }
-
-    return res.json({ success: true });
+    });
   } catch (error) {
     console.error('[VOICE-CONTROLLER] handleVapiWebhook error:', error.message);
-    return res.status(500).json({ success: false, error: error.message });
+    return res.status(500).json({ success: false, error: 'INTERNAL_ERROR' });
   }
 }
 
@@ -312,6 +259,7 @@ async function getVoiceSettings(req, res) {
       ...(parsed.voiceSettings || {}),
       maxCallsNoAnswer: parsed.voiceSettings?.maxCallsNoAnswer ?? (orderConfNormalized.maxCallsNoAnswer ?? voiceCallService.DEFAULT_SETTINGS.maxCallsNoAnswer),
       intervalMinutes: parsed.voiceSettings?.intervalMinutes ?? (orderConfNormalized.intervalMinutes ?? voiceCallService.DEFAULT_SETTINGS.intervalMinutes),
+      realCallsReady: Boolean(await resolveRealCalling(companyId)),
     };
 
     return res.json({ success: true, data: voiceSettings });
@@ -339,7 +287,6 @@ async function updateVoiceSettings(req, res) {
       'intervalMinutes',
       'provider',
       'simulatedOutcome',
-      'webhookSecret',
     ];
 
     const payload = {};
@@ -363,6 +310,9 @@ async function updateVoiceSettings(req, res) {
     }
     if (payload.provider !== undefined) {
       payload.provider = String(payload.provider).toUpperCase() === 'VAPI' ? 'VAPI' : 'SIMULATION';
+      if (payload.provider === 'VAPI' && !(await resolveRealCalling(companyId))) {
+        return res.status(409).json({ success: false, message: 'المكالمات الحقيقية لسه مش متاحة' });
+      }
     }
 
     const prisma = getSharedPrismaClient();

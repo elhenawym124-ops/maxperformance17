@@ -146,6 +146,9 @@ async function completeJob(jobId, { outcome, providerCallId, durationSeconds = 0
   const prisma = getSharedPrismaClient();
   const job = await prisma.aiRuntimeQueueJob.findUnique({ where: { id: jobId } });
   if (!job) return null;
+  // The customer already asked for another day, or the order is settled: the end of this call changes neither.
+  const isPostponed = job.status === 'RETRY' && String(job.lastError || '').startsWith('POSTPONED') && new Date(job.availableAt) > new Date();
+  if (job.status === 'DEAD' || isPostponed) return job;
 
   let intervalMinutes = 30;
   try {
@@ -185,7 +188,8 @@ async function completeJob(jobId, { outcome, providerCallId, durationSeconds = 0
 
   // Not reached or failed: check if retry is permitted
   // Note: if maxAttempts is 99 (or 0 originally), it retries up to 99 times
-  if (job.attempts < job.maxAttempts) {
+  // A wrong number stays wrong.
+  if (outcomeLower !== 'wrong_number' && job.attempts < job.maxAttempts) {
     const nextAvailableAt = new Date(Date.now() + intervalMinutes * 60 * 1000);
     return await prisma.aiRuntimeQueueJob.update({
       where: { id: jobId },

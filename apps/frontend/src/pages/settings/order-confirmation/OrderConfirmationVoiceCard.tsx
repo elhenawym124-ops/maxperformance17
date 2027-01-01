@@ -11,7 +11,7 @@ interface VoiceSettings {
   maxCallsNoAnswer: number;
   intervalMinutes: number;
   simulatedOutcome: "reached" | "no_answer" | "busy" | "wrong_number";
-  webhookSecret?: string;
+  realCallsReady?: boolean;
 }
 
 const DEFAULT_SETTINGS: VoiceSettings = {
@@ -188,8 +188,10 @@ export const OrderConfirmationVoiceCard: React.FC = () => {
             onChange={(e) => setSettings({ ...settings, provider: e.target.value as any })}
             className="w-full px-3 py-2 border border-border rounded-lg bg-white dark:bg-muted text-xs text-foreground"
           >
-            <option value="SIMULATION">SIMULATION (محاكاة آمنة بدون رصيد)</option>
-            <option value="VAPI">Vapi (مزود خارجي عبر ai_keys)</option>
+            <option value="SIMULATION">تجربة من غير مكالمات حقيقية</option>
+            <option value="VAPI" disabled={!settings.realCallsReady}>
+              {settings.realCallsReady ? "مكالمات حقيقية للعملاء" : "مكالمات حقيقية للعملاء (لسه مش متاحة)"}
+            </option>
           </select>
         </div>
 

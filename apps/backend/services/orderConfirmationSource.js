@@ -344,6 +344,7 @@ module.exports = {
   AI_AGENT,
   EMPLOYEE_LEGACY,
   RECORDED_SINCE,
+  isWaiting,
   normalizeRequestedSource,
   nextConfirmationSource,
   resolveConfirmationSource,

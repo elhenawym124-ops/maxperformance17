@@ -42,11 +42,16 @@ function normalizeCallingPhone(phone, defaultCountryCode = '20') {
   return `+${cleaned}`;
 }
 
+/** The hour on the customer's clock. The server's own clock is UTC. */
+const hourIn = (date, timezone) => (timezone
+  ? Number(new Intl.DateTimeFormat('en-GB', { timeZone: timezone, hour: '2-digit', hourCycle: 'h23' }).format(date))
+  : date.getHours());
+
 /**
  * Check if current time falls within allowed calling window
  */
 function isCallingWindowPermitted(settings = {}, now = new Date()) {
-  const currentHour = now.getHours();
+  const currentHour = hourIn(now, settings.timezone);
   const startHour = settings.startHour ?? DEFAULT_SETTINGS.startHour;
   const endHour = settings.endHour ?? DEFAULT_SETTINGS.endHour;
 
@@ -81,17 +86,9 @@ function nextWindowStart(settings = {}, now = new Date()) {
     return next;
   }
 
-  if (startHour < endHour) {
-    if (now.getHours() < startHour) {
-      next.setHours(startHour);
-    } else {
-      next.setDate(next.getDate() + 1);
-      next.setHours(startHour);
-    }
-  } else {
-    // Overnight window (e.g. 22:00 to 06:00). Current time is between 06:00 and 22:00
-    next.setHours(startHour);
-  }
+  do {
+    next.setTime(next.getTime() + 60 * 60 * 1000);
+  } while (!isCallingWindowPermitted(settings, next));
 
   return next;
 }
@@ -147,10 +144,19 @@ async function resolveVoiceCredentials(companyId, provider = 'VAPI') {
   return null;
 }
 
+/** What a real call needs: the provider's key (public.ai_keys) and the number we call from. Null while either is missing. */
+async function resolveRealCalling(companyId) {
+  const phoneNumberId = process.env.VAPI_PHONE_NUMBER_ID;
+  if (!phoneNumberId) return null;
+  const credentials = await resolveVoiceCredentials(companyId, 'VAPI');
+  return credentials?.apiKey ? { apiKey: credentials.apiKey, phoneNumberId } : null;
+}
+
 module.exports = {
   DEFAULT_SETTINGS,
   normalizeCallingPhone,
   isCallingWindowPermitted,
   nextWindowStart,
   resolveVoiceCredentials,
+  resolveRealCalling,
 };

@@ -13,7 +13,10 @@ const {
   isCallingWindowPermitted,
   nextWindowStart,
   resolveVoiceCredentials,
+  resolveRealCalling,
 } = require('./voiceCallHelpers');
+const { CALL_URL, buildCallRequest, createCallSecret } = require('./vapiCall');
+const { isWaiting } = require('../orderConfirmationSource');
 
 /**
  * Helper to load either a regular Order or a GuestOrder seamlessly
@@ -69,7 +72,7 @@ async function loadCallTarget(prisma, { companyId, orderId, guestOrderId, orderN
       address: order.customerAddress || order.city || '',
       governorate: order.governorate || '',
       callAttempts: order.callAttempts || 0,
-      itemsSummary: order.orderItems?.map((i) => `${i.product?.name || i.name} (عدد ${i.qty || 1})`).join('، ') || '',
+      itemsSummary: order.orderItems?.map((i) => `${i.productName || i.product?.name} (عدد ${i.quantity || 1})`).join('، ') || '',
     };
   }
 
@@ -122,10 +125,16 @@ async function dispatchOrderConfirmationCall({
   const prisma = getSharedPrismaClient();
   const targetInfo = await loadCallTarget(prisma, { companyId, orderId, guestOrderId, orderNumber });
 
+  // The customer may have answered on WhatsApp before the queue reached this order.
+  if (!force && !isWaiting(targetInfo.raw)) {
+    await require('./voiceCallQueue').suppressForOrder(companyId, targetInfo.orderNumber);
+    return { skipped: 'ALREADY_HANDLED', orderNumber: targetInfo.orderNumber };
+  }
+
   // Read company voiceSettings and fallback to OrderConfirmationSettings
   const company = await prisma.company.findUnique({
     where: { id: companyId },
-    select: { settings: true },
+    select: { settings: true, name: true, timezone: true },
   });
   const parsedCompanySettings = typeof company?.settings === 'string' ? JSON.parse(company.settings) : (company?.settings || {});
   const voiceSettings = parsedCompanySettings.voiceSettings || {};
@@ -143,6 +152,7 @@ async function dispatchOrderConfirmationCall({
     ...voiceSettings,
     maxCallsNoAnswer: voiceSettings.maxCallsNoAnswer ?? (orderConfNormalized.maxCallsNoAnswer ?? DEFAULT_SETTINGS.maxCallsNoAnswer),
     intervalMinutes: voiceSettings.intervalMinutes ?? (orderConfNormalized.intervalMinutes ?? DEFAULT_SETTINGS.intervalMinutes),
+    timezone: company?.timezone || 'Africa/Cairo',
   };
 
   // Calling window check: must receive normalizedSettings
@@ -168,9 +178,17 @@ async function dispatchOrderConfirmationCall({
     throw new Error(`تم الوصول للحد الأقصى لمحاولات الاتصال (${maxCalls} محاولات)`);
   }
 
+  // Never pretend: a company that chose real calls gets a real one or an error.
+  const provider = normalizedSettings.provider === 'VAPI' ? 'VAPI' : 'SIMULATION';
+  const calling = provider === 'VAPI' ? await resolveRealCalling(companyId) : null;
+  if (provider === 'VAPI' && !calling) {
+    throw new Error('المكالمات الحقيقية لسه مش متاحة');
+  }
+
   // Idempotency gate via ai_runtime_ledger: prevent double dialing for the same attempt
   const attemptNo = (targetInfo.callAttempts || 0) + 1;
   const queueKey = `call:${companyId}:${targetInfo.orderNumber}`;
+  const dialKey = `calldial:${companyId}:${targetInfo.orderNumber}:${attemptNo}`;
 
   try {
     await prisma.aiRuntimeLedger.create({
@@ -178,7 +196,7 @@ async function dispatchOrderConfirmationCall({
         companyId,
         channel: 'VOICE_CALL',
         status: 'RUNNING',
-        idempotencyKey: `calldial:${companyId}:${targetInfo.orderNumber}:${attemptNo}`,
+        idempotencyKey: dialKey,
         metadata: JSON.stringify({
           queueKey,
           companyId,
@@ -200,147 +218,61 @@ async function dispatchOrderConfirmationCall({
     throw ledgerErr;
   }
 
-  const productsList = itemsSummary || targetInfo.itemsSummary;
-  const finalTotal = total || targetInfo.total;
-  const destinationAddress = address || targetInfo.address;
-  const destinationGov = governorate || targetInfo.governorate;
-
-  // Determine provider: SIMULATION vs VAPI
-  let provider = normalizedSettings.provider || 'SIMULATION';
-  let creds = null;
-  if (provider !== 'SIMULATION') {
-    creds = await resolveVoiceCredentials(companyId, 'VAPI');
-    if (!creds?.apiKey) {
-      provider = 'SIMULATION';
-    }
-  }
-
-  const callMetadata = {
-    orderId: targetInfo.orderId,
-    guestOrderId: targetInfo.guestOrderId,
-    orderNumber: targetInfo.orderNumber,
-    companyId,
-    queueKey,
-    customerName: customerName || targetInfo.customerName,
-    destinationPhone,
-    productsList,
-    total: finalTotal,
-    address: destinationAddress,
-    governorate: destinationGov,
-    userId,
-    attemptNo,
-  };
-
-  let callResult = null;
-
-  if (provider === 'VAPI' && creds?.apiKey) {
+  const { secret, secretHash } = createCallSecret();
+  let callResult;
+  if (calling) {
     try {
-      const vapiPayload = {
-        name: `Order Confirmation - ${targetInfo.orderNumber}`,
-        phoneNumberId: process.env.VAPI_PHONE_NUMBER_ID || undefined,
-        customer: {
-          number: destinationPhone,
-          name: customerName || targetInfo.customerName,
-        },
-        assistant: {
-          firstMessage: `أهلاً بحضرتك يا فندم! معاك منى من خدمة العملاء. بخصوص الأوردر رقم ${targetInfo.orderNumber} اللي سجلته على موقعنا، حابة أتأكد من بيانات التوصيل وأأكد الأوردر لحضرتك؟`,
-          model: {
-            provider: 'deepseek',
-            model: 'deepseek-chat',
-            systemPrompt: `أنتِ منى، منسقة تأكيد الطلبات. تحدثي باللهجة المصرية الودودة الموجزة. هدف المكالمة تأكيد الطلب رقم ${targetInfo.orderNumber} المحتوي على: ${productsList} بإجمالي ${finalTotal} جنيه والعنوان: ${destinationAddress} - ${destinationGov}. إذا وافق العميل استدعي order_confirm. إذا طلب تعديل استدعي order_update_details. إذا طلب إلغاء استدعي order_cancel. لو طلب تأجيل، استدعي order_postpone مع السبب وتاريخ التأجيل. مدة المكالمة أقل من دقيقة.`,
-            tools: [
-              {
-                type: 'function',
-                function: {
-                  name: 'order_confirm',
-                  description: 'تأكيد الطلب وتمريره لشركة الشحن',
-                  parameters: {
-                    type: 'object',
-                    properties: {
-                      notes: { type: 'string', description: 'ملاحظات العميل' },
-                    },
-                  },
-                },
-              },
-              {
-                type: 'function',
-                function: {
-                  name: 'order_update_details',
-                  description: 'تعديل العنوان أو رقم الهاتف أو بيانات التوصيل',
-                  parameters: {
-                    type: 'object',
-                    properties: {
-                      address: { type: 'string' },
-                      city: { type: 'string' },
-                      governorate: { type: 'string' },
-                      notes: { type: 'string' },
-                    },
-                  },
-                },
-              },
-              {
-                type: 'function',
-                function: {
-                  name: 'order_cancel',
-                  description: 'إلغاء الطلب بناء على رغبة العميل',
-                  parameters: {
-                    type: 'object',
-                    properties: {
-                      reason: { type: 'string', description: 'سبب الإلغاء' },
-                    },
-                    required: ['reason'],
-                  },
-                },
-              },
-              {
-                type: 'function',
-                function: {
-                  name: 'order_postpone',
-                  description: 'تأجيل الاتصال بالعميل لتأكيد الطلب حتى تاريخ محدد بناء على طلبه مع ذكر السبب',
-                  parameters: {
-                    type: 'object',
-                    properties: {
-                      until_date: { type: 'string', description: 'تاريخ اليوم المطلوب إعادة الاتصال فيه بصيغة YYYY-MM-DD' },
-                      reason: { type: 'string', description: 'سبب التأجيل' },
-                    },
-                    required: ['until_date', 'reason'],
-                  },
-                },
-              },
-            ],
-          },
-          voice: {
-            provider: '11labs',
-            voiceId: 'eleven_multilingual_v2',
-          },
-        },
-        metadata: callMetadata,
-      };
-
-      const response = await axios.post('https://api.vapi.ai/call/phone', vapiPayload, {
-        headers: {
-          Authorization: `Bearer ${creds.apiKey}`,
-          'Content-Type': 'application/json',
-        },
+      const response = await axios.post(CALL_URL, buildCallRequest({
+        phoneNumberId: calling.phoneNumberId,
+        phone: destinationPhone,
+        customerName: customerName || targetInfo.customerName,
+        secret,
+        storeName: company?.name || '',
+        orderNumber: targetInfo.orderNumber,
+        products: itemsSummary || targetInfo.itemsSummary,
+        total: total || targetInfo.total,
+        address: address || targetInfo.address,
+        governorate: governorate || targetInfo.governorate,
+      }), {
+        headers: { Authorization: `Bearer ${calling.apiKey}`, 'Content-Type': 'application/json' },
         timeout: 10000,
       });
-
-      callResult = {
-        callId: response.data?.id,
-        status: response.data?.status || 'queued',
-        provider: 'VAPI',
-      };
+      if (!response.data?.id) throw new Error('no call id');
+      callResult = { callId: response.data.id, status: response.data.status || 'queued', provider };
     } catch (apiErr) {
+      // Nobody was called, so this attempt may be tried again.
+      await prisma.aiRuntimeLedger.delete({ where: { idempotencyKey: dialKey } }).catch(() => {});
       console.error('[VOICE-CALL] Vapi dispatch error:', apiErr.response?.data || apiErr.message);
-      throw new Error(`فشل إطلاق المكالمة عبر مزود الصوت: ${apiErr.response?.data?.message || apiErr.message}`);
+      throw new Error('تعذر بدء المكالمة عند شركة الاتصالات، جرّب بعد شوية');
     }
   } else {
     callResult = {
       callId: `sim_call_${Date.now()}_${Math.random().toString(36).substring(2, 7)}`,
       status: 'simulated_queued',
-      provider: 'SIMULATION',
+      provider,
     };
   }
+
+  // How the webhook recognises this call. Without it nothing said during the call reaches the order.
+  await prisma.aiRuntimeLedger.create({
+    data: {
+      companyId,
+      channel: 'VOICE_CALL',
+      status: 'COMPLETED',
+      idempotencyKey: `callid:${callResult.callId}`,
+      metadata: JSON.stringify({
+        queueKey,
+        companyId,
+        orderId: targetInfo.orderId,
+        guestOrderId: targetInfo.guestOrderId,
+        orderNumber: targetInfo.orderNumber,
+        attemptNo,
+        provider: callResult.provider,
+        // A simulated call never comes back through the webhook.
+        ...(calling ? { secretHash } : {}),
+      }),
+    },
+  }).catch((error) => console.error(`[VOICE-CALL] Call ${callResult.callId} could not be registered:`, error.message));
 
   const now = new Date();
   await prisma.$transaction(async (tx) => {
@@ -399,27 +331,6 @@ async function dispatchOrderConfirmationCall({
       });
     }
   });
-
-  // Map providerCallId in ledger for secure webhook lookup
-  try {
-    await prisma.aiRuntimeLedger.create({
-      data: {
-        companyId,
-        channel: 'VOICE_CALL',
-        status: 'COMPLETED',
-        idempotencyKey: `callid:${callResult.callId}`,
-        metadata: JSON.stringify({
-          queueKey,
-          companyId,
-          orderId: targetInfo.orderId,
-          guestOrderId: targetInfo.guestOrderId,
-          orderNumber: targetInfo.orderNumber,
-          attemptNo,
-          provider: callResult.provider,
-        }),
-      },
-    });
-  } catch (_) {}
 
   // If SIMULATION, complete call outcome deterministically (default: reached)
   if (callResult.provider === 'SIMULATION') {
@@ -487,12 +398,10 @@ async function handleVoiceToolCall({ companyId, orderId, guestOrderId, orderNumb
 
       await voiceCallQueue.suppressForOrder(companyId, targetInfo.orderNumber);
 
-      return {
-        success: true,
-        orderStatus: 'CONFIRMED',
-        message: 'تم تأكيد الطلب بنجاح وتمريره للشحن',
-        details: result,
-      };
+      if (result?.status === 'pending') {
+        return { success: true, orderStatus: 'PENDING', message: 'تم تسجيل موافقة العميل، والطلب في انتظار مراجعة المتجر' };
+      }
+      return { success: true, orderStatus: 'CONFIRMED', message: 'تم تأكيد الطلب بنجاح وتمريره للشحن' };
     }
 
     case 'order_update_details': {

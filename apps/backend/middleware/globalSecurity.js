@@ -477,6 +477,10 @@ const PUBLIC_ROUTES = [
   'POST /api/v1/lg/webhook',
   'GET /api/v1/lg/webhook',
 
+  // AI phone calls: the provider writes here while the customer talks. The handler refuses
+  // every message that does not carry the secret of its own call.
+  'POST /api/v1/voice/webhook/vapi',
+
   // Facebook OAuth callback routes (NO AUTHENTICATION - Facebook redirects here directly)
   'GET /api/v1/facebook-oauth/callback',
   'GET /api/v1/facebook-oauth/pixel-callback',
