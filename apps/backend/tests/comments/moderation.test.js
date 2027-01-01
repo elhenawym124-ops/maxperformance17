@@ -1,6 +1,6 @@
 'use strict';
 /** The filter once deleted every comment holding an everyday word, for every company, with the setting off. */
-const { decideCommentFilter } = require('../../services/commentModeration');
+const { decideCommentFilter } = require('../../services/comments/moderation');
 
 const on = (negativeKeywords, negativeCommentAction = 'hide') => ({ autoFilterEnabled: true, negativeKeywords, negativeCommentAction });
 

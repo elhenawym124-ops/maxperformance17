@@ -412,90 +412,6 @@ async def handle_facebook_message(job: dict[str, Any]) -> None:
                             logger.warning("facebook_media_failed", url=url[:80], exc_info=True)
             logger.info("facebook reply sent", sender_id=sender_id, reply=reply)
 
-async def handle_facebook_comment(job: dict[str, Any]) -> None:
-    """Background task: process a Facebook comment."""
-    payload = job.get("payload", {})
-    comment_id = payload.get("comment_id")
-    comment_text = payload.get("text")
-    page_id = payload.get("page_id")
-    company_id = payload.get("company_id")
-    sender_id = payload.get("sender_id")
-
-    if not all([comment_id, comment_text, page_id, company_id]):
-        return
-
-    # 1. Filter Negative Keywords
-    from src.observability.pii import PII_PATTERNS
-    is_negative = False
-    for pattern, _ in PII_PATTERNS: # Using PII patterns as a proxy for negative keywords for now
-        if pattern.search(comment_text):
-            is_negative = True
-            break
-
-    async with async_session() as session:
-        if not await _channel_reply_enabled(company_id, "facebook", session):
-            logger.info("facebook comment reply disabled for company", company_id=company_id)
-            return
-
-        page_row = await session.execute(
-            "SELECT page_access_token FROM facebook_pages WHERE page_id = :page_id",
-            {"page_id": page_id},
-        )
-        token = page_row.scalar_one_or_none()
-        if not token: return
-
-        if is_negative:
-            from src.tools.facebook_client import FacebookGraphClient
-            async with FacebookGraphClient(token) as fb:
-                await fb.hide_comment(comment_id)
-            return
-
-        # Store comment
-        await session.execute(
-            "INSERT INTO facebook_comments (id, page_id, comment_id, text, sender_id) VALUES (:id, :pid, :cid, :text, :sid) ON CONFLICT (comment_id) DO UPDATE SET text = :text",
-            {"id": _generate_id(), "pid": page_id, "cid": comment_id, "text": comment_text, "sid": sender_id},
-        )
-        await session.commit()
-
-    # AI Reply to comment — try DB channel agent; no agent on channel = no reply
-    from src.agents.base import BaseAgent
-    from src.workflows.orchestration_flow import _resolve_channel_agent
-    from src.skills.registry import get_skill_registry
-    agent = None
-    try:
-        _id, channel_agent, _src = await _resolve_channel_agent(
-            company_id=company_id, channel="facebook",
-            registry=get_skill_registry(), session=session,
-        )
-        if channel_agent:
-            agent = channel_agent
-    except Exception:
-        logger.warning("channel_agent_resolution_failed", exc_info=True)
-    if not agent:
-        if await _company_has_active_agents(company_id, session):
-            logger.info("no agent routed to facebook, skipping comment reply", company_id=company_id)
-            return
-        agent = await BaseAgent.from_template(
-            template_slug="facebook-sales-support-agent",
-            company_id=company_id,
-            overrides={
-                "id": f"fb_comment_agent_{page_id[:8]}",
-                "name": "FB Comment Agent",
-                "persona": {"channel": "facebook"},
-            },
-            session=session,
-        )
-    task_result = await agent.process_task({
-        "description": comment_text,
-        "company_id": company_id,
-        "channel": "facebook",
-    })
-    reply = task_result.get("result", {}).get("reply")
-    if reply:
-        from src.tools.facebook_client import FacebookGraphClient
-        async with FacebookGraphClient(token) as fb:
-            await fb.reply_to_comment(comment_id, reply)
-
 async def handle_facebook_read_receipt(job: dict[str, Any]) -> None:
     """Background task: process a Facebook read receipt."""
     payload = job.get("payload", {})
@@ -1554,7 +1470,6 @@ TASK_HANDLERS = {
     "rag.backfill": handle_rag_backfill,
     "agent.scheduled_task": handle_scheduled_agent_task,
     "facebook.message": handle_facebook_message,
-    "facebook.comment": handle_facebook_comment,
     "facebook.read_receipt": handle_facebook_read_receipt,
     "whatsapp.message": handle_whatsapp_message,
     "telegram.message": handle_telegram_message,

@@ -1,63 +1,255 @@
 'use strict';
-/** One comment from Facebook to the database and back, with Facebook and the database faked. */
+/** One comment from Facebook to the answer and back, with Facebook, the agent and the database faked. */
+const mockRows = new Map();
+const matches = (row, where) => Object.entries(where).every(([key, value]) => {
+  if (key === 'AND') return value.every((part) => matches(row, part));
+  if (key === 'OR') return value.some((part) => matches(row, part));
+  if (value && typeof value === 'object' && !(value instanceof Date)) {
+    return Object.entries(value).every(([op, v]) => (op === 'lt' ? row[key] < v : op === 'lte' ? row[key] <= v : op === 'gte' ? row[key] >= v : op === 'in' ? v.includes(row[key]) : false));
+  }
+  return (row[key] ?? null) === value;
+});
+const write = (row, data) => {
+  for (const [key, value] of Object.entries(data)) row[key] = value?.increment ? (row[key] || 0) + value.increment : value;
+  row.updatedAt = new Date();
+  return { ...row };
+};
+const mockComments = {
+  findUnique: jest.fn(async ({ where }) => { const row = [...mockRows.values()].find((r) => matches(r, where)); return row ? { ...row } : null; }),
+  findMany: jest.fn(async ({ where, take }) => [...mockRows.values()].filter((r) => matches(r, where)).slice(0, take).map((r) => ({ ...r }))),
+  create: jest.fn(async ({ data }) => {
+    if ([...mockRows.values()].some((r) => r.commentId === data.commentId)) throw Object.assign(new Error('unique'), { code: 'P2002' });
+    const row = { id: `row-${data.commentId}`, isFiltered: false, replyAttempts: 0, respondedAt: null, response: null, parentId: null, createdAt: new Date(), ...data };
+    mockRows.set(row.id, row);
+    return { ...row };
+  }),
+  update: jest.fn(async ({ where, data }) => write(mockRows.get(where.id), data)),
+  updateMany: jest.fn(async ({ where, data }) => { const hit = [...mockRows.values()].filter((r) => matches(r, where)); hit.forEach((r) => write(r, data)); return { count: hit.length }; }),
+};
 const mockDb = {
   aiSetting: { findUnique: jest.fn() },
-  facebookPage: { findUnique: jest.fn(), findFirst: jest.fn() },
-  facebookComment: { findUnique: jest.fn(), create: jest.fn(), update: jest.fn() },
-  postResponseSettings: { findUnique: jest.fn() },
-  pageResponseSettings: { findUnique: jest.fn() },
+  facebookPage: { findUnique: jest.fn() },
+  facebookPost: { findFirst: jest.fn() },
+  facebookComment: mockComments,
+  postResponseSettings: { findUnique: jest.fn(), findMany: jest.fn() },
+  pageResponseSettings: { findUnique: jest.fn(), findMany: jest.fn() },
+  customer: { findFirst: jest.fn(), create: jest.fn() },
+  conversation: { findFirst: jest.fn(), create: jest.fn(), update: jest.fn() },
+  message: { create: jest.fn() },
 };
-jest.mock('axios', () => Object.assign(jest.fn(), { get: jest.fn(), post: jest.fn(), delete: jest.fn(), create: () => ({}) }));
-jest.mock('../../services/sharedDatabase', () => ({
-  getSharedPrismaClient: () => mockDb,
-  getSharedPrismaClientAsync: async () => mockDb,
-  safeQuery: (fn) => fn(mockDb),
-  executeWithRetry: (fn) => fn(mockDb),
+const mockAgent = jest.fn();
+jest.mock('axios', () => jest.fn());
+jest.mock('../../services/sharedDatabase', () => ({ getSharedPrismaClient: () => mockDb }));
+jest.mock('../../services/socketService', () => ({ getIO: () => null }));
+jest.mock('../../services/aiSdkClient', () => ({ sendChatMessage: (...args) => mockAgent(...args) }));
+jest.mock('../../utils/allFunctions', () => ({
+  getPageToken: async () => ({ pageAccessToken: 'token', pageName: 'Shop' }),
+  trackPostVisit: async () => {},
 }));
 
 const axios = require('axios');
-const { handleFacebookComment } = require('../../utils/allFunctions');
+const { handleComment } = require('../../services/comments/intake');
+const { answerWaitingComments, answerPost } = require('../../services/comments/autoReply');
 
-const PAGE = { id: 'row', pageId: '900', pageAccessToken: 'token', pageName: 'Shop', companyId: 'c1', status: 'connected' };
-const comment = (message, extra = {}) => ({ comment_id: '1_2', post_id: '900_1', from: { id: '55', name: 'Mona' }, message, created_time: 1798800000, ...extra });
-const saved = () => mockDb.facebookComment.create.mock.calls.at(-1)?.[0].data;
+const PAGE = { id: 'page-row', pageId: '900', pageName: 'Shop', pageAccessToken: 'token', companyId: 'c1', status: 'connected' };
+const event = (extra = {}) => ({
+  item: 'comment', verb: 'add', comment_id: '1_2', post_id: '900_1', parent_id: '900_1', from: { id: '55', name: 'منى' }, message: 'بكام؟', created_time: Math.floor(Date.now() / 1000), ...extra,
+});
+const row = (commentId = '1_2') => mockRows.get(`row-${commentId}`);
+const calls = (part) => axios.mock.calls.map(([request]) => request).filter((request) => request.url.includes(part));
+const refuse = (code, message = 'no', extra = {}) => Object.assign(new Error(message), { response: { data: { error: { code, message, ...extra } } } });
+const pageAnswers = (settings) => mockDb.pageResponseSettings.findUnique.mockResolvedValue({ pageId: '900', companyId: 'c1', delayReply: false, ...settings });
 
 beforeEach(() => {
   jest.clearAllMocks();
-  for (const model of Object.values(mockDb)) for (const fn of Object.values(model)) fn.mockResolvedValue(null);
+  mockRows.clear();
+  for (const [name, model] of Object.entries(mockDb)) if (name !== 'facebookComment') for (const fn of Object.values(model)) fn.mockReset().mockResolvedValue(null);
   mockDb.facebookPage.findUnique.mockResolvedValue(PAGE);
-  mockDb.facebookPage.findFirst.mockResolvedValue(PAGE);
-  mockDb.facebookComment.create.mockResolvedValue({ id: 'saved' });
-  axios.post.mockResolvedValue({ data: { success: true, id: 'reply' } });
-  axios.delete.mockResolvedValue({ data: { success: true } });
-  axios.get.mockResolvedValue({ data: {} });
+  mockDb.postResponseSettings.findMany.mockResolvedValue([]);
+  mockDb.pageResponseSettings.findMany.mockResolvedValue([]);
+  mockDb.customer.findFirst.mockResolvedValue({ id: 'known', facebookId: '55' });
+  mockDb.conversation.create.mockResolvedValue({ id: 'chat' });
+  mockDb.conversation.update.mockResolvedValue({ id: 'chat' });
+  mockAgent.mockReset().mockResolvedValue({ status: 'ok', reply: 'السعر 200 جنيه' });
+  axios.mockReset().mockImplementation(async ({ url }) => ({ data: url.endsWith('/messages') ? { message_id: 'mid', recipient_id: '55' } : { id: 'reply', success: true } }));
 });
 
-const touchedComment = () => [...axios.delete.mock.calls, ...axios.post.mock.calls].filter(([url]) => String(url).endsWith('/1_2'));
+describe('what comes in', () => {
+  test('an everyday word is saved and nothing is removed from Facebook', async () => {
+    await handleComment(event({ message: 'انتو شغالين؟ والمقاس واسع ولا ضيق؟' }), '900');
+    expect(row()).toMatchObject({ companyId: 'c1', isFiltered: false, respondedAt: null });
+    expect(axios).not.toHaveBeenCalled();
+  });
 
-test('an everyday word is saved and nothing is removed from Facebook', async () => {
-  await handleFacebookComment(comment('انتو شغالين؟ والمقاس واسع ولا ضيق؟'), '900');
-  expect(saved()).toMatchObject({ commentId: '1_2', companyId: 'c1', message: 'انتو شغالين؟ والمقاس واسع ولا ضيق؟' });
-  expect(saved().isFiltered).toBeUndefined();
-  expect(touchedComment()).toEqual([]);
+  test('an insult is hidden, stays in the list marked, and gets no reply', async () => {
+    pageAnswers({ responseMethod: 'ai' });
+    await handleComment(event({ message: 'دول نصابين' }), '900');
+    expect(row()).toMatchObject({ isFiltered: true, filterReason: 'hide: نصابين' });
+    expect(calls('/1_2')[0]).toMatchObject({ method: 'post', data: { is_hidden: true } });
+    expect(mockAgent).not.toHaveBeenCalled();
+  });
+
+  test('a word the merchant chose is deleted when they asked for that', async () => {
+    mockDb.facebookPage.findUnique.mockResolvedValue({ ...PAGE, autoFilterEnabled: true, negativeKeywords: 'منافس', negativeCommentAction: 'delete' });
+    await handleComment(event({ message: 'جربوا منافس تاني' }), '900');
+    expect(axios.mock.calls[0][0].method).toBe('delete');
+    expect(row()).toMatchObject({ isFiltered: true, filterReason: 'delete: منافس' });
+  });
+
+  test('a refused hide is not shown as hidden, and says why', async () => {
+    axios.mockRejectedValue(refuse(200, 'permission'));
+    await handleComment(event({ message: 'دول نصابين' }), '900');
+    expect(row().isFiltered).toBe(false);
+    expect(row().replyError).toMatch('لسه ظاهر');
+  });
+
+  test('a picture without text is kept for staff, not sent to the agent', async () => {
+    pageAnswers({ responseMethod: 'ai' });
+    await handleComment(event({ message: undefined, photo: 'https://img/1.jpg' }), '900');
+    expect(row()).toMatchObject({ message: '', attachmentUrl: 'https://img/1.jpg', respondedAt: null });
+    expect(mockAgent).not.toHaveBeenCalled();
+  });
+
+  test('an answer written inside Facebook closes the comment', async () => {
+    await handleComment(event(), '900');
+    await handleComment(event({ comment_id: '1_3', parent_id: '1_2', from: { id: '900' }, message: '200 جنيه' }), '900');
+    expect(row()).toMatchObject({ response: '200 جنيه', repliedBy: 'facebook' });
+    expect(mockRows.size).toBe(1);
+  });
+
+  test('an edit changes the text and is not answered again', async () => {
+    pageAnswers({ responseMethod: 'fixed', commentMessages: '["اهلا"]' });
+    await handleComment(event(), '900');
+    await handleComment(event({ verb: 'edited', message: 'بكام دلوقتي؟' }), '900');
+    expect(row().message).toBe('بكام دلوقتي؟');
+    expect(calls('/comments')).toHaveLength(1);
+  });
+
+  test('a comment the customer removed no longer waits', async () => {
+    await handleComment(event(), '900');
+    await handleComment(event({ verb: 'remove', message: undefined }), '900');
+    expect(row()).toMatchObject({ isFiltered: true, filterReason: 'removed' });
+  });
+
+  test('an unknown page saves nothing under another company', async () => {
+    mockDb.facebookPage.findUnique.mockResolvedValue(null);
+    await handleComment(event(), '777');
+    expect(mockRows.size).toBe(0);
+  });
 });
 
-test('an insult is hidden and stays in the list, marked', async () => {
-  await handleFacebookComment(comment('دول نصابين'), '900');
-  expect(axios.delete).not.toHaveBeenCalled();
-  expect(touchedComment()).toHaveLength(1);
-  expect(saved()).toMatchObject({ isFiltered: true, filterReason: 'hide: نصابين' });
+describe('the automatic reply', () => {
+  test('a customer we already know is answered, in public and in the chat', async () => {
+    pageAnswers({ responseMethod: 'ai', aiPrompt: 'ماتذكرش الخصم' });
+    mockDb.facebookPost.findFirst.mockResolvedValue({ message: 'عرض الشتا' });
+    await handleComment(event(), '900');
+    expect(mockDb.customer.create).not.toHaveBeenCalled();
+    expect(mockAgent.mock.calls[0][0]).toMatchObject({ channelAccountId: '900', memoryContext: { publicComment: { post: 'عرض الشتا', instructions: 'ماتذكرش الخصم' } } });
+    expect(calls('/1_2/comments')[0].data).toEqual({ message: 'السعر 200 جنيه' });
+    expect(calls('/900/messages')[0].data.recipient).toEqual({ comment_id: '1_2' });
+    expect(row()).toMatchObject({ response: 'السعر 200 جنيه', repliedBy: 'ai', replyError: null });
+    expect(mockDb.message.create).toHaveBeenCalledTimes(1);
+  });
+
+  test('a refused reply is not shown as answered', async () => {
+    pageAnswers({ responseMethod: 'fixed', commentMessages: '["اهلا"]' });
+    axios.mockRejectedValue(refuse(190, 'expired'));
+    await handleComment(event(), '900');
+    expect(row()).toMatchObject({ respondedAt: null, response: null, replyAttempts: 3 });
+    expect(row().replyError).toMatch('اربطها من جديد');
+    expect(mockDb.message.create).not.toHaveBeenCalled();
+  });
+
+  test('a private message that did not arrive is said, and is not shown in the chat', async () => {
+    pageAnswers({ responseMethod: 'fixed', commentMessages: '["اهلا"]' });
+    axios.mockImplementation(async ({ url }) => { if (url.endsWith('/messages')) throw refuse(10900, 'already replied'); return { data: { id: 'reply' } }; });
+    await handleComment(event(), '900');
+    expect(row().respondedAt).toBeInstanceOf(Date);
+    expect(row().replyError).toMatch('الرسالة الخاصة ماوصلتش');
+    expect(mockDb.message.create).not.toHaveBeenCalled();
+  });
+
+  test('the same event in two processes is answered once', async () => {
+    pageAnswers({ responseMethod: 'ai' });
+    await Promise.all([handleComment(event(), '900'), handleComment(event(), '900')]);
+    expect(mockAgent).toHaveBeenCalledTimes(1);
+    expect(calls('/comments')).toHaveLength(1);
+  });
+
+  test('a post set to manual stays manual on a page that answers', async () => {
+    pageAnswers({ responseMethod: 'ai' });
+    mockDb.postResponseSettings.findUnique.mockResolvedValue({ responseMethod: 'manual' });
+    await handleComment(event(), '900');
+    expect(mockAgent).not.toHaveBeenCalled();
+  });
+
+  test('people talking to each other are left alone; the same customer going on is answered', async () => {
+    await handleComment(event(), '900');
+    pageAnswers({ responseMethod: 'ai' });
+    await handleComment(event({ comment_id: '1_4', parent_id: '1_2', from: { id: '66', name: 'صاحبتها' }, message: 'حلو اوي' }), '900');
+    expect(mockAgent).not.toHaveBeenCalled();
+    await handleComment(event({ comment_id: '1_5', parent_id: '1_2', message: 'والشحن كام؟' }), '900');
+    expect(mockAgent).toHaveBeenCalledTimes(1);
+  });
+
+  test('staff who answer while the agent writes win', async () => {
+    pageAnswers({ responseMethod: 'ai' });
+    mockAgent.mockImplementation(async () => { write(row(), { respondedAt: new Date(), response: 'رد الموظف', repliedBy: 'facebook' }); return { reply: 'متأخر' }; });
+    await handleComment(event(), '900');
+    expect(calls('/comments')).toHaveLength(0);
+    expect(row().response).toBe('رد الموظف');
+  });
+
+  test.each([['NO_REPLY', null, 3], ['', 'الوكيل ماكتبش رد', 1]])('the agent writes %p: nothing is posted', async (reply, error, attempts) => {
+    pageAnswers({ responseMethod: 'ai' });
+    mockAgent.mockResolvedValue({ status: 'ok', reply });
+    await handleComment(event(), '900');
+    expect(axios).not.toHaveBeenCalled();
+    expect(row()).toMatchObject({ respondedAt: null, replyError: error, replyAttempts: attempts });
+  });
 });
 
-test('a word the merchant chose is deleted when they asked for that', async () => {
-  mockDb.facebookPage.findUnique.mockResolvedValue({ ...PAGE, autoFilterEnabled: true, negativeKeywords: 'منافس', negativeCommentAction: 'delete' });
-  await handleFacebookComment(comment('جربوا منافس تاني'), '900');
-  expect(axios.delete).toHaveBeenCalledTimes(1);
-  expect(saved()).toMatchObject({ isFiltered: true, filterReason: 'delete: منافس' });
+describe('the minute job', () => {
+  const later = (minutes) => new Date(Date.now() + minutes * 60000);
+  const since = new Date(Date.now() - 3600000);
+
+  test('answers a delayed comment after three minutes, once', async () => {
+    pageAnswers({ responseMethod: 'fixed', commentMessages: '["اهلا"]', delayReply: true });
+    mockDb.pageResponseSettings.findMany.mockResolvedValue([{ pageId: '900', companyId: 'c1', updatedAt: since }]);
+    await handleComment(event(), '900');
+    expect(calls('/comments')).toHaveLength(0);
+    expect(await answerWaitingComments({ now: later(1) })).toBe(0);
+    expect(await answerWaitingComments({ now: later(4) })).toBe(1);
+    expect(await answerWaitingComments({ now: later(5) })).toBe(0);
+  });
+
+  test('tries a passing failure again after ten minutes, three times at most', async () => {
+    pageAnswers({ responseMethod: 'fixed', commentMessages: '["اهلا"]' });
+    mockDb.pageResponseSettings.findMany.mockResolvedValue([{ pageId: '900', companyId: 'c1', updatedAt: since }]);
+    axios.mockRejectedValue(new Error('timeout'));
+    await handleComment(event(), '900');
+    await answerWaitingComments({ now: later(5) });
+    expect(calls('/comments')).toHaveLength(1);
+    for (const minutes of [11, 22, 33, 44]) await answerWaitingComments({ now: later(minutes) });
+    expect(calls('/comments')).toHaveLength(3);
+  });
+
+  test('leaves comments written before the automatic reply was switched on', async () => {
+    await handleComment(event(), '900');
+    pageAnswers({ responseMethod: 'fixed', commentMessages: '["اهلا"]' });
+    mockDb.pageResponseSettings.findMany.mockResolvedValue([{ pageId: '900', companyId: 'c1', updatedAt: later(1) }]);
+    await answerWaitingComments({ now: later(10) });
+    expect(calls('/comments')).toHaveLength(0);
+  });
 });
 
-test('a refused hide is not shown as hidden', async () => {
-  axios.post.mockRejectedValue(new Error('no permission'));
-  await handleFacebookComment(comment('دول نصابين'), '900');
-  expect(saved()).toMatchObject({ isFiltered: false });
+test('"answer the waiting ones" skips the hidden and the answered', async () => {
+  await handleComment(event(), '900');
+  await handleComment(event({ comment_id: '1_6', message: 'دول نصابين' }), '900');
+  axios.mockClear();
+  mockDb.postResponseSettings.findUnique.mockResolvedValue({ responseMethod: 'fixed', commentMessages: '["اهلا"]' });
+  const { queued, done } = await answerPost({ postId: '900_1', companyId: 'c1' });
+  await done;
+  expect(queued).toBe(1);
+  expect(calls('/1_2/comments')).toHaveLength(1);
 });

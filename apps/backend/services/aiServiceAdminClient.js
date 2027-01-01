@@ -765,14 +765,6 @@ async function deleteWhatsappAIIgnoreEntry(companyId, entryId) {
   return request('DELETE', `/admin/whatsapp-ai-ignore-list/${encodeURIComponent(entryId)}?company_id=${encodeURIComponent(companyId)}`);
 }
 
-async function getGlobalFilterSettings(companyId) {
-  return request('GET', `/admin/settings/filters?company_id=${encodeURIComponent(companyId)}`);
-}
-
-async function updateGlobalFilterSettings(companyId, data) {
-  return request('PUT', `/admin/settings/filters?company_id=${encodeURIComponent(companyId)}`, data);
-}
-
 async function visualSearch({ company_id, query, image_base64, mime_type, top_k, min_score }) {
   return request('POST', '/admin/search/visual', {
     company_id,
@@ -971,8 +963,6 @@ module.exports = {
   deleteWhatsappAIIgnoreEntry,
   updateAgentPause,
   visualSearch,
-  getGlobalFilterSettings,
-  updateGlobalFilterSettings,
   listAgentGuardrails,
   checkAgentGuardrailConflict,
   createAgentGuardrail,

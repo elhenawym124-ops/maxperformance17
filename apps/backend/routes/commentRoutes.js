@@ -2,7 +2,6 @@ const express = require("express");
 const router = express.Router();
 const commentController = require("../controller/commentController");
 const verifyToken = require("../utils/verifyToken");
-const aiServiceAdminClient = require("../services/aiServiceAdminClient");
 
 // Get all comments with filtering and pagination
 router.use((req, res, next) => {
@@ -43,6 +42,12 @@ router.post(
   "/facebook-comments/:id/send-response",
   verifyToken.authenticateToken,
   commentController.sendManualResponseToFacebook,
+);
+
+router.post(
+  "/facebook-comments/:id/visibility",
+  verifyToken.authenticateToken,
+  commentController.setCommentVisibility,
 );
 
 // Delete a comment
@@ -116,38 +121,16 @@ router.get(
   commentController.getPageResponseMethod,
 );
 
-// NEW: Automated Filter Settings — proxied to Python ai-service
+// Filter words: company, then page
 router.get(
   "/filter-settings/global",
   verifyToken.authenticateToken,
-  async (req, res) => {
-    try {
-      const user = req.user;
-      const companyId = user?.companyId;
-      if (!companyId) return res.status(401).json({ success: false, error: 'Unauthorized' });
-      const data = await aiServiceAdminClient.getGlobalFilterSettings(companyId);
-      return res.json({ success: true, ...data });
-    } catch (error) {
-      console.error('❌ [FILTER-SETTINGS] Error fetching global settings:', error);
-      res.status(502).json({ success: false, error: error.message });
-    }
-  },
+  commentController.getGlobalFilterSettings,
 );
 router.put(
   "/filter-settings/global",
   verifyToken.authenticateToken,
-  async (req, res) => {
-    try {
-      const user = req.user;
-      const companyId = user?.companyId;
-      if (!companyId) return res.status(401).json({ success: false, error: 'Unauthorized' });
-      await aiServiceAdminClient.updateGlobalFilterSettings(companyId, req.body);
-      return res.json({ success: true });
-    } catch (error) {
-      console.error('❌ [FILTER-SETTINGS] Error updating global settings:', error);
-      res.status(502).json({ success: false, error: error.message });
-    }
-  },
+  commentController.updateGlobalFilterSettings,
 );
 router.get(
   "/filter-settings/page/:pageId",

@@ -6,7 +6,7 @@
  * everyone. Price, size, quality and delay complaints are never touched here:
  * they are customers who need an answer.
  */
-const { findKeyword } = require('../utils/keywordFilter');
+const { findKeyword } = require('../../utils/keywordFilter');
 
 const INSULTS = [
   'نصاب', 'نصابين', 'نصابه', 'نصب', 'حرامي', 'حراميه', 'خرا', 'زباله', 'زفت', 'مقرف', 'يقرف', 'haramia', 'nasb',

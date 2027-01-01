@@ -14,6 +14,7 @@ from src.context.conversation_identity import (
 )
 from src.context.compressor import compress_history, count_tokens
 from src.context.multimodal import build_user_content
+from src.context.public_comment import public_comment_block
 from src.memory.working_memory import working_memory_service
 from src.pipeline.context import PipelineContext
 
@@ -947,6 +948,9 @@ You are continuing an existing conversation on Facebook Messenger that was previ
             if state_lines:
                 scratchpad_xml += "\n<session_state>\n" + "\n".join(state_lines) + "\n</session_state>"
             dynamic_sections.append(("session_state", scratchpad_xml))
+
+            if isinstance(session_state.get("publicComment"), dict):
+                dynamic_sections.append(("public_comment", public_comment_block(session_state["publicComment"])))
 
             # Pre-connection Facebook history guard (Legacy Chat Orders Protection)
             cached_legacy_order = session_state.get("legacyChatOrderSummary")

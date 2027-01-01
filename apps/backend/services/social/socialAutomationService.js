@@ -345,7 +345,8 @@ async function processComment(comment, options = {}) {
       return { status: 'SKIPPED', reason: blocked };
     }
 
-    const { getPageToken, sendFacebookCommentReply } = require('../../utils/allFunctions');
+    const { getPageToken } = require('../../utils/allFunctions');
+    const { deliverReply } = require('../comments/reply');
     const pageData = comment.pageId ? await getPageToken(comment.pageId) : null;
     if (!pageData?.pageAccessToken) {
       await recordRun({
@@ -367,33 +368,11 @@ async function processComment(comment, options = {}) {
       keyword: matchedKeyword === '*' ? '' : matchedKeyword,
     };
 
-    let replyId = null;
-    let messageId = null;
     const replyText = renderTemplate(pickVariant(rule.replyTemplate), vars).trim();
     const dmText = renderTemplate(pickVariant(rule.dmTemplate), vars).trim();
 
-    try {
-      if (replyText) {
-        const ok = await sendFacebookCommentReply(
-          comment.commentId,
-          replyText,
-          pageData.pageAccessToken,
-        );
-        if (ok) replyId = comment.commentId;
-      }
-
-      if (dmText) {
-        const { sendProductionFacebookMessage } = require('../../utils/production-facebook-fix');
-        const result = await sendProductionFacebookMessage(
-          comment.senderId,
-          dmText,
-          'TEXT',
-          comment.pageId,
-          pageData.pageAccessToken,
-        );
-        if (result?.success) messageId = result.messageId || null;
-      }
-    } catch (error) {
+    const sent = await deliverReply(comment, { publicText: replyText, privateText: dmText, page: pageData, by: 'fixed' });
+    if (!sent.ok) {
       await recordRun({
         automationId: rule.id,
         companyId: comment.companyId,
@@ -402,18 +381,10 @@ async function processComment(comment, options = {}) {
         matchedKeyword,
         action: dmText && replyText ? 'both' : dmText ? 'dm' : 'reply',
         status: 'FAILED',
-        reason: String(error?.message || error).slice(0, 1000),
+        reason: sent.error,
       });
       return { status: 'FAILED', reason: 'send_failed' };
     }
-
-    await db.facebookComment.updateMany({
-      where: { commentId: comment.commentId, companyId: comment.companyId },
-      data: {
-        response: replyText || dmText || 'تم الرد تلقائياً',
-        respondedAt: now,
-      },
-    });
 
     await recordRun({
       automationId: rule.id,
@@ -423,8 +394,9 @@ async function processComment(comment, options = {}) {
       matchedKeyword,
       action: dmText && replyText ? 'both' : dmText ? 'dm' : 'reply',
       status: 'SENT',
-      replyId,
-      messageId,
+      reason: sent.error,
+      replyId: sent.replyId,
+      messageId: sent.messageId,
     });
 
     return { status: 'SENT', automationId: rule.id };
@@ -450,6 +422,7 @@ async function processPending({ limit = 20, now = new Date() } = {}) {
       response: null,
       respondedAt: null,
       isFiltered: false,
+      replyAttempts: 0,
       createdTime: { gte: since, lte: new Date(now.getTime() - MIN_COMMENT_AGE_MS) },
     },
     orderBy: { createdTime: 'asc' },

@@ -44,16 +44,6 @@ class FacebookGraphClient:
         response.raise_for_status()
         return response.json()
 
-    async def reply_to_comment(self, comment_id: str, text: str) -> dict[str, Any]:
-        """Reply to a Facebook comment."""
-        payload = {
-            "message": text,
-            "access_token": self.page_access_token,
-        }
-        response = await self._client.post(f"/{comment_id}/comments", json=payload)
-        response.raise_for_status()
-        return response.json()
-
     async def send_media(self, recipient_id: str, media_url: str, media_type: str = "image") -> dict[str, Any]:
         """Send a media message (image) to a user via URL."""
         payload = {
@@ -67,16 +57,6 @@ class FacebookGraphClient:
             "access_token": self.page_access_token,
         }
         response = await self._client.post("/me/messages", json=payload)
-        response.raise_for_status()
-        return response.json()
-
-    async def hide_comment(self, comment_id: str) -> dict[str, Any]:
-        """Hide a Facebook comment."""
-        payload = {
-            "is_hidden": True,
-            "access_token": self.page_access_token,
-        }
-        response = await self._client.post(f"/{comment_id}", json=payload)
         response.raise_for_status()
         return response.json()
 

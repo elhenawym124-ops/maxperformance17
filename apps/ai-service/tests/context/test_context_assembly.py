@@ -205,6 +205,21 @@ async def test_context_assembler_injects_external_session_state():
 
 
 @pytest.mark.asyncio
+async def test_a_public_comment_brings_its_rules_and_the_merchants_words():
+    async def prompt(memory):
+        ctx = PipelineContext(
+            message="بكام؟", thread_id="t", company_id="c", customer_id="u", system_prompt="base", external_memory_context=memory
+        )
+        return (await ContextAssembler().assemble_messages(ctx))[0]["content"]
+
+    text = await prompt({"publicComment": {"post": "عرض الشتا", "instructions": "ماتذكرش السعر"}})
+    assert "<public_comment>" in text
+    assert "عرض الشتا" in text and "ماتذكرش السعر" in text
+    assert "NO_REPLY" in text
+    assert "<public_comment>" not in await prompt({"customerName": "منى"})
+
+
+@pytest.mark.asyncio
 async def test_context_assembler_preserves_image_attachments_as_content_parts():
     ctx = PipelineContext(
         message="what is in this image?",

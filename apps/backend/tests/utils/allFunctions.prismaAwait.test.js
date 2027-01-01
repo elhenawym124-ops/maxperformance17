@@ -15,7 +15,6 @@ describe('allFunctions Prisma connection usage', () => {
     const source = fs.readFileSync(sourcePath, 'utf8');
 
     for (const functionName of [
-      'handleFacebookComment',
       'handleFacebookMessage',
       'diagnoseFacebookSending'
     ]) {
@@ -25,12 +24,4 @@ describe('allFunctions Prisma connection usage', () => {
     }
   });
 
-  test('guards Facebook comment handling against page-authored self loops', () => {
-    const source = fs.readFileSync(sourcePath, 'utf8');
-    const body = getFunctionBody(source, 'handleFacebookComment');
-
-    expect(source).toContain('function isPageAuthoredFacebookComment');
-    expect(body).toContain('isPageAuthoredFacebookComment({ senderId, pageId: resolvedPageId, pageData })');
-    expect(body).toContain('Ignoring page-authored comment');
-  });
 });

@@ -1,29 +1,10 @@
 const { getSharedPrismaClient } = require('../services/sharedDatabase');
-const axios = require('axios');
 // const prisma = getSharedPrismaClient(); // ❌ Removed to prevent early loading issues
 
-// In-memory storage for post response settings (fallback when database is not available)
-const postResponseSettingsMemory = new Map();
-const pageResponseSettingsMemory = new Map();
-const LEGACY_RESPONSE_PROMPT_FIELD = 'ai' + 'Prompt';
-const { parseVariations, pickVariation } = require('../utils/commentReplyVariations');
-
-// Periodic cleanup to prevent unbounded memory growth
-const MAP_MAX_SIZE = 500;
-setInterval(() => {
-  if (postResponseSettingsMemory.size > MAP_MAX_SIZE) {
-    const keys = [...postResponseSettingsMemory.keys()];
-    for (let i = 0; i < keys.length - MAP_MAX_SIZE; i++) {
-      postResponseSettingsMemory.delete(keys[i]);
-    }
-  }
-  if (pageResponseSettingsMemory.size > MAP_MAX_SIZE) {
-    const keys = [...pageResponseSettingsMemory.keys()];
-    for (let i = 0; i < keys.length - MAP_MAX_SIZE; i++) {
-      pageResponseSettingsMemory.delete(keys[i]);
-    }
-  }
-}, 60000).unref();
+const { deliverReply } = require('../services/comments/reply');
+const { answerPost } = require('../services/comments/autoReply');
+const graph = require('../services/comments/graph');
+const { parseVariations } = require('../utils/commentReplyVariations');
 
 // Get all Facebook comments with filtering and pagination
 const getFacebookComments = async (req, res) => {
@@ -84,6 +65,7 @@ const getFacebookComments = async (req, res) => {
       whereClause.NOT = { respondedAt: null };
     } else if (status === 'pending') {
       whereClause.respondedAt = null;
+      whereClause.isFiltered = false;
     }
 
     // Get comments
@@ -181,438 +163,122 @@ const getFacebookCommentById = async (req, res) => {
 
 // Update a Facebook comment (mainly for response)
 const updateFacebookComment = async (req, res) => {
-  try {
-    // الحصول على companyId من المستخدم المصادق عليه
-    const user = req.user;
-
-    if (!user || !user.companyId) {
-      return res.status(401).json({
-        success: false,
-        error: 'مستخدم غير صالح'
-      });
-    }
-
-    const companyId = user.companyId;
-    const { id } = req.params;
-    const { response } = req.body;
-
-    // Find comment with company isolation
-    const existingComment = await getSharedPrismaClient().facebookComment.findFirst({
-      where: {
-        id: id,
-        companyId: companyId
-      },
-      include: {
-        company: true
-      }
-    });
-
-    if (!existingComment) {
-      return res.status(404).json({
-        success: false,
-        error: 'Comment not found'
-      });
-    }
-
-    // Don't update DB yet - send to Facebook first, then persist only on success
-    if (!response || response.trim() === '') {
-      const clearedComment = await getSharedPrismaClient().facebookComment.update({
-        where: { id: id },
-        data: { response: null, respondedAt: null }
-      });
-      return res.json({
-        success: true,
-        message: 'Comment response cleared',
-        data: clearedComment
-      });
-    }
-
-    try {
-      const { sendFacebookCommentReply, getPageToken } = require('../utils/allFunctions');
-      const { sendProductionFacebookMessage } = require('../utils/production-facebook-fix');
-
-      let pageData = null;
-      if (existingComment.pageId) {
-        pageData = await getPageToken(existingComment.pageId);
-      }
-
-      let commentReplySuccess = true;
-      if (pageData && pageData.pageAccessToken) {
-        commentReplySuccess = await sendFacebookCommentReply(
-          existingComment.commentId,
-          response,
-          pageData.pageAccessToken
-        );
-
-        if (!commentReplySuccess) {
-          console.warn(`[MANUAL-REPLY] Failed to send response to Facebook for comment ${existingComment.commentId}`);
-          return res.status(502).json({
-            success: false,
-            error: 'Failed to send response to Facebook. Token may be expired.',
-            facebookSendSuccess: false
-          });
-        }
-        console.log(`[MANUAL-REPLY] Successfully sent response to Facebook for comment ${existingComment.commentId}`);
-      } else {
-        console.warn(`[MANUAL-REPLY] No page access token found for comment ${existingComment.commentId}`);
-        return res.status(502).json({
-          success: false,
-          error: 'No Facebook page access token available. Please reconnect your Facebook page.',
-          facebookSendSuccess: false
-        });
-      }
-
-      let messengerSuccess = false;
-      if (existingComment.senderId) {
-        const messengerResult = await sendCommentReplyToMessenger(existingComment, response, pageData);
-        messengerSuccess = messengerResult.messengerSuccess;
-      }
-
-      const updatedComment = await getSharedPrismaClient().facebookComment.update({
-        where: { id: id },
-        data: { response, respondedAt: new Date() }
-      });
-
-      return res.json({
-        success: true,
-        message: 'Comment updated successfully',
-        data: updatedComment,
-        facebookCommentReplySuccess: true,
-        facebookMessengerSuccess: messengerSuccess
-      });
-    } catch (replyError) {
-      console.error(`[MANUAL-REPLY] Error sending manual response:`, replyError);
-      return res.status(502).json({
-        success: false,
-        message: 'Failed to send response to Facebook',
-        facebookSendSuccess: false,
-        facebookError: replyError.message
-      });
-    }
-  } catch (error) {
-    console.error(' Error updating Facebook comment:', error);
-    res.status(500).json({
-      success: false,
-      error: error.message
-    });
-  }
+  const { id } = req.params;
+  const text = String(req.body.response || '').trim();
+  if (text) return sendManualResponseToFacebook(req, res);
+  const cleared = await getSharedPrismaClient().facebookComment.updateMany({
+    where: { id, companyId: req.user?.companyId || '' },
+    data: { response: null, respondedAt: null, repliedBy: null, replyError: null }
+  });
+  return cleared.count
+    ? res.json({ success: true })
+    : res.status(404).json({ success: false, error: 'الكومنت مش موجود' });
 };
 
-// NEW: Dedicated endpoint for sending manual responses to Facebook
+/** The comment and its page, or an answer already sent to the client. */
+async function commentWithPage(req, res) {
+  const comment = await getSharedPrismaClient().facebookComment.findFirst({
+    where: { id: req.params.id, companyId: req.user?.companyId || '' }
+  });
+  if (!comment) {
+    res.status(404).json({ success: false, error: 'الكومنت مش موجود' });
+    return null;
+  }
+  const page = comment.pageId ? await require('../utils/allFunctions').getPageToken(comment.pageId) : null;
+  if (!page?.pageAccessToken) {
+    res.status(409).json({ success: false, error: 'ربط الصفحة بفيسبوك انتهى، اربطها من جديد' });
+    return null;
+  }
+  return { comment, page };
+}
+
+/** `mode`: public (under the comment), private (in Messenger) or both. */
 const sendManualResponseToFacebook = async (req, res) => {
   try {
-    // الحصول على companyId من المستخدم المصادق عليه
-    const user = req.user;
+    const text = String(req.body.response || '').trim();
+    const mode = ['public', 'private', 'both'].includes(req.body.mode) ? req.body.mode : 'both';
+    if (!text) return res.status(400).json({ success: false, error: 'اكتب الرد الأول' });
+    const found = await commentWithPage(req, res);
+    if (!found) return undefined;
 
-    if (!user || !user.companyId) {
-      return res.status(401).json({
-        success: false,
-        error: 'مستخدم غير صالح'
-      });
-    }
-
-    const companyId = user.companyId;
-    const { id } = req.params;
-    const { response } = req.body;
-
-    // Validate response
-    if (!response || !response.trim()) {
-      return res.status(400).json({
-        success: false,
-        error: 'Response text is required'
-      });
-    }
-
-    // Find comment with company isolation
-    const existingComment = await getSharedPrismaClient().facebookComment.findFirst({
-      where: {
-        id: id,
-        companyId: companyId
-      }
+    const sent = await deliverReply(found.comment, {
+      publicText: mode === 'private' ? undefined : text,
+      privateText: mode === 'public' ? undefined : text,
+      page: found.page,
+      by: 'staff'
     });
-
-    if (!existingComment) {
-      return res.status(404).json({
-        success: false,
-        error: 'Comment not found'
-      });
-    }
-
-    // Import the Facebook comment reply function
-    const { sendFacebookCommentReply, getPageToken } = require('../utils/allFunctions');
-    const { sendProductionFacebookMessage } = require('../utils/production-facebook-fix');
-
-    // Get page access token
-    let pageData = null;
-    if (existingComment.pageId) {
-      pageData = await getPageToken(existingComment.pageId);
-    }
-
-    if (!pageData || !pageData.pageAccessToken) {
-      return res.status(400).json({
-        success: false,
-        error: 'No Facebook page access token found'
-      });
-    }
-
-    // Send the response to Facebook comment
-    const commentReplySuccess = await sendFacebookCommentReply(
-      existingComment.commentId,
-      response,
-      pageData.pageAccessToken
-    );
-
-    if (!commentReplySuccess) {
-      return res.status(500).json({
-        success: false,
-        error: 'Failed to send response to Facebook comment'
-      });
-    }
-
-    // NEW: Also send the response to Facebook Messenger
-    let messengerSuccess = false;
-    if (existingComment.senderId) {
-      const messengerResult = await sendCommentReplyToMessenger(existingComment, response, pageData);
-      messengerSuccess = messengerResult.messengerSuccess;
-    }
-
-    // Update comment response in database
-    const updatedComment = await getSharedPrismaClient().facebookComment.update({
-      where: { id: id },
-      data: {
-        response: response,
-        respondedAt: new Date()
-      }
-    });
-
-    console.log(`[MANUAL-REPLY] Successfully sent manual response to Facebook for comment ${existingComment.commentId}`);
-
-    res.json({
-      success: true,
-      message: 'Response sent to Facebook successfully',
-      data: updatedComment,
-      facebookCommentReplySuccess: commentReplySuccess,
-      facebookMessengerSuccess: messengerSuccess
-    });
+    if (!sent.ok) return res.status(502).json({ success: false, error: sent.error });
+    return res.json({ success: true, data: sent.comment, privateOk: sent.privateOk, warning: sent.error });
   } catch (error) {
-    console.error(' Error sending manual response to Facebook:', error);
-    res.status(500).json({
-      success: false,
-      error: error.message
-    });
+    console.error('❌ [COMMENT] manual reply failed:', error);
+    return res.status(500).json({ success: false, error: 'الرد ماتبعتش، جرّب تاني' });
   }
 };
 
-// Delete a Facebook comment
+const setCommentVisibility = async (req, res) => {
+  try {
+    const hidden = req.body.hidden === true;
+    const found = await commentWithPage(req, res);
+    if (!found) return undefined;
+    const result = await graph.setHidden(found.comment.commentId, hidden, found.page.pageAccessToken);
+    if (!result.ok) return res.status(502).json({ success: false, error: result.error });
+    const data = await getSharedPrismaClient().facebookComment.update({
+      where: { id: found.comment.id },
+      data: { isFiltered: hidden, filterReason: hidden ? 'hide' : null }
+    });
+    return res.json({ success: true, data });
+  } catch (error) {
+    console.error('❌ [COMMENT] hide failed:', error);
+    return res.status(500).json({ success: false, error: 'الكومنت ما اتغيرش، جرّب تاني' });
+  }
+};
+
+/** Leaves our list only once it is gone from Facebook. */
+async function removeComment(comment) {
+  const page = comment.pageId ? await require('../utils/allFunctions').getPageToken(comment.pageId) : null;
+  if (!page?.pageAccessToken) return { ok: false, error: 'ربط الصفحة بفيسبوك انتهى، اربطها من جديد' };
+  const result = comment.filterReason === 'removed' || comment.filterReason?.startsWith('delete:')
+    ? { ok: true }
+    : await graph.remove(comment.commentId, page.pageAccessToken);
+  if (!result.ok && !result.gone) return result;
+  await getSharedPrismaClient().facebookComment.deleteMany({ where: { id: comment.id, companyId: comment.companyId } });
+  return { ok: true };
+}
+
 const deleteFacebookComment = async (req, res) => {
   try {
-    // الحصول على companyId من المستخدم المصادق عليه
-    const user = req.user;
-
-    if (!user || !user.companyId) {
-      return res.status(401).json({
-        success: false,
-        error: 'مستخدم غير صالح'
-      });
-    }
-
-    const companyId = user.companyId;
-    const { id } = req.params;
-
-    // Find comment with company isolation
-    const existingComment = await getSharedPrismaClient().facebookComment.findFirst({
-      where: {
-        id: id,
-        companyId: companyId
-      }
+    const comment = await getSharedPrismaClient().facebookComment.findFirst({
+      where: { id: req.params.id, companyId: req.user?.companyId || '' }
     });
-
-    if (!existingComment) {
-      return res.status(404).json({
-        success: false,
-        error: 'Comment not found'
-      });
-    }
-
-    // Try to delete comment from Facebook first
-    let facebookDeleteSuccess = true;
-    let facebookDeleteError = null;
-
-    try {
-      // Import the Facebook comment delete function
-      const { deleteFacebookComment, getPageToken } = require('../utils/allFunctions');
-
-      // Get page access token
-      let pageData = null;
-      if (existingComment.pageId) {
-        pageData = await getPageToken(existingComment.pageId);
-      }
-
-      if (pageData && pageData.pageAccessToken) {
-        // Delete the comment from Facebook
-        facebookDeleteSuccess = await deleteFacebookComment(
-          existingComment.commentId,
-          pageData.pageAccessToken
-        );
-
-        if (!facebookDeleteSuccess) {
-          facebookDeleteError = 'Failed to delete comment from Facebook';
-          console.warn(`[COMMENT-DELETE] Failed to delete comment from Facebook: ${existingComment.commentId}`);
-        } else {
-          console.log(`[COMMENT-DELETE] Successfully deleted comment from Facebook: ${existingComment.commentId}`);
-        }
-      } else {
-        facebookDeleteSuccess = false;
-        facebookDeleteError = 'No Facebook page access token found';
-        console.warn(`[COMMENT-DELETE] No page access token found for comment: ${existingComment.commentId}`);
-      }
-    } catch (facebookError) {
-      facebookDeleteSuccess = false;
-      facebookDeleteError = facebookError.message;
-      console.error(`[COMMENT-DELETE] Error deleting comment from Facebook:`, facebookError);
-    }
-
-    // Delete comment from database
-    await getSharedPrismaClient().facebookComment.delete({
-      where: { id: id }
-    });
-
-    // Prepare response message
-    let message = 'Comment deleted successfully';
-    if (!facebookDeleteSuccess) {
-      message += ` (but failed to delete from Facebook: ${facebookDeleteError})`;
-    }
-
-    res.json({
-      success: true,
-      message: message,
-      facebookDeleteSuccess: facebookDeleteSuccess
-    });
+    if (!comment) return res.status(404).json({ success: false, error: 'الكومنت مش موجود' });
+    const result = await removeComment(comment);
+    return result.ok ? res.json({ success: true }) : res.status(502).json({ success: false, error: result.error });
   } catch (error) {
-    console.error(' Error deleting Facebook comment:', error);
-    res.status(500).json({
-      success: false,
-      error: error.message
-    });
+    console.error('❌ [COMMENT] delete failed:', error);
+    return res.status(500).json({ success: false, error: 'الكومنت ما اتمسحش، جرّب تاني' });
   }
 };
 
-// Bulk delete Facebook comments
 const bulkDeleteFacebookComments = async (req, res) => {
   try {
-    // الحصول على companyId من المستخدم المصادق عليه
-    const user = req.user;
-
-    if (!user || !user.companyId) {
-      return res.status(401).json({
-        success: false,
-        error: 'مستخدم غير صالح'
-      });
-    }
-
-    const companyId = user.companyId;
     const { ids } = req.body;
-
-    if (!ids || !Array.isArray(ids) || ids.length === 0) {
-      return res.status(400).json({
-        success: false,
-        error: 'No comment IDs provided'
-      });
-    }
-
-    // Get all comments to be deleted with company isolation
-    const commentsToDelete = await getSharedPrismaClient().facebookComment.findMany({
-      where: {
-        id: { in: ids },
-        companyId: companyId
-      }
+    if (!Array.isArray(ids) || ids.length === 0) return res.status(400).json({ success: false, error: 'اختار كومنتات الأول' });
+    const comments = await getSharedPrismaClient().facebookComment.findMany({
+      where: { id: { in: ids.map(String) }, companyId: req.user?.companyId || '' }
     });
-
-    // Try to delete comments from Facebook
-    const { deleteFacebookComment, getPageToken } = require('../utils/allFunctions');
-    let facebookDeleteResults = [];
-
-    for (const comment of commentsToDelete) {
-      try {
-        // Get page access token
-        let pageData = null;
-        if (comment.pageId) {
-          pageData = await getPageToken(comment.pageId);
-        }
-
-        if (pageData && pageData.pageAccessToken) {
-          // Delete the comment from Facebook
-          const success = await deleteFacebookComment(
-            comment.commentId,
-            pageData.pageAccessToken
-          );
-
-          facebookDeleteResults.push({
-            commentId: comment.id,
-            facebookId: comment.commentId,
-            success: success,
-            error: success ? null : 'Failed to delete from Facebook'
-          });
-
-          if (success) {
-            console.log(`[BULK-COMMENT-DELETE] Successfully deleted comment from Facebook: ${comment.commentId}`);
-          } else {
-            console.warn(`[BULK-COMMENT-DELETE] Failed to delete comment from Facebook: ${comment.commentId}`);
-          }
-        } else {
-          facebookDeleteResults.push({
-            commentId: comment.id,
-            facebookId: comment.commentId,
-            success: false,
-            error: 'No Facebook page access token found'
-          });
-          console.warn(`[BULK-COMMENT-DELETE] No page access token found for comment: ${comment.commentId}`);
-        }
-      } catch (facebookError) {
-        facebookDeleteResults.push({
-          commentId: comment.id,
-          facebookId: comment.commentId,
-          success: false,
-          error: facebookError.message
-        });
-        console.error(`[BULK-COMMENT-DELETE] Error deleting comment from Facebook: ${comment.commentId}`, facebookError);
-      }
+    const deletedIds = [];
+    let error = null;
+    for (const comment of comments) {
+      const result = await removeComment(comment);
+      if (result.ok) deletedIds.push(comment.id);
+      else error = result.error;
     }
-
-    // Delete comments from database with company isolation
-    const result = await getSharedPrismaClient().facebookComment.deleteMany({
-      where: {
-        id: { in: ids },
-        companyId: companyId
-      }
-    });
-
-    // Prepare response message
-    const successfulFacebookDeletes = facebookDeleteResults.filter(r => r.success).length;
-    const failedFacebookDeletes = facebookDeleteResults.filter(r => !r.success).length;
-
-    let message = `${result.count} comments deleted successfully from database`;
-    if (facebookDeleteResults.length > 0) {
-      if (successfulFacebookDeletes > 0) {
-        message += `, ${successfulFacebookDeletes} comments deleted from Facebook`;
-      }
-      if (failedFacebookDeletes > 0) {
-        message += `, ${failedFacebookDeletes} comments failed to delete from Facebook`;
-      }
-    }
-
-    res.json({
-      success: true,
-      message: message,
-      facebookDeleteResults: facebookDeleteResults,
-      deletedCount: result.count
+    return res.status(deletedIds.length || !error ? 200 : 502).json({
+      success: deletedIds.length > 0 || !error, deletedIds, deletedCount: deletedIds.length, failedCount: comments.length - deletedIds.length, error
     });
   } catch (error) {
-    console.error(' Error bulk deleting Facebook comments:', error);
-    res.status(500).json({
-      success: false,
-      error: error.message
-    });
+    console.error('❌ [COMMENT] bulk delete failed:', error);
+    return res.status(500).json({ success: false, error: 'الكومنتات ما اتمسحتش، جرّب تاني' });
   }
 };
 
@@ -648,7 +314,8 @@ const getCommentStats = async (req, res) => {
     const pendingComments = await getSharedPrismaClient().facebookComment.count({
       where: {
         companyId: companyId,
-        respondedAt: null
+        respondedAt: null,
+        isFiltered: false
       }
     });
 
@@ -779,7 +446,7 @@ const getFacebookPosts = async (req, res) => {
         pageId: post.pageId,
         totalComments,
         respondedComments,
-        pendingComments: totalComments - respondedComments,
+        pendingComments: comments.filter(c => !c.respondedAt && !c.isFiltered).length,
         responseRate,
         latestComment: latestComment ? {
           id: latestComment.id,
@@ -842,6 +509,7 @@ const getCommentsByPostId = async (req, res) => {
       whereClause.NOT = { respondedAt: null };
     } else if (status === 'pending') {
       whereClause.respondedAt = null;
+      whereClause.isFiltered = false;
     }
 
     // Get comments for this post
@@ -873,730 +541,110 @@ const getCommentsByPostId = async (req, res) => {
 };
 
 // NEW: Set response method for a post
+/** What the merchant chose, or { error }. Texts of the other methods stay saved, so switching back brings them back. */
+function replyChoice({ responseMethod, commentMessages, fixedMessengerMessage, aiPrompt }) {
+  if (!['fixed', 'manual', 'ai'].includes(responseMethod)) return { error: 'اختار طريقة الرد' };
+  if (responseMethod === 'fixed') {
+    const messages = parseVariations(commentMessages);
+    if (!messages.length) return { error: 'اكتب رد واحد على الأقل' };
+    return { data: { responseMethod, commentMessages: JSON.stringify(messages), fixedMessengerMessage: String(fixedMessengerMessage || '').trim() || null } };
+  }
+  return { data: { responseMethod, ...(responseMethod === 'ai' ? { aiPrompt: String(aiPrompt || '').trim() || null } : {}) } };
+}
+
 const setPostResponseMethod = async (req, res) => {
   try {
-    // الحصول على companyId من المستخدم المصادق عليه
-    const user = req.user;
-
-    if (!user || !user.companyId) {
-      return res.status(401).json({
-        success: false,
-        error: 'مستخدم غير صالح'
-      });
-    }
-
-    const companyId = user.companyId;
+    const companyId = req.user?.companyId;
+    if (!companyId) return res.status(401).json({ success: false, error: 'مستخدم غير صالح' });
     const { postId } = req.params;
-    const { responseMethod, commentMessages, fixedMessengerMessage } = req.body; // responseMethod: 'fixed', 'manual'
-
-    // Validate response method
-    if (!['fixed', 'manual', 'ai'].includes(responseMethod)) {
-      return res.status(400).json({
-        success: false,
-        error: 'Invalid response method'
-      });
+    if (req.body.responseMethod === 'page') {
+      await getSharedPrismaClient().postResponseSettings.deleteMany({ where: { postId, companyId } });
+      return res.json({ success: true, data: null });
     }
-
-    if (responseMethod === 'ai') {
-      const { aiPrompt } = req.body;
-      if (!aiPrompt || typeof aiPrompt !== 'string' || aiPrompt.trim() === '') {
-        return res.status(400).json({
-          success: false,
-          error: 'AI prompt is required when response method is AI'
-        });
-      }
-    }
-
-    // If fixed method, ensure commentMessages is provided
-    if (responseMethod === 'fixed') {
-      if (!commentMessages || (Array.isArray(commentMessages) && commentMessages.length === 0) || (typeof commentMessages === 'string' && commentMessages.trim() === '')) {
-        return res.status(400).json({
-          success: false,
-          error: 'At least one comment message is required when response method is fixed'
-        });
-      }
-    }
-
-    // Try to use database first, fallback to memory if not available
-    let postSettings;
-    const settingsKey = `${postId}-${companyId}`;
-
-    try {
-      if (getSharedPrismaClient().postResponseSettings) {
-        // Create or update post response settings in database
-        postSettings = await getSharedPrismaClient().postResponseSettings.upsert({
-          where: {
-            postId_companyId: {
-              postId: postId,
-              companyId: companyId
-            }
-          },
-          update: {
-            responseMethod: responseMethod,
-            commentMessages: responseMethod === 'fixed' ? (Array.isArray(commentMessages) ? JSON.stringify(commentMessages) : commentMessages) : null,
-            fixedMessengerMessage: responseMethod === 'fixed' ? fixedMessengerMessage : null,
-            [LEGACY_RESPONSE_PROMPT_FIELD]: responseMethod === 'ai' ? req.body.aiPrompt : null,
-            updatedAt: new Date()
-          },
-          create: {
-            postId: postId,
-            companyId: companyId,
-            responseMethod: responseMethod,
-            commentMessages: responseMethod === 'fixed' ? (Array.isArray(commentMessages) ? JSON.stringify(commentMessages) : commentMessages) : null,
-            fixedMessengerMessage: responseMethod === 'fixed' ? fixedMessengerMessage : null,
-            [LEGACY_RESPONSE_PROMPT_FIELD]: responseMethod === 'ai' ? req.body.aiPrompt : null,
-            updatedAt: new Date()
-          }
-        });
-      } else {
-        throw new Error('Post response settings model not available');
-      }
-    } catch (dbError) {
-      // Fallback to in-memory storage
-      console.warn(' Using in-memory storage for post response settings:', dbError.message);
-
-      postSettings = {
-        id: settingsKey,
-        postId: postId,
-        companyId: companyId,
-        responseMethod: responseMethod,
-        commentMessages: responseMethod === 'fixed' ? (Array.isArray(commentMessages) ? JSON.stringify(commentMessages) : commentMessages) : null,
-        fixedMessengerMessage: responseMethod === 'fixed' ? fixedMessengerMessage : null,
-        [LEGACY_RESPONSE_PROMPT_FIELD]: responseMethod === 'ai' ? req.body.aiPrompt : null,
-        createdAt: new Date(),
-        updatedAt: new Date()
-      };
-
-      // Store in memory
-      postResponseSettingsMemory.set(settingsKey, postSettings);
-    }
-
-    res.json({
-      success: true,
-      message: 'Post response method set successfully',
-      data: postSettings
+    const { data, error } = replyChoice(req.body);
+    if (error) return res.status(400).json({ success: false, error });
+    const saved = await getSharedPrismaClient().postResponseSettings.upsert({
+      where: { postId_companyId: { postId, companyId } },
+      update: data,
+      create: { postId, companyId, ...data }
     });
+    return res.json({ success: true, data: saved });
   } catch (error) {
     console.error('❌ Error setting post response method:', error);
-    res.status(500).json({
-      success: false,
-      error: error.message
-    });
+    return res.status(500).json({ success: false, error: 'الإعدادات ماتحفظتش، جرّب تاني' });
   }
 };
 
-// NEW: Get response method for a post
+/** `data` is null while the post follows its page; `page` is what the page does. */
 const getPostResponseMethod = async (req, res) => {
   try {
-    // 🔐 الحصول على companyId من المستخدم المصادق عليه
-    const user = req.user;
-
-    if (!user || !user.companyId) {
-      return res.status(401).json({
-        success: false,
-        error: 'مستخدم غير صالح'
-      });
-    }
-
-    const companyId = user.companyId;
+    const companyId = req.user?.companyId;
+    if (!companyId) return res.status(401).json({ success: false, error: 'مستخدم غير صالح' });
     const { postId } = req.params;
-
-    // Try to use database first, fallback to memory if not available
-    let postSettings = null;
-    const settingsKey = `${postId}-${companyId}`;
-
-    try {
-      if (getSharedPrismaClient().postResponseSettings) {
-        // Get post response settings from database
-        postSettings = await getSharedPrismaClient().postResponseSettings.findUnique({
-          where: {
-            postId_companyId: {
-              postId: postId,
-              companyId: companyId
-            }
-          }
-        });
-      } else {
-        throw new Error('Post response settings model not available');
-      }
-    } catch (dbError) {
-      // Fallback to in-memory storage
-      console.warn('⚠️ Using in-memory storage for post response settings:', dbError.message);
-
-      // Get from memory
-      postSettings = postResponseSettingsMemory.get(settingsKey) || null;
-    }
-
-    res.json({
-      success: true,
-      data: postSettings
-    });
+    const db = getSharedPrismaClient();
+    const [data, post, comment] = await Promise.all([
+      db.postResponseSettings.findUnique({ where: { postId_companyId: { postId, companyId } } }),
+      db.facebookPost.findFirst({ where: { postId, companyId }, select: { pageId: true, message: true, mediaUrl: true, postedAt: true } }),
+      db.facebookComment.findFirst({ where: { postId, companyId }, select: { pageId: true } })
+    ]);
+    const pageId = post?.pageId || comment?.pageId;
+    const page = pageId ? await db.pageResponseSettings.findUnique({ where: { pageId_companyId: { pageId, companyId } } }) : null;
+    return res.json({ success: true, data, page: { pageId, responseMethod: page?.responseMethod || 'manual' }, post });
   } catch (error) {
     console.error('❌ Error getting post response method:', error);
-    res.status(500).json({
-      success: false,
-      error: error.message
-    });
+    return res.status(500).json({ success: false, error: 'الإعدادات ماظهرتش، جرّب تاني' });
   }
 };
 
 // NEW: Apply response method to all pending comments of a post
 const applyPostResponseMethod = async (req, res) => {
   try {
-    // 🔐 الحصول على companyId من المستخدم المصادق عليه
-    const user = req.user;
-
-    if (!user || !user.companyId) {
-      return res.status(401).json({
-        success: false,
-        error: 'مستخدم غير صالح'
-      });
-    }
-
-    const companyId = user.companyId;
-    const { postId } = req.params;
-
-    // Try to use database first, fallback to memory if not available
-    let postSettings = null;
-    const settingsKey = `${postId}-${companyId}`;
-
-    try {
-      if (getSharedPrismaClient().postResponseSettings) {
-        // Get post response settings from database
-        postSettings = await getSharedPrismaClient().postResponseSettings.findUnique({
-          where: {
-            postId_companyId: {
-              postId: postId,
-              companyId: companyId
-            }
-          }
-        });
-      } else {
-        throw new Error('Post response settings model not available');
-      }
-    } catch (dbError) {
-      // Fallback to in-memory storage
-      console.warn('⚠️ Using in-memory storage for post response settings:', dbError.message);
-
-      // Get from memory
-      postSettings = postResponseSettingsMemory.get(settingsKey) || null;
-    }
-
-    if (!postSettings) {
-      return res.status(404).json({
-        success: false,
-        error: 'Post response settings not found'
-      });
-    }
-
-    // Get all pending comments for this post
-    const pendingComments = await getSharedPrismaClient().facebookComment.findMany({
-      where: {
-        postId: postId,
-        companyId: companyId,
-        respondedAt: null
-      }
-    });
-
-    if (pendingComments.length === 0) {
-      return res.json({
-        success: true,
-        message: 'No pending comments found for this post',
-        data: { processedComments: 0 }
-      });
-    }
-
-    let processedComments = 0;
-    // Settings store replies as `commentMessages` (a JSON array of variations),
-    // so read those; `fixedMessage` only exists on legacy rows.
-    const fixedVariations = parseVariations(postSettings.commentMessages);
-
-    // Process each comment based on the response method
-    for (const comment of pendingComments) {
-      if (postSettings.responseMethod === 'fixed') {
-        const message = pickVariation(fixedVariations, processedComments) || postSettings.fixedMessage;
-        if (message) {
-          await sendFixedResponse(comment, message);
-          processedComments++;
-        }
-      } else if (postSettings.responseMethod === 'ai') {
-        const aiPrompt = postSettings.aiPrompt || postSettings[LEGACY_RESPONSE_PROMPT_FIELD];
-        if (aiPrompt) {
-          const aiReply = await sendAiResponse(comment, aiPrompt);
-          if (aiReply) {
-            await sendFixedResponse(comment, aiReply);
-            processedComments++;
-          }
-        }
-      }
-    }
-
-    res.json({
-      success: true,
-      message: `Processed ${processedComments} comments`,
-      data: { processedComments }
-    });
+    const companyId = req.user?.companyId;
+    if (!companyId) return res.status(401).json({ success: false, error: 'مستخدم غير صالح' });
+    const { queued, automatic } = await answerPost({ postId: req.params.postId, companyId });
+    if (!automatic) return res.status(400).json({ success: false, error: 'اختار رد تلقائي للبوست واحفظه الأول' });
+    return res.json({ success: true, data: { queued } });
   } catch (error) {
-    console.error('❌ Error applying post response method:', error);
-    res.status(500).json({
-      success: false,
-      error: error.message
-    });
+    console.error('❌ [COMMENT] answering the waiting comments failed:', error);
+    return res.status(500).json({ success: false, error: 'الرد على الكومنتات ما بدأش، جرّب تاني' });
   }
 };
-
-// Helper function to send fixed response
-async function sendFixedResponse(comment, fixedMessage) {
-  try {
-    // Update comment with fixed response
-    await getSharedPrismaClient().facebookComment.update({
-      where: { id: comment.id },
-      data: {
-        response: fixedMessage,
-        respondedAt: new Date()
-      }
-    });
-
-    // Send the response to Facebook comment
-    const { sendFacebookCommentReply, getPageToken } = require('../utils/allFunctions');
-    const { sendProductionFacebookMessage } = require('../utils/production-facebook-fix');
-    let pageData = null;
-    if (comment.pageId) {
-      pageData = await getPageToken(comment.pageId);
-    }
-
-    let commentReplySuccess = true;
-    if (pageData && pageData.pageAccessToken) {
-      commentReplySuccess = await sendFacebookCommentReply(comment.commentId, fixedMessage, pageData.pageAccessToken);
-    }
-
-    // NEW: Also send the response to Facebook Messenger
-    if (comment.senderId) {
-      try {
-        const companyId = comment.companyId;
-
-        // Find customer by Facebook ID
-        let customer = await getSharedPrismaClient().customer.findFirst({
-          where: {
-            facebookId: comment.senderId,
-            companyId: companyId
-          }
-        });
-
-        // If customer doesn't exist, create one
-        if (!customer) {
-          customer = await getSharedPrismaClient().customer.create({
-            data: {
-              facebookId: comment.senderId,
-              firstName: comment.senderName || 'Facebook User',
-              lastName: '',
-              email: null,
-              phone: null,
-              companyId: companyId,
-              metadata: JSON.stringify({
-                source: 'facebook_comment',
-                commentId: comment.commentId,
-                postId: comment.postId
-              })
-            }
-          });
-        }
-
-        // Find or create conversation
-        let conversation = await getSharedPrismaClient().conversation.findFirst({
-          where: {
-            customerId: customer.id,
-            status: { in: ['ACTIVE', 'RESOLVED'] }
-          },
-          orderBy: { updatedAt: 'desc' }
-        });
-
-        // If no conversation exists, create one
-        if (!conversation) {
-          // Get page data for metadata
-          let pageName = null;
-          if (pageData) {
-            pageName = pageData.pageName;
-          } else if (comment.pageId) {
-            // Try to get page name from database
-            const page = await getSharedPrismaClient().facebookPage.findUnique({
-              where: { pageId: comment.pageId }
-            });
-            if (page) {
-              pageName = page.pageName;
-            }
-          }
-
-          const conversationMetadata = {
-            platform: 'facebook',
-            source: 'comment_reply',
-            pageId: comment.pageId,
-            pageName: pageName
-          };
-
-          conversation = await getSharedPrismaClient().conversation.create({
-            data: {
-              customerId: customer.id,
-              companyId: companyId,
-              channel: 'FACEBOOK',
-              status: 'ACTIVE',
-              lastMessageAt: new Date(),
-              metadata: JSON.stringify(conversationMetadata)
-            }
-          });
-        } else if (conversation.status === 'RESOLVED') {
-          // Reactivate resolved conversation
-          conversation = await getSharedPrismaClient().conversation.update({
-            where: { id: conversation.id },
-            data: {
-              status: 'ACTIVE',
-              lastMessageAt: new Date(),
-              updatedAt: new Date()
-            }
-          });
-        }
-
-        // Save the response as a message from the admin (not from customer)
-        const message = await getSharedPrismaClient().message.create({
-          data: {
-            conversationId: conversation.id,
-            content: fixedMessage,
-            type: 'TEXT',
-            isFromCustomer: false,
-            metadata: JSON.stringify({
-              platform: 'facebook',
-              source: 'comment_reply',
-              isFixedResponse: true,
-              senderId: 'system'
-            })
-          }
-        });
-
-        // Send the message to Facebook Messenger
-        let messengerSuccess = true;
-        if (customer.facebookId && pageData && pageData.pageAccessToken) {
-          const messengerResponse = await sendProductionFacebookMessage(
-            customer.facebookId,
-            fixedMessage,
-            'TEXT',
-            comment.pageId,
-            pageData.pageAccessToken
-          );
-
-          if (messengerResponse.success) {
-            console.log(`✅ [FIXED-COMMENT-MESSENGER] Successfully sent fixed response to Messenger for user ${customer.facebookId}`);
-
-            // Update message with Facebook message ID
-            await getSharedPrismaClient().message.update({
-              where: { id: message.id },
-              data: {
-                metadata: JSON.stringify({
-                  ...JSON.parse(message.metadata),
-                  facebookMessageId: messengerResponse.messageId,
-                  facebookSentAt: new Date().toISOString()
-                })
-              }
-            });
-          } else {
-            console.warn(`⚠️ [FIXED-COMMENT-MESSENGER] Failed to send fixed response to Messenger for user ${customer.facebookId}:`, messengerResponse.message);
-            messengerSuccess = false;
-          }
-        } else {
-          console.warn(`⚠️ [FIXED-COMMENT-MESSENGER] Cannot send to Messenger - missing data for user ${customer.facebookId}`);
-          messengerSuccess = false;
-        }
-      } catch (messengerError) {
-        console.error(`❌ [FIXED-COMMENT-MESSENGER] Error sending fixed response to Messenger:`, messengerError);
-      }
-    }
-  } catch (error) {
-    console.error(`❌ Error sending fixed response for comment ${comment.id}:`, error);
-  }
-}
-
-// Returns null when there is no reply: the prompt is an instruction and must never be posted.
-async function sendAiResponse(comment, aiPrompt) {
-  const apiKey = process.env.OPENAI_API_KEY;
-  if (!apiKey) {
-    console.warn(`⚠️ [AI-REPLY] OPENAI_API_KEY not set, comment ${comment.id} left unanswered`);
-    return null;
-  }
-  try {
-    const response = await axios.post('https://api.openai.com/v1/chat/completions', {
-      model: 'gpt-4o-mini',
-      messages: [
-        { role: 'system', content: aiPrompt },
-        { role: 'user', content: `رد على هذا التعليق: "${comment.message}"` }
-      ],
-      max_tokens: 300,
-      temperature: 0.7,
-    }, {
-      headers: { 'Authorization': `Bearer ${apiKey}`, 'Content-Type': 'application/json' },
-      timeout: 15000,
-    });
-    return response.data?.choices?.[0]?.message?.content?.trim() || null;
-  } catch (error) {
-    console.error(`❌ [AI-REPLY] Error generating AI response for comment ${comment.id}:`, error?.response?.data || error.message);
-    return null;
-  }
-}
-
-// NEW: Function to send comment reply to Facebook Messenger
-async function sendCommentReplyToMessenger(comment, responseText, pageData) {
-  try {
-    const companyId = comment.companyId;
-
-    // Find customer by Facebook ID
-    let customer = await getSharedPrismaClient().customer.findFirst({
-      where: {
-        facebookId: comment.senderId,
-        companyId: companyId
-      }
-    });
-
-    // If customer doesn't exist, create one
-    if (!customer) {
-      customer = await getSharedPrismaClient().customer.create({
-        data: {
-          facebookId: comment.senderId,
-          firstName: comment.senderName || 'Facebook User',
-          lastName: '',
-          email: null,
-          phone: null,
-          companyId: companyId,
-          metadata: JSON.stringify({
-            source: 'facebook_comment',
-            commentId: comment.commentId,
-            postId: comment.postId
-          })
-        }
-      });
-    }
-
-    // Find or create conversation
-    let conversation = await getSharedPrismaClient().conversation.findFirst({
-      where: {
-        customerId: customer.id,
-        status: { in: ['ACTIVE', 'RESOLVED'] }
-      },
-      orderBy: { updatedAt: 'desc' }
-    });
-
-    // If no conversation exists, create one
-    if (!conversation) {
-      // Get page data for metadata
-      let pageName = null;
-      if (pageData) {
-        pageName = pageData.pageName;
-      } else if (comment.pageId) {
-        // Try to get page name from database
-        const page = await getSharedPrismaClient().facebookPage.findUnique({
-          where: { pageId: comment.pageId }
-        });
-        if (page) {
-          pageName = page.pageName;
-        }
-      }
-
-      const conversationMetadata = {
-        platform: 'facebook',
-        source: 'comment_reply',
-        pageId: comment.pageId,
-        pageName: pageName
-      };
-
-      conversation = await getSharedPrismaClient().conversation.create({
-        data: {
-          customerId: customer.id,
-          companyId: companyId,
-          channel: 'FACEBOOK',
-          status: 'ACTIVE',
-          lastMessageAt: new Date(),
-          metadata: JSON.stringify(conversationMetadata)
-        }
-      });
-    } else if (conversation.status === 'RESOLVED') {
-      // Reactivate resolved conversation
-      conversation = await getSharedPrismaClient().conversation.update({
-        where: { id: conversation.id },
-        data: {
-          status: 'ACTIVE',
-          lastMessageAt: new Date(),
-          updatedAt: new Date()
-        }
-      });
-    }
-
-    // Save the response as a message from the admin (not from customer)
-    const message = await getSharedPrismaClient().message.create({
-      data: {
-        conversationId: conversation.id,
-        content: responseText,
-        type: 'TEXT',
-        isFromCustomer: false,
-        metadata: JSON.stringify({
-          platform: 'facebook',
-          source: 'comment_reply',
-          isCommentReply: true,
-          senderId: 'admin',
-          commentId: comment.commentId,
-          postId: comment.postId
-        })
-      }
-    });
-
-    // Send the message to Facebook Messenger
-    let messengerSuccess = false;
-    if (customer.facebookId && pageData && pageData.pageAccessToken) {
-      const { sendProductionFacebookMessage } = require('../utils/production-facebook-fix');
-      const messengerResponse = await sendProductionFacebookMessage(
-        customer.facebookId,
-        responseText,
-        'TEXT',
-        comment.pageId,
-        pageData.pageAccessToken
-      );
-
-      if (messengerResponse.success) {
-        console.log(`✅ [COMMENT-REPLY-MESSENGER] Successfully sent comment reply to Messenger for user ${customer.facebookId}`);
-
-        // Update message with Facebook message ID
-        await getSharedPrismaClient().message.update({
-          where: { id: message.id },
-          data: {
-            metadata: JSON.stringify({
-              ...JSON.parse(message.metadata),
-              facebookMessageId: messengerResponse.messageId,
-              facebookSentAt: new Date().toISOString()
-            })
-          }
-        });
-
-        messengerSuccess = true;
-      } else {
-        console.warn(`⚠️ [COMMENT-REPLY-MESSENGER] Failed to send comment reply to Messenger for user ${customer.facebookId}:`, messengerResponse.message);
-      }
-    } else {
-      console.warn(`⚠️ [COMMENT-REPLY-MESSENGER] Cannot send to Messenger - missing data for user ${customer.facebookId}`);
-    }
-
-    return { success: true, messengerSuccess };
-  } catch (error) {
-    console.error(`❌ [COMMENT-REPLY-MESSENGER] Error sending comment reply to Messenger:`, error);
-    return { success: false, error: error.message };
-  }
-}
 
 // NEW: Set response method for a page
 const setPageResponseMethod = async (req, res) => {
   try {
-    const user = req.user;
-    if (!user || !user.companyId) {
-      return res.status(401).json({ success: false, error: 'مستخدم غير صالح' });
-    }
-
-    const companyId = user.companyId;
+    const companyId = req.user?.companyId;
+    if (!companyId) return res.status(401).json({ success: false, error: 'مستخدم غير صالح' });
     const { pageId } = req.params;
-    const { responseMethod = 'manual', commentMessages, fixedMessengerMessage, delayReply, aiPrompt } = req.body;
-
-    if (!['fixed', 'manual', 'ai'].includes(responseMethod)) {
-      return res.status(400).json({ success: false, error: 'Invalid response method' });
-    }
-
-    if (responseMethod === 'fixed') {
-      if (!commentMessages || (Array.isArray(commentMessages) && commentMessages.length === 0) || (typeof commentMessages === 'string' && commentMessages.trim() === '')) {
-        return res.status(400).json({ success: false, error: 'At least one comment message is required' });
-      }
-    }
-
-    if (responseMethod === 'ai') {
-      if (!aiPrompt || typeof aiPrompt !== 'string' || aiPrompt.trim() === '') {
-        return res.status(400).json({ success: false, error: 'AI prompt is required' });
-      }
-    }
-
-    let pageSettings;
-    const settingsKey = `${pageId}-${companyId}`;
-
-    try {
-      if (getSharedPrismaClient().pageResponseSettings) {
-        pageSettings = await getSharedPrismaClient().pageResponseSettings.upsert({
-          where: { pageId_companyId: { pageId, companyId } },
-          update: {
-            responseMethod,
-            commentMessages: responseMethod === 'fixed' ? (Array.isArray(commentMessages) ? JSON.stringify(commentMessages) : commentMessages) : null,
-            fixedMessengerMessage: responseMethod === 'fixed' ? fixedMessengerMessage : null,
-            delayReply: typeof delayReply === 'boolean' ? delayReply : undefined,
-            [LEGACY_RESPONSE_PROMPT_FIELD]: responseMethod === 'ai' ? aiPrompt : null,
-            updatedAt: new Date()
-          },
-          create: {
-            pageId,
-            companyId,
-            responseMethod,
-            commentMessages: responseMethod === 'fixed' ? (Array.isArray(commentMessages) ? JSON.stringify(commentMessages) : commentMessages) : null,
-            fixedMessengerMessage: responseMethod === 'fixed' ? fixedMessengerMessage : null,
-            delayReply: typeof delayReply === 'boolean' ? delayReply : false,
-            [LEGACY_RESPONSE_PROMPT_FIELD]: responseMethod === 'ai' ? aiPrompt : null
-          }
-        });
-      } else {
-        throw new Error('Page response settings model not available');
-      }
-    } catch (dbError) {
-      console.warn('⚠️ Using in-memory storage for page response settings:', dbError.message);
-      pageSettings = {
-        id: settingsKey,
-        pageId,
-        companyId,
-        responseMethod,
-        commentMessages: responseMethod === 'fixed' ? (Array.isArray(commentMessages) ? JSON.stringify(commentMessages) : commentMessages) : null,
-        fixedMessengerMessage: responseMethod === 'fixed' ? fixedMessengerMessage : null,
-        delayReply: typeof delayReply === 'boolean' ? delayReply : false,
-        [LEGACY_RESPONSE_PROMPT_FIELD]: responseMethod === 'ai' ? aiPrompt : null,
-        createdAt: new Date(),
-        updatedAt: new Date()
-      };
-      pageResponseSettingsMemory.set(settingsKey, pageSettings);
-    }
-
-    res.json({ success: true, message: 'Page response method set successfully', data: pageSettings });
+    const db = getSharedPrismaClient();
+    const owned = await db.facebookPage.findFirst({ where: { pageId, companyId }, select: { id: true } });
+    if (!owned) return res.status(404).json({ success: false, error: 'الصفحة مش موجودة' });
+    const { data, error } = replyChoice({ responseMethod: 'manual', ...req.body });
+    if (error) return res.status(400).json({ success: false, error });
+    if (typeof req.body.delayReply === 'boolean') data.delayReply = req.body.delayReply;
+    const saved = await db.pageResponseSettings.upsert({
+      where: { pageId_companyId: { pageId, companyId } },
+      update: data,
+      create: { pageId, companyId, ...data }
+    });
+    return res.json({ success: true, data: saved });
   } catch (error) {
     console.error('❌ Error setting page response method:', error);
-    res.status(500).json({ success: false, error: error.message });
+    return res.status(500).json({ success: false, error: 'الإعدادات ماتحفظتش، جرّب تاني' });
   }
 };
 
-// NEW: Get response method for a page
 const getPageResponseMethod = async (req, res) => {
   try {
-    const user = req.user;
-    if (!user || !user.companyId) {
-      return res.status(401).json({ success: false, error: 'مستخدم غير صالح' });
-    }
-
-    const companyId = user.companyId;
-    const { pageId } = req.params;
-    let pageSettings = null;
-    const settingsKey = `${pageId}-${companyId}`;
-
-    try {
-      if (getSharedPrismaClient().pageResponseSettings) {
-        pageSettings = await getSharedPrismaClient().pageResponseSettings.findUnique({
-          where: { pageId_companyId: { pageId, companyId } }
-        });
-      } else {
-        throw new Error('Page response settings model not available');
-      }
-    } catch (dbError) {
-      console.warn('⚠️ Using in-memory storage for page response settings:', dbError.message);
-      pageSettings = pageResponseSettingsMemory.get(settingsKey) || null;
-    }
-
-    res.json({ success: true, data: pageSettings });
+    const companyId = req.user?.companyId;
+    if (!companyId) return res.status(401).json({ success: false, error: 'مستخدم غير صالح' });
+    const data = await getSharedPrismaClient().pageResponseSettings.findUnique({
+      where: { pageId_companyId: { pageId: req.params.pageId, companyId } }
+    });
+    return res.json({ success: true, data });
   } catch (error) {
     console.error('❌ Error getting page response method:', error);
-    res.status(500).json({ success: false, error: error.message });
+    return res.status(500).json({ success: false, error: 'الإعدادات ماظهرتش، جرّب تاني' });
   }
 };
 
@@ -1618,34 +666,25 @@ const getFacebookPages = async (req, res) => {
       }
     });
 
-    const pageDetails = [];
-    for (const pageInfo of connectedPages) {
-      // Get posts for this page
-      const posts = await getSharedPrismaClient().facebookComment.groupBy({
-        by: ['postId'],
-        where: { companyId, pageId: pageInfo.pageId }
-      });
-
-      // Get total comments
-      const totalComments = await getSharedPrismaClient().facebookComment.count({
-        where: { companyId, pageId: pageInfo.pageId }
-      });
-
-      // Get responded comments
-      const respondedComments = await getSharedPrismaClient().facebookComment.count({
-        where: { companyId, pageId: pageInfo.pageId, NOT: { respondedAt: null } }
-      });
-
-      pageDetails.push({
-        pageId: pageInfo.pageId,
-        pageName: pageInfo.pageName || 'Unknown Page',
-        totalPosts: posts.length,
-        totalComments,
-        respondedComments,
-        pendingComments: totalComments - respondedComments,
-        responseRate: totalComments > 0 ? Math.round((respondedComments / totalComments) * 100) : 0
-      });
-    }
+    const db = getSharedPrismaClient();
+    const mine = { companyId, pageId: { in: connectedPages.map((page) => page.pageId) } };
+    const count = (where) => db.facebookComment.groupBy({ by: ['pageId'], where: { ...mine, ...where }, _count: { _all: true } });
+    const [all, responded, pending, posts] = await Promise.all([
+      count({}),
+      count({ respondedAt: { not: null } }),
+      count({ respondedAt: null, isFiltered: false }),
+      db.facebookComment.groupBy({ by: ['pageId', 'postId'], where: mine })
+    ]);
+    const of = (rows, pageId) => rows.find((row) => row.pageId === pageId)?._count._all || 0;
+    const pageDetails = connectedPages.map(({ pageId, pageName }) => ({
+      pageId,
+      pageName: pageName || 'Unknown Page',
+      totalPosts: posts.filter((row) => row.pageId === pageId).length,
+      totalComments: of(all, pageId),
+      respondedComments: of(responded, pageId),
+      pendingComments: of(pending, pageId),
+      responseRate: of(all, pageId) ? Math.round((of(responded, pageId) / of(all, pageId)) * 100) : 0
+    }));
 
     res.json({ success: true, data: pageDetails });
   } catch (error) {
@@ -1716,13 +755,17 @@ const getPostsByPageId = async (req, res) => {
         message: true,
         senderName: true,
         senderId: true,
-        response: true
+        response: true,
+        isFiltered: true
       },
       orderBy: { createdTime: 'desc' }
     });
 
-    // Build lookup maps for O(1) access
-    const localPostMap = new Map(localPosts.map(p => [p.postId, p]));
+    const [ownChoices, pageChoice] = await Promise.all([
+      getSharedPrismaClient().postResponseSettings.findMany({ where: { companyId, postId: { in: postIds } }, select: { postId: true, responseMethod: true } }),
+      getSharedPrismaClient().pageResponseSettings.findUnique({ where: { pageId_companyId: { pageId, companyId } }, select: { responseMethod: true } })
+    ]);
+    const ownMethod = new Map(ownChoices.map((choice) => [choice.postId, choice.responseMethod]));
     const commentsByPost = new Map();
     for (const comment of allComments) {
       if (!commentsByPost.has(comment.postId)) {
@@ -1742,10 +785,10 @@ const getPostsByPageId = async (req, res) => {
         pageId,
         message: post.message,
         pictureUrl: post.mediaUrl,
-        responseMethod: comments.length > 0 ? (comments[0].response ? 'fixed' : 'manual') : 'manual',
+        responseMethod: ownMethod.get(post.postId) || pageChoice?.responseMethod || 'manual',
         totalComments,
         respondedComments,
-        pendingComments: totalComments - respondedComments,
+        pendingComments: comments.filter(c => !c.respondedAt && !c.isFiltered).length,
         responseRate: totalComments > 0 ? Math.round((respondedComments / totalComments) * 100) : 0,
         latestComment: comments[0] || null,
         firstCommentTime: comments.length > 0 ? comments[comments.length - 1].createdTime : null,
@@ -1967,6 +1010,7 @@ module.exports = {
   getFacebookCommentById,
   updateFacebookComment,
   sendManualResponseToFacebook,
+  setCommentVisibility,
   deleteFacebookComment,
   bulkDeleteFacebookComments,
   getCommentStats,

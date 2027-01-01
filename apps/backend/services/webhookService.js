@@ -6,7 +6,8 @@
  */
 
 const { getSharedPrismaClient } = require('./sharedDatabase');
-const { handleFacebookMessage, handleFacebookComment } = require('../utils/allFunctions');
+const { handleFacebookMessage } = require('../utils/allFunctions');
+const { handleComment } = require('./comments/intake');
 const socketService = require('./socketService');
 
 function getPrisma() {
@@ -26,7 +27,7 @@ async function processFacebookMessage(data) {
  */
 async function processFacebookComment(data) {
     const { commentData, pageId } = data;
-    return await handleFacebookComment(commentData, pageId);
+    return await handleComment(commentData, pageId);
 }
 
 /**

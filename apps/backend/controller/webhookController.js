@@ -127,7 +127,6 @@ const isWebhookEventDuplicate = async (channel, externalMessageId, appKey = 'pri
   processedMessages.set(externalMessageId, Date.now());
   return false;
 }; // 🆕 Track in-flight messages without blocking retries on crash
-const processedComments = new Map(); // 🆕 Track processed comments
 let lastWebhookPageId = null;
 
 // ⚡ Cache for Facebook pages to avoid repeated database queries
@@ -362,16 +361,8 @@ setInterval(() => {
     }
   }
 
-  // 🆕 Clean processed comments
-  let commentCleanedCount = 0;
-  for (const [commentId, timestamp] of processedComments.entries()) {
-    if (timestamp < oneHourAgo) {
-      processedComments.delete(commentId);
-      commentCleanedCount++;
-    }
-  }
 
-  if (cleanedCount > 0 || cacheCleanedCount > 0 || commentCleanedCount > 0) {
+  if (cleanedCount > 0 || cacheCleanedCount > 0) {
     //console.log(`🧹 [CLEANUP] Messages: ${cleanedCount}, Cache: ${cacheCleanedCount}, Comments: ${commentCleanedCount}`);
   }
 }, 30 * 60 * 1000); // Every 30 minutes
@@ -635,13 +626,10 @@ const postWebhook = async (req, res) => {
                   if ((change.field === 'feed' || change.field === 'comments') && change.value) {
                     // Check if this is a comment event
                     if (change.value.item === 'comment' || change.field === 'comments') {
-                      // NEW: Check if this comment is from our own page (our bot's reply)
-                      if (isCommentFromOurPage(change.value, entry.id)) {
-                        //console.log(`🤖 [COMMENT] Ignoring comment from our own page: ${change.value.comment_id}`);
-                        continue;
-                      }
-
-                      await handleComment(change.value, entry.id);
+                      // Not awaited: the agent may take a minute, and the other events must not wait for it.
+                      require('../services/comments/intake').handleComment(change.value, entry.id).catch((commentError) => {
+                        console.error(`❌ [COMMENT] ${change.value.comment_id} was not handled:`, commentError.message);
+                      });
                     }
                     // We can add more feed event types here in the future
                   }
@@ -1534,29 +1522,6 @@ async function handlePageReply(webhookEvent, pageId = null) {
   }
 }
 
-// NEW: Function to check if a comment is from our own page
-function isCommentFromOurPage(commentData, pageId) {
-  try {
-    // PRIMARY CHECK: If sender ID matches page ID, this is definitely our own comment
-    if (commentData.from?.id === pageId) {
-      // console.log(`🤖 [COMMENT] Detected our own comment by sender ID match: ${commentData.comment_id}`);
-      return true;
-    }
-
-    // SECONDARY CHECK: If the comment text matches our standard response
-    // We'll check against a more generic pattern since responses can be customized
-    if (commentData.message.includes("Thank you for your comment") ||
-      commentData.message.includes("We'll get back to you soon")) {
-      // console.log(`🤖 [COMMENT] Detected our standard response pattern: ${commentData.comment_id}`);
-      return true;
-    }
-
-    return false;
-  } catch (error) {
-    return false;
-  }
-}
-
 // Simplified message handling function with QUEUE SYSTEM
 /**
  * Durable dispatch: persist the inbound event + enqueue one delayed job per
@@ -1716,30 +1681,6 @@ async function handleMessage(webhookEvent, pageId = null) {
       await handleFacebookMessage(webhookEvent, recipientPageId);
     } catch (fallbackError) {
     }
-  }
-}
-
-// NEW: Function to handle Facebook comments
-async function handleComment(commentData, pageId = null) {
-  try {
-    // ⚡ Deduplication check
-    const commentId = commentData.comment_id;
-    if (commentId && processedComments.has(commentId)) {
-      // console.log(`🚫 [WEBHOOK] Skipping duplicate comment queuing: ${commentId}`);
-      return;
-    }
-    if (commentId) processedComments.set(commentId, Date.now());
-
-    const data = {
-      comment_id: commentData.comment_id,
-      commentData,
-      pageId
-    };
-
-    const { handleFacebookComment } = require('../utils/allFunctions');
-    await handleFacebookComment(commentData, pageId);
-
-  } catch (error) {
   }
 }
 
