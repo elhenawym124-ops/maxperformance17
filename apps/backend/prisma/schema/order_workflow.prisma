@@ -147,3 +147,40 @@ model OrderPreparationRequest {
   @@index([orderId, status])
   @@map("order_preparation_requests")
 }
+
+/// The orders of one bulk print from the preparation page: the pile the warehouse counts.
+model OrderPreparationBatch {
+  id            String                       @id @default(cuid())
+  companyId     String
+  number        Int
+  createdBy     String?
+  createdByName String?
+  createdAt     DateTime                     @default(now())
+  company       Company                      @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  orders        OrderPreparationBatchOrder[]
+
+  @@unique([companyId, number])
+  @@index([companyId, createdAt])
+  @@map("order_preparation_batches")
+}
+
+/// An order in a pile, and when its parcel was scanned at the carrier handover.
+/// batchId is empty for a parcel that was scanned without having been printed in bulk.
+model OrderPreparationBatchOrder {
+  id           String                 @id @default(cuid())
+  companyId    String
+  batchId      String?
+  orderId      String
+  createdAt    DateTime               @default(now())
+  handedAt     DateTime?
+  handedBy     String?
+  handedByName String?
+  company      Company                @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  batch        OrderPreparationBatch? @relation(fields: [batchId], references: [id], onDelete: Cascade)
+  order        Order                  @relation(fields: [orderId], references: [id], onDelete: Cascade)
+
+  @@unique([batchId, orderId])
+  @@index([orderId])
+  @@index([companyId, handedAt])
+  @@map("order_preparation_batch_orders")
+}

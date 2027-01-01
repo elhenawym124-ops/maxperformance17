@@ -207,6 +207,8 @@ model Company {
   orderWorkflowTransitions       OrderWorkflowTransition[]
   statusChangeRequests           OrderStatusChangeRequest[]
   preparationRequests            OrderPreparationRequest[]
+  preparationBatches             OrderPreparationBatch[]
+  preparationBatchOrders         OrderPreparationBatchOrder[]
   orderWorkflowAuditLogs         OrderWorkflowAuditLog[]
   orderConfirmationSettings      OrderConfirmationSettings?
   orderAssignments               OrderAssignment[]
