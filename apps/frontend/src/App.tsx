@@ -9086,7 +9086,9 @@ const AppContent = () => {
                   element={
                     <Layout>
                       <AppAccessRoute requiredAppSlugs={['whatsapp-business', 'whatsapp-cloud-api']} redirectMode="overlay-blur">
-                        <WhatsAppTemplateCosts />
+                        <PermissionProtectedRoute requiredPermissions={['whatsapp.analytics.view']}>
+                          <WhatsAppTemplateCosts />
+                        </PermissionProtectedRoute>
                       </AppAccessRoute>
                     </Layout>
                   }

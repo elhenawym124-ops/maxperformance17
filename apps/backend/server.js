@@ -1594,6 +1594,15 @@ if (shouldOwnSingletonWork()) {
       console.error("❌ [ADS-INSIGHTS-CRON] Failed to start:", error);
     }
 
+    // Daily per-template cost snapshots so history survives Meta's 90-day analytics window
+    if (process.env.NODE_ENV !== "test") {
+      try {
+        require("./cron/whatsappTemplateCostCron").start();
+      } catch (error) {
+        console.error("❌ [WA-TEMPLATE-COST-CRON] Failed to start:", error);
+      }
+    }
+
     // وكالة التسويق: تنبيه المتأخرات والاعتمادات المعلّقة (يومي)
     try {
       const agencyOperationsCron = require("./cron/agencyOperationsCron");
