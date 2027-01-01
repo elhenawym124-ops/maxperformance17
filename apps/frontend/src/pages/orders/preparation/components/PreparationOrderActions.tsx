@@ -11,6 +11,7 @@ import {
 import { Link } from "react-router-dom";
 import { usePendingRequestFor } from "../requests/context";
 import { PendingRequestTag } from "../requests/RequestTags";
+import { PreparationCancelButton } from "../requests/PreparationCancelButton";
 import type {
   PreparationOrder,
   PreparationQueueSettings,
@@ -204,6 +205,8 @@ const PreparationOrderActions = ({
         )}
         {t("preparation.actionLabels.print")}
       </button>
+
+      {!merchantFulfillment ? <PreparationCancelButton order={order} disabled={rowBusy} /> : null}
 
       {/* Open order */}
       {!merchantFulfillment ? (

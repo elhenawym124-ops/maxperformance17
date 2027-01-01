@@ -221,6 +221,48 @@ describe('editing', () => {
   });
 });
 
+describe('the warehouse cancels by itself', () => {
+  const cancelHere = (w, extra = {}) => decide.cancelHere({
+    prisma: w.prisma, companyId: 'c1', orderRef: '1001', reason: 'القطعة مش موجودة', actor: ACTOR, ...extra,
+  });
+
+  test.each([[true], [false]])('at once, with its waybill, kept as an answered request (approvals on: %s)', async (enabled) => {
+    const w = world({ enabled });
+    mockWaybill.cancelOrderWaybill.mockResolvedValue({ ok: false, state: 'by_hand', error: null });
+    expect(await cancelHere(w)).toMatchObject({ carrier: { action: 'cancel', state: 'by_hand' } });
+    const [id, company, status, reason, user, , , , options] = mockOrderService.updateOrderStatus.mock.calls[0];
+    expect([id, company, status, reason, user]).toEqual(['o1', 'c1', 'CANCELLED', 'القطعة مش موجودة', 'u-pack']);
+    expect(options.preparationDecision).toBe(true);
+    expect(w.state.rows).toMatchObject([{ type: 'CANCEL', status: 'APPROVED', stage: 'PACKAGED', changes: [{ op: 'return', size: 'L', quantity: 1 }] }]);
+    expect(mockNotify.created).not.toHaveBeenCalled();
+  });
+
+  test('takes the place of an edit that waits', async () => {
+    const w = world();
+    await requests.gateEdit({ prisma: w.prisma, companyId: 'c1', order: w.state.order, part: { items: { items: [SHIRT_XL], total: 300 } }, actor: ACTOR });
+    await cancelHere(w);
+    expect(w.state.rows.map((row) => row.status)).toEqual(['REPLACED', 'APPROVED']);
+  });
+
+  test.each([
+    ['no reason', {}, { reason: '  ' }, 400],
+    ['already with the carrier', { status: 'SHIPPED' }, {}, 409],
+    ['already cancelled', { status: 'CANCELLED' }, {}, 409],
+  ])('is refused: %s', async (_why, order, extra, statusCode) => {
+    const w = world({ order });
+    await expect(cancelHere(w, extra)).rejects.toMatchObject({ statusCode });
+    expect(mockOrderService.updateOrderStatus).not.toHaveBeenCalled();
+    expect(w.state.rows).toHaveLength(0);
+  });
+
+  test('a cancel that fails leaves no answered request behind', async () => {
+    const w = world();
+    mockOrderService.updateOrderStatus.mockRejectedValueOnce(new Error('db'));
+    await expect(cancelHere(w)).rejects.toThrow('db');
+    expect(w.state.rows[0].status).toBe('WITHDRAWN');
+  });
+});
+
 describe('the answer', () => {
   const withEdit = async () => {
     const w = world({ printCount: 1 });

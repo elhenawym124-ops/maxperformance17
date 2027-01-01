@@ -55,6 +55,10 @@ router.post('/handover', canAnswer, answer((req) => handover.scan({
   companyId: req.prepCompanyId, code: req.body?.code, actor: req.prepActor,
 })));
 
+router.post('/cancel', requireDbPermission('orders.status.change'), answer((req) => decide.cancelHere({
+  companyId: req.prepCompanyId, orderRef: req.body?.orderNumber, reason: req.body?.reason, actor: req.prepActor,
+})));
+
 router.post('/:id/approve', canAnswer, answer((req) => decide.approve({ ...base(req), version: req.body?.version })));
 
 router.post('/:id/reject', canAnswer, answer((req) => decide.reject({

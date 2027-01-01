@@ -1,5 +1,5 @@
 import { apiClient } from "../../../../services/apiClient";
-import type { PrepRequestsData, RejectInput } from "./types";
+import type { PrepRequestCarrier, PrepRequestsData, RejectInput } from "./types";
 
 const BASE = "/orders-new/preparation/requests";
 
@@ -19,6 +19,18 @@ export const fetchOrderPrepRequests = async (
 
 export const approvePrepRequest = (id: string, version: string) =>
   apiClient.post(`${BASE}/${id}/approve`, { version });
+
+/** What is left to do at the carrier, if anything. */
+export const cancelFromPreparation = async (
+  orderNumber: string,
+  reason: string,
+): Promise<PrepRequestCarrier | null> => {
+  const res = await apiClient.post<{ data: { carrier: PrepRequestCarrier | null } }>(
+    `${BASE}/cancel`,
+    { orderNumber, reason },
+  );
+  return res.data?.data?.carrier ?? null;
+};
 
 export const rejectPrepRequest = ({ id, version, code, note }: RejectInput) =>
   apiClient.post(`${BASE}/${id}/reject`, { version, code, ...(note ? { note } : {}) });

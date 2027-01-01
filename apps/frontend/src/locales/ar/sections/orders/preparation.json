@@ -486,6 +486,13 @@
   "requests": {
     "settingToggle": "التجهيز يوافق على الإلغاء والتعديل",
     "cancelOfferToggle": "سؤال العميل عن تغيير أو تأجيل قبل الإلغاء من الواتساب",
+    "cancelOrder": "إلغاء الأوردر",
+    "cancelTitle": "إلغاء أوردر #{{order}}",
+    "cancelConfirm": "رجّعت القطع، ألغي الأوردر",
+    "cancelReason": "سبب الإلغاء",
+    "cancelReasonPick": "اختار سبب الإلغاء",
+    "cancelReasonRequired": "اختار أو اكتب سبب الإلغاء",
+    "cancelDone": "أوردر #{{order}} اتلغى",
     "typeCancel": "إلغاء",
     "typeEdit": "تعديل",
     "remaining": "باقي {{count}}",

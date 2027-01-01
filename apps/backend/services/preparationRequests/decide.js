@@ -4,6 +4,8 @@ const { getSharedPrismaClient } = require('../sharedDatabase');
 const requests = require('./index');
 const notify = require('./notify');
 
+const { piecesToReturn } = require('./changes');
+
 const { upper, parseObject, fail } = requests;
 
 const loadRequest = async (prisma, companyId, id) => {
@@ -144,6 +146,57 @@ const approve = async ({ prisma = getSharedPrismaClient(), companyId, id, versio
   return done;
 };
 
+/**
+ * The warehouse itself cancels: nobody has to approve. It is kept as an answered request, so the log, the
+ * month's numbers and what is left to do at the carrier read the same as for any other cancel.
+ */
+const cancelHere = async ({ prisma = getSharedPrismaClient(), companyId, orderRef, reason, actor }) => {
+  const why = String(reason || '').replace(/\s+/g, ' ').trim().slice(0, 300);
+  if (!why) throw fail('اكتب سبب الإلغاء', 400);
+  const ref = String(orderRef || '').trim();
+  const order = ref && await prisma.order.findFirst({ where: { companyId, OR: [{ id: ref }, { orderNumber: ref }] } });
+  if (!order) throw fail('الأوردر غير موجود', 404);
+
+  const items = await prisma.orderItem.findMany({ where: { orderId: order.id } });
+  const request = await requests.withOrderLock(prisma, order.id, async (tx) => {
+    const now = await tx.order.findUnique({ where: { id: order.id }, select: { status: true } });
+    if (requests.isDeadOrder(now)) throw fail('الأوردر ملغي بالفعل', 409, 'ORDER_CANCELLED');
+    if (requests.OUT_STATUSES.has(upper(now.status))) throw fail('الطرد خرج مع شركة الشحن', 409, 'ORDER_ALREADY_OUT');
+    await tx.orderPreparationRequest.updateMany({
+      where: { orderId: order.id, status: 'PENDING' }, data: { status: 'REPLACED' },
+    });
+    return tx.orderPreparationRequest.create({
+      data: {
+        companyId,
+        orderId: order.id,
+        type: 'CANCEL',
+        status: 'APPROVED',
+        source: 'STAFF',
+        stage: requests.currentStage(order),
+        reason: why,
+        changes: piecesToReturn(items),
+        payload: { target: 'CANCELLED' },
+        requestedBy: actor.id,
+        requestedByName: actor.name,
+        decidedBy: actor.id,
+        decidedByName: actor.name,
+        decidedAt: new Date(),
+      },
+    });
+  });
+
+  let carrier;
+  try {
+    carrier = await applyCancel({ prisma, companyId, request, order, actor });
+  } catch (error) {
+    await prisma.orderPreparationRequest.update({ where: { id: request.id }, data: { status: 'WITHDRAWN' } });
+    throw error;
+  }
+  const done = await prisma.orderPreparationRequest.update({ where: { id: request.id }, data: { carrier } });
+  notify.decided({ request: done, order });
+  return { id: done.id, carrier };
+};
+
 const reject = async ({ prisma = getSharedPrismaClient(), companyId, id, version, code, note, actor }) => {
   const { request, order } = await loadRequest(prisma, companyId, id);
   const label = requests.REJECT_REASONS[request.type]?.[code];
@@ -264,4 +317,4 @@ const list = async ({ prisma = getSharedPrismaClient(), companyId, orderRef = nu
   };
 };
 
-module.exports = { list, approve, reject, withdraw, waybillDone, remindOverdue };
+module.exports = { list, approve, cancelHere, reject, withdraw, waybillDone, remindOverdue };

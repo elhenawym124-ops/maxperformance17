@@ -4564,6 +4564,13 @@
     "requests": {
       "settingToggle": "Preparation approves cancel and edit requests",
       "cancelOfferToggle": "Ask about a change or a later date before a WhatsApp cancel",
+      "cancelOrder": "Cancel order",
+      "cancelTitle": "Cancel order #{{order}}",
+      "cancelConfirm": "Pieces are back, cancel it",
+      "cancelReason": "Cancel reason",
+      "cancelReasonPick": "Choose a cancel reason",
+      "cancelReasonRequired": "Choose or write a cancel reason",
+      "cancelDone": "Order #{{order}} is cancelled",
       "typeCancel": "Cancel",
       "typeEdit": "Edit",
       "remaining": "{{count}} more",
