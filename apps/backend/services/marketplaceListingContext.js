@@ -1,6 +1,7 @@
 // Product context + catalog listing helpers for marketplace listings.
 const storage = require('./marketplaceListingStorage');
 const rules = require('./marketplaceListingRules');
+const opsService = require('./marketplaceHubOpsService');
 const { normalizeImageCollection } = require('../utils/productMediaUtils');
 const { toPublicUrl } = require('./social/utils');
 const { listingError, assertPlatformCountry } = require('./marketplaceListingShared');
@@ -60,7 +61,13 @@ async function listProducts(companyId, { platform, country, search, limit } = {}
   const { platform: plat, country: ctry } = assertPlatformCountry(platform, country);
   const client = storage.resolvePrisma(prisma);
   const take = Math.min(50, Math.max(1, Number.parseInt(limit, 10) || 20));
-  if (!client?.product?.findMany) return { products: [] };
+  let connection = null;
+  try {
+    connection = await opsService.getChannelAccountSummary(companyId, { platform: plat, country: ctry }, client);
+  } catch {
+    connection = null;
+  }
+  if (!client?.product?.findMany) return { products: [], connection };
   const needle = String(search || '').trim();
   const where = {
     companyId: String(companyId || ''),
@@ -112,7 +119,7 @@ async function listProducts(companyId, { platform, country, search, limit } = {}
       listing: listingMap.get(`${product.id}:`) || null,
     };
   });
-  return { products, total };
+  return { products, total, connection };
 }
 
 module.exports = {

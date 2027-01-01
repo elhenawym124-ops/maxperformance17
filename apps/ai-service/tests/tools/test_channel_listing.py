@@ -735,3 +735,68 @@ def test_products_check_says_when_more_products_exist():
     product = {"productId": "p1", "name": "A", "sku": "S1"}
     assert "المعروض 1 من 340" in _format_products_check({"success": True, "products": [product], "total": 340})
     assert "المعروض" not in _format_products_check({"success": True, "products": [product], "total": 1})
+
+
+def test_products_check_and_listing_read_surface_connected_seller_account():
+    products_client = _RecordingClient(
+        responses=[
+            {
+                "success": True,
+                "data": {
+                    "products": [],
+                    "total": 0,
+                    "connection": {
+                        "connected": True,
+                        "platform": "amazon",
+                        "country": "EGY",
+                        "status": "CONNECTED",
+                        "storeName": "Cairo Deals",
+                        "sellerId": "A2SELLER999",
+                        "accountLabel": "Cairo Deals",
+                        "authMode": "SP_API_OAUTH",
+                    },
+                },
+            }
+        ]
+    )
+    with _patched(products_client):
+        res = _run(
+            channel_products_check(
+                ChannelProductsCheckInput(platform="amazon", country="EGY", company_id="comp_1")
+            )
+        )
+    assert res["connection"]["storeName"] == "Cairo Deals"
+    assert res["connection"]["sellerId"] == "A2SELLER999"
+    formatted = channel_products_check_tool.format_result(res)
+    assert "Cairo Deals" in formatted
+    assert "A2SELLER999" in formatted
+    assert "CONNECTED" in formatted
+
+    listings_client = _RecordingClient(
+        responses=[
+            {
+                "success": True,
+                "data": {
+                    "listings": [],
+                    "connections": [
+                        {
+                            "platform": "noon",
+                            "country": "EGY",
+                            "status": "CONNECTED",
+                            "storeName": None,
+                            "projectCode": "PRJ_CAIRO",
+                            "accountLabel": "PRJ_CAIRO",
+                        }
+                    ],
+                },
+            }
+        ]
+    )
+    with _patched(listings_client):
+        list_res = _run(
+            channel_listing_read(ChannelListingReadInput(platform="noon", country="EGY", company_id="comp_1"))
+        )
+    assert list_res["connections"][0]["projectCode"] == "PRJ_CAIRO"
+    list_formatted = channel_listing_read_tool.format_result(list_res)
+    assert "PRJ_CAIRO" in list_formatted
+    assert "CONNECTED" in list_formatted

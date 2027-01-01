@@ -277,6 +277,108 @@ function parseMarketplaceCsv({ platform = 'amazon', csvText = '' }) {
   };
 }
 
+function extractSafeConnectionSummary(row) {
+  if (!row || typeof row !== 'object') return null;
+  let creds = {};
+  if (row.encryptedConfig) {
+    try {
+      creds = decryptConfig(row.encryptedConfig) || {};
+    } catch {
+      creds = {};
+    }
+  }
+  const platform = String(row.platform || '').trim().toLowerCase();
+  const country = String(row.country || 'EGY').trim().toUpperCase();
+  const sellerId = creds.sellingPartnerId ? String(creds.sellingPartnerId).trim() : null;
+  const projectCode = creds.projectCode ? String(creds.projectCode).trim() : null;
+  const storeUrl = creds.storeUrl ? String(creds.storeUrl).trim() : null;
+  const storeName = row.storeName ? String(row.storeName).trim() : null;
+  const accountLabel =
+    storeName
+    || (sellerId ? `${platform.toUpperCase()} (${sellerId})` : null)
+    || projectCode
+    || storeUrl
+    || null;
+  return {
+    id: row.id || null,
+    platform,
+    country,
+    storeName,
+    sellerId,
+    projectCode,
+    storeUrl,
+    accountLabel,
+    status: row.status || 'DISCONNECTED',
+    authMode: row.authMode || null,
+    lastSyncAt: row.lastSyncAt || null,
+    updatedAt: row.updatedAt || null,
+    connected: String(row.status || '').toUpperCase() === 'CONNECTED',
+  };
+}
+
+async function listChannelAccountSummaries(companyId, filters = {}, prisma = safeGetPrisma()) {
+  const key = String(companyId || 'default');
+  const plat = filters?.platform ? String(filters.platform).trim().toLowerCase() : null;
+  const ctry = filters?.country ? String(filters.country).trim().toUpperCase() : null;
+  let rows = [];
+  if (prisma?.marketplaceChannelConnection?.findMany) {
+    const where = { companyId: key };
+    if (plat) where.platform = plat;
+    if (ctry) where.country = ctry;
+    rows = await prisma.marketplaceChannelConnection.findMany({
+      where,
+      select: {
+        id: true,
+        platform: true,
+        country: true,
+        storeName: true,
+        status: true,
+        authMode: true,
+        encryptedConfig: true,
+        lastSyncAt: true,
+        updatedAt: true,
+      },
+    });
+  } else if (!prisma) {
+    rows = (memoryConnections.get(key) || []).filter((item) => {
+      if (plat && String(item.platform || '').toLowerCase() !== plat) return false;
+      if (ctry && String(item.country || '').toUpperCase() !== ctry) return false;
+      return true;
+    });
+  }
+  return rows.map(extractSafeConnectionSummary).filter(Boolean);
+}
+
+async function getChannelAccountSummary(companyId, { platform, country = 'EGY' } = {}, prisma = safeGetPrisma()) {
+  const plat = String(platform || '').trim().toLowerCase();
+  const ctry = String(country || 'EGY').trim().toUpperCase();
+  if (!plat) return null;
+  let row = null;
+  if (prisma?.marketplaceChannelConnection?.findFirst) {
+    row = await getConnectionRecord(companyId, plat, ctry, prisma);
+  } else if (!prisma) {
+    row = await getConnectionRecord(companyId, plat, ctry, null);
+  }
+  if (!row) {
+    return {
+      id: null,
+      platform: plat,
+      country: ctry,
+      storeName: null,
+      sellerId: null,
+      projectCode: null,
+      storeUrl: null,
+      accountLabel: null,
+      status: 'DISCONNECTED',
+      authMode: null,
+      lastSyncAt: null,
+      updatedAt: null,
+      connected: false,
+    };
+  }
+  return extractSafeConnectionSummary(row);
+}
+
 async function listConnections(companyId, prisma = safeGetPrisma()) {
   const key = String(companyId || 'default');
   if (prisma?.marketplaceChannelConnection?.findMany) {
@@ -1253,6 +1355,8 @@ module.exports = {
   getVendors,
   parseMarketplaceCsv,
   listConnections,
+  listChannelAccountSummaries,
+  getChannelAccountSummary,
   getConnectionRecord,
   updateConnectionRecord,
   encryptConfig,

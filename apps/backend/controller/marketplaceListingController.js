@@ -1,5 +1,6 @@
 // Controller for /api/v1/marketplace-hub/listings
 const listingService = require('../services/marketplaceListingService');
+const opsService = require('../services/marketplaceHubOpsService');
 
 function getCompanyId(req) {
   return req.user?.effectiveCompanyId || req.user?.companyId || null;
@@ -93,12 +94,14 @@ exports.categoryFields = async (req, res) => {
 exports.listListings = async (req, res) => {
   try {
     const companyId = requireCompanyId(req);
-    const listings = await listingService.listListings(companyId, {
-      platform: req.query?.platform ? String(req.query.platform).toLowerCase() : undefined,
-      country: req.query?.country ? String(req.query.country).toUpperCase() : undefined,
-      status: req.query?.status ? String(req.query.status).toUpperCase() : undefined,
-    });
-    return res.json({ success: true, data: { listings } });
+    const platform = req.query?.platform ? String(req.query.platform).toLowerCase() : undefined;
+    const country = req.query?.country ? String(req.query.country).toUpperCase() : undefined;
+    const status = req.query?.status ? String(req.query.status).toUpperCase() : undefined;
+    const [listings, connections] = await Promise.all([
+      listingService.listListings(companyId, { platform, country, status }),
+      opsService.listChannelAccountSummaries(companyId, { platform, country }).catch(() => []),
+    ]);
+    return res.json({ success: true, data: { listings, connections } });
   } catch (error) {
     return handleError(res, error, 'list');
   }
