@@ -199,15 +199,13 @@ export const TicketPanel: React.FC<TicketPanelProps> = ({ id, onBack }) => {
                 ) : null}
               </div>
             ) : (
-              <bdi dir="ltr" className={`text-sm text-foreground ${MONO}`}>
-                {formatDateTime(ticket.dueAt, lang)}
-              </bdi>
+              <span className="text-sm tabular-nums text-foreground">{formatDateTime(ticket.dueAt, lang)}</span>
             )}
           </div>
         </div>
       )}
 
-      <TicketLinks links={links} />
+      <TicketLinks links={links} order={order} />
       <TicketEvents events={events} />
       {canWork ? <TicketActions detail={data} busy={busy} run={run} onRefresh={refresh} /> : null}
 

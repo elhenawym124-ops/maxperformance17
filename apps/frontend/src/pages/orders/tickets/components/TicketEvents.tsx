@@ -50,11 +50,7 @@ export const TicketEvents: React.FC<{ events: TicketEvent[] }> = ({ events }) =>
           <li key={event.id} className="px-4 py-2.5 text-sm">
             <div className="flex items-start justify-between gap-3">
               <span className="text-foreground">{line.title}</span>
-              <time
-                dir="ltr"
-                dateTime={event.createdAt}
-                className="shrink-0 font-mono text-xs tabular-nums text-muted-foreground"
-              >
+              <time dateTime={event.createdAt} className="shrink-0 text-xs tabular-nums text-muted-foreground">
                 {formatDateTime(event.createdAt, lang)}
               </time>
             </div>
