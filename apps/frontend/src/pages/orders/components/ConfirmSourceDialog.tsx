@@ -76,7 +76,7 @@ export const ConfirmSourceDialog: React.FC<ConfirmSourceDialogProps> = ({
             onClick={() => {
               if (!busy) onSelect("UNCONFIRMED");
             }}
-            className="h-10 w-full justify-center border-border/70 bg-background text-sm font-semibold text-foreground hover:bg-muted"
+            className="h-10 w-full justify-center border-border bg-muted/60 text-sm font-semibold text-foreground hover:bg-muted dark:border-border dark:bg-muted/60"
           >
             {t("orders.passWithoutConfirmation", {
               defaultValue: "تمرير بدون تأكيد",

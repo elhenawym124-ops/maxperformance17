@@ -112,6 +112,8 @@ const isWaiting = (order) =>
  */
 const classifyConfirmation = (order, { earlierActors = [], aiActorId = null } = {}) => {
   if (order.confirmationSource) return order.confirmationSource;
+  // Cashier sales are handed over on the spot: nothing to confirm.
+  if (order.sourceType === 'pos') return null;
   const status = upper(order.status);
   // Put back to waiting: whatever confirmed it before no longer counts.
   if (isWaiting(order) || IGNORED_STATUSES.includes(status)) return null;
@@ -164,6 +166,7 @@ const NOT_BY_STAFF = {
     { statusHistory: { none: confirmedRow(staffActor('changedBy')) } },
   ],
 };
+const NOT_A_CASHIER_SALE = { OR: [{ sourceType: null }, { sourceType: { not: 'pos' } }] };
 const NO_LONGER_WAITING = {
   OR: [
     { status: { notIn: [...WAITING_STATUSES, ...IGNORED_STATUSES] } },
@@ -177,7 +180,7 @@ const buildOneSourceCondition = (key) => {
   const notStored = (...conditions) => ({
     OR: [
       ...(key === EMPLOYEE_LEGACY ? [] : [{ confirmationSource: key }]),
-      { confirmationSource: null, AND: [NO_LONGER_WAITING, ...conditions] },
+      { confirmationSource: null, AND: [NOT_A_CASHIER_SALE, NO_LONGER_WAITING, ...conditions] },
     ],
   });
   const old = { createdAt: { lt: RECORDED_SINCE } };
@@ -271,7 +274,6 @@ const createConfirmationBreakdown = ({ actorsByOrder = new Map(), aiActorId = nu
     /** @param {{ outcome: 'delivered'|'returned'|'inTransit'|'notShipped', total?: number, shippingCost?: number }} parcel */
     add(order, { outcome, total = 0, shippingCost = 0 }) {
       const status = upper(order.status);
-      // Cashier sales are handed over on the spot: nothing to confirm.
       if (IGNORED_STATUSES.includes(status) || order.sourceType === 'pos') return;
 
       const source = classifyConfirmation(order, { earlierActors: actorsByOrder.get(order.id), aiActorId });

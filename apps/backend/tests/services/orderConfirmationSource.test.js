@@ -78,6 +78,7 @@ describe('reading the source of an order', () => {
     ['waiting under a custom status', { status: 'PENDING', customStatusCode: 'NO_ANSWER', createdAt: NEW }, {}, null],
     ['pending but already in preparation', { status: 'PENDING', metadata: '{"preparationStatus":"PREPARING"}', createdAt: NEW }, {}, UNCONFIRMED],
     ['cancelled before anyone confirmed it', { status: 'CANCELLED', createdAt: NEW }, {}, null],
+    ['a cashier sale', { status: 'DELIVERED', sourceType: 'pos', createdAt: NEW }, {}, null],
     ['duplicate', { status: 'DUPLICATE_ORDER', createdAt: NEW }, {}, null],
   ])('%s', (_name, order, context, expected) => {
     expect(classifyConfirmation(order, context)).toBe(expected);
