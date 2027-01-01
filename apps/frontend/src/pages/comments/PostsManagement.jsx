@@ -4,7 +4,7 @@ import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import { AlertCircle, Bot, Facebook, Filter, MessageSquare, RefreshCw, Search } from "lucide-react";
 import { CompanyScopeSelect } from "../../components/common/CompanyScopeSelect";
-import { useSocket } from "../../hooks/useSocket";
+import useSocket from "../../hooks/useSocket";
 import { useWorkScope } from "../../hooks/useWorkCompanies";
 import CommentService from "../../services/commentService";
 import PageFilterSettings from "./components/PageFilterSettings";

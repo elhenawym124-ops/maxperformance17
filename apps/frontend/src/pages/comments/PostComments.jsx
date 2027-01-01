@@ -4,7 +4,7 @@ import { useTranslation } from "react-i18next";
 import { ArrowRight, Settings, RefreshCw, MessageSquare, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { inCompany, useCommentService } from "./useCommentService";
-import { useSocket } from "../../hooks/useSocket";
+import useSocket from "../../hooks/useSocket";
 import CommentCard from "./components/CommentCard";
 
 const TABS = ["all", "pending", "responded", "hidden"];
