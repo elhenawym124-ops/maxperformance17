@@ -449,6 +449,7 @@ async function processPending({ limit = 20, now = new Date() } = {}) {
       companyId: { not: null },
       response: null,
       respondedAt: null,
+      isFiltered: false,
       createdTime: { gte: since, lte: new Date(now.getTime() - MIN_COMMENT_AGE_MS) },
     },
     orderBy: { createdTime: 'asc' },

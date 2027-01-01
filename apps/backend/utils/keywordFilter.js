@@ -1,64 +1,41 @@
 /**
- * Keyword Filter Utility
- * 
- * Provides functions to check text against a list of negative keywords.
- * Performs case-insensitive matching and handles various Arabic character variations.
- */
-
-/**
- * Normalizes Arabic text for better matching (e.g., handling different Alef/Yas forms)
- * @param {string} text 
- * @returns {string}
+ * Finds a listed word or phrase in a comment.
+ *
+ * Whole words only: "غالي" must not match "شغالين", and "نصب" must not match "منصب".
+ * Arabic spelling variants, stretched letters ("نصااااب") and the attached particles
+ * (و ف ب ل ك ال يا) are treated as the same word.
  */
 function normalizeArabic(text) {
-    if (!text) return "";
-    return text
-        .replace(/[أإآ]/g, 'ا')
-        .replace(/ة/g, 'ه')
-        .replace(/[ىي]/g, 'ي')
-        .replace(/ئ/g, 'ي')
-        .replace(/ؤ/g, 'و')
-        .replace(/[\u064B-\u0652]/g, ''); // Remove Harakat
+  return String(text || '')
+    .toLowerCase()
+    .replace(/[\u064B-\u0652\u0640]/g, '')
+    .replace(/[أإآ]/g, 'ا')
+    .replace(/ة/g, 'ه')
+    .replace(/[ىئ]/g, 'ي')
+    .replace(/ؤ/g, 'و')
+    .replace(/(.)\1{2,}/gu, '$1')
+    .replace(/\s+/g, ' ')
+    .trim();
 }
+
+const escapeRegex = (value) => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
 /**
- * Checks if a text contains any of the negative keywords.
- * @param {string} text - The comment text to check.
- * @param {string|string[]} keywords - Comma-separated string or array of keywords.
- * @returns {Object|null} - Returns the matched keyword object or null if no match.
+ * @param {string} text
+ * @param {string|string[]} keywords comma or line separated string, or a list
+ * @returns {string|null} the keyword as the merchant wrote it
  */
-function checkNegativeKeywords(text, keywords) {
-    if (!text || !keywords) return null;
+function findKeyword(text, keywords) {
+  const list = (Array.isArray(keywords) ? keywords : String(keywords || '').split(/[,،\n]/))
+    .map((word) => String(word).trim())
+    .filter(Boolean);
+  const haystack = normalizeArabic(text);
+  if (!haystack) return null;
 
-    let keywordList = [];
-    if (typeof keywords === 'string') {
-        keywordList = keywords.split(/[,\n]/).map(k => k.trim()).filter(k => k.length > 0);
-    } else if (Array.isArray(keywords)) {
-        keywordList = keywords.map(k => k.trim()).filter(k => k.length > 0);
-    }
-
-    if (keywordList.length === 0) return null;
-
-    const normalizedText = normalizeArabic(text.toLowerCase());
-
-    for (const keyword of keywordList) {
-        const normalizedKeyword = normalizeArabic(keyword.toLowerCase());
-
-        // Exact word boundary matching for some keywords, partial for others?
-        // For now, let's do a simple includes check as requested "if keyword in any sentence"
-        if (normalizedText.includes(normalizedKeyword)) {
-            return {
-                matched: true,
-                keyword: keyword,
-                normalizedKeyword: normalizedKeyword
-            };
-        }
-    }
-
-    return null;
+  return list.find((word) => {
+    const needle = escapeRegex(normalizeArabic(word));
+    return needle && new RegExp(`(?<![\\p{L}\\p{N}])(?:يا)?[وفبلك]?(?:ال|ل)?${needle}(?![\\p{L}\\p{N}])`, 'u').test(haystack);
+  }) || null;
 }
 
-module.exports = {
-    checkNegativeKeywords,
-    normalizeArabic
-};
+module.exports = { findKeyword, normalizeArabic };

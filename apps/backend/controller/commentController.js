@@ -1850,8 +1850,8 @@ async function getPageFilterSettings(req, res) {
     const { getSharedPrismaClient } = require('../services/sharedDatabase');
     const prisma = getSharedPrismaClient();
 
-    const page = await prisma.facebookPage.findUnique({
-      where: { pageId }
+    const page = await prisma.facebookPage.findFirst({
+      where: { pageId, companyId: user.companyId }
     });
 
     if (!page) {
@@ -1885,8 +1885,16 @@ async function updatePageFilterSettings(req, res) {
     const { getSharedPrismaClient } = require('../services/sharedDatabase');
     const prisma = getSharedPrismaClient();
 
+    const owned = await prisma.facebookPage.findFirst({
+      where: { pageId, companyId: user.companyId },
+      select: { id: true }
+    });
+    if (!owned) {
+      return res.status(404).json({ success: false, error: 'Page not found' });
+    }
+
     const page = await prisma.facebookPage.update({
-      where: { pageId },
+      where: { id: owned.id },
       data: {
         autoFilterEnabled: autoFilterEnabled !== undefined ? autoFilterEnabled : undefined,
         negativeKeywords: negativeKeywords !== undefined ? negativeKeywords : undefined,
@@ -1924,8 +1932,8 @@ async function transferPageSettings(req, res) {
     const { getSharedPrismaClient } = require('../services/sharedDatabase');
     const prisma = getSharedPrismaClient();
 
-    const sourcePage = await prisma.facebookPage.findUnique({
-      where: { pageId: sourcePageId }
+    const sourcePage = await prisma.facebookPage.findFirst({
+      where: { pageId: sourcePageId, companyId: user.companyId }
     });
 
     if (!sourcePage) {

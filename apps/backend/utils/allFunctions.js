@@ -4,7 +4,7 @@ const { v4: uuidv4 } = require('uuid'); // ✅ FIX: Add uuid import for message 
 const axios = require('axios');
 const { getMetaGraphApiVersion } = require('../config/metaApi');
 const { recordSentMessageStat } = require('./statsRecorder');
-const { checkNegativeKeywords } = require('./keywordFilter');
+const { decideCommentFilter } = require('../services/commentModeration');
 const {
   ensureValidFacebookPageAccessToken,
   getFacebookGraphError
@@ -684,69 +684,26 @@ async function handleFacebookComment(commentData, pageId = null) {
       //console.log(`🔍 [COMMENT] Comment ${commentId} is new`);
     }
 
-    let filterSettings = null;
-
-    // --- AUTOMATED FILTERING (runs before DB save) ---
+    // Hidden or deleted comments stay in the list, marked, so staff can see what was removed and why.
+    let filtered = null;
     try {
-      const STATIC_BAD_WORDS = [
-        "وحش", "وحشة", "رديء", "رديئة", "سيء", "سيئة", "مقرف", "زفت", "خرا", "زبالة", "نصب", "نصابين", "حرامية", "سرقة", "غالي", "غالية",
-        "مبالغ فيه", "مقلب", "مش زي الصورة", "مش حلو", "خامة وحشة", "خامة سيئة", "جودة سيئة", "بايظ", "بايظة", "اتقطع", "اتفك", "باظ بسرعة",
-        "اتوسخ بسرعة", "مقاس غلط", "ضيق", "واسع", "مش مظبوط", "مريحش", "مش مريح", "تأخير", "اتأخر", "خدمة سيئة", "خدمة وحشة", "مش بيردوا",
-        "تجاهل", "خداع", "كدب", "مضروب", "تقليد", "فاشل", "تجربة سيئة", "مش انصح بيه", "لا انصح", "متشتروش", "وحش جدًا", "مش عاجبني",
-        "مش كويس", "خيبة", "فاضي من الجودة", "تعبان", "تعبانة", "شكلها وحش", "شكلها رخيص", "شكلها مش حلو", "خامة تعبانة", "خامة رخيصة",
-        "ضعيف", "ضعيفة", "مش عملي", "مش مناسب", "مش نفس المقاس", "المقاس غلط", "المقاس مش مظبوط", "واسع جدًا", "ضيق جدًا", "مبهدل",
-        "مبهدلة", "اتخرب", "اتقطعت", "اتفكت", "اتفك بسرعة", "باظت", "باظ بعد يوم", "باظ بعد لبسة", "مش أصلي", "تقليد رخيص", "مضروب جدًا",
-        "ضحك على الناس", "استغلال", "سعره مبالغ فيه", "غالي على الفاضي", "مش مستاهل", "فلوس على الفاضي", "فلوسي راحت", "تجربة وحشة",
-        "تجربة فاشلة", "خدمة سيئة جدًا", "رد بطيء", "مفيش رد", "تجاهل العملاء", "مش موثوق", "مش مضمون", "ما انصحش بيه", "ما يستاهلش",
-        "مش حلوة", "شكلها مش حلو", "لبسها مش مريح", "تقيل", "خفيف زيادة", "ضعيف الخامة", "سهل يتقطع", "مش متين", "غير مريح", "بيضايق في اللبس",
-        "مش عملي خالص", "شكله قديم", "موديله قديم", "موضة قديمة", "تصميم وحش", "تصميم فاشل", "شكلها غريب", "لبسها صعب", "مش ثابت",
-        "بيزحلق", "بيوجع الرجل", "بيوسع بسرعة", "بيضيق", "بيبوظ بسرعة", "بيتهالك", "بيتمزق", "بيسود", "اللون راح", "اللون اتغير", "اللون بهت",
-        "اللون مختلف", "مش نفس اللون", "الصورة غير الحقيقة", "غير اللي في الصورة", "غير المتوقع", "مخيب للآمال", "توقعاتي كانت أعلى",
-        "أقل من المتوقع", "الجودة ضعيفة", "مش قد كده", "عادي جدًا", "عادي خالص", "ملوش لازمة", "مش مفيد", "خسارة الفلوس", "ضيعت فلوسي",
-        "ضيعت وقتي", "مش يستاهل السعر", "السعر مش منطقي", "غالي جدًا على كده", "أغلى من قيمته", "السعر مبالغ فيه جدًا", "مش مناسب للسعر",
-        "المفروض أرخص", "في السوق أرخص", "في أحسن منه", "في أفضل منه", "فيه بدائل أحسن", "في ماركات أحسن", "في جودة أحسن", "الطلب غلط",
-        "وصل غلط", "المنتج غلط", "المقاس مختلف", "المقاس مش زي المكتوب", "الطلب ناقص", "المنتج ناقص", "مش نفس الطلب", "بعتولي حاجة تانية",
-        "غير المطلوب", "الشحن بطيء", "التوصيل بطيء", "اتأخر كتير", "وصل متأخر", "اتأخر أيام", "خدمة ضعيفة", "خدمة غير جيدة", "التعامل سيء",
-        "التعامل مش كويس", "تعامل غير محترم", "رد غير لائق", "الرد متأخر", "محدش بيرد", "محدش مهتم", "تجاهل الرسائل", "مفيش اهتمام",
-        "مفيش متابعة", "خدمة بعد البيع سيئة", "مش مضمون خالص", "مش موثوق فيه", "مش محل ثقة", "تجربة سيئة جدًا", "تجربة غير مرضية",
-        "مش راضي", "مش راضية", "غير راضي عن المنتج", "غير راضية عن الطلب", "ندمت على الشراء", "مش هكرر التجربة", "آخر مرة أشتري", "wahsh",
-        "zft", "nasb", "haramia", "msh helw", "ghali", "نصااااب", "وحشش", "غااالي", "زفتتت", "وحششش", "سيييء", "غااالي", "خرا",
-        "مش عاجباني خالص", "شكلها يكسف", "شكلها مش لايق", "لبسها مش مريح خالص", "بتوجع الرجل", "بتعور الرجل", "بتضايق في المشي",
-        "بتتعب الرجل", "بتتكسر بسرعة", "بتتهرى بسرعة", "بتبهدل بسرعة", "بتفقد شكلها", "بتبوظ بسرعة", "مش معمولة صح", "الشغل فيها تعبان",
-        "الخياطة وحشة", "الخياطة بايظة", "التقفيل وحش", "التقفيل تعبان", "باين إنها رخيصة", "شكلها مش نضيف", "شكلها مش شيك", "شكلها مش مودرن",
-        "موديلها قديم", "مش ماشية مع الموضة", "ملهاش لازمة", "ضيعت فلوسي عليها", "فلوس كتير عليها", "سعرها مش منطقي", "سعرها مبالغ فيه أوي",
-        "أغلى من اللازم", "مش مستاهلة السعر", "مش مستاهلة الفلوس", "في أحسن منها بكتير", "السوق مليان أحسن منها", "جالي غير اللي طلبته",
-        "بعتولي حاجة غيرها", "الطلب طلع غلط", "المقاس طلع مختلف", "المقاس مش زي ما مكتوب", "التوصيل اتأخر أوي", "الطلب اتأخر كتير",
-        "محدش بيرد علينا", "الرد بطئ جدًا", "خدمة العملاء وحشة", "التعامل مش حلو", "تجربة مش حلوة", "تجربة زفت", "آخر مرة أطلب",
-        "مش هطلب منكم تاني", "التقفيل وحش", "يقرف", "شكله مش نفس اللي في الصورة", "الحقيقة معفن", "مش حلو"
-      ].join(',');
-
-      const resolvedPageId = pageId || lastWebhookPageId || (pageData && pageData.pageId ? pageData.pageId : null);
-
-      const [loadedFilterSettings, pageInfo] = await Promise.all([
-        safeQuery(async () => { const prisma = getSharedPrismaClient(); return await prisma.aiSetting.findFirst({ where: { companyId: pageData.companyId } }); }),
-        resolvedPageId ? safeQuery(async () => { const prisma = getSharedPrismaClient(); return await prisma.facebookPage.findUnique({ where: { pageId: resolvedPageId } }); }) : Promise.resolve(null)
+      const settings = { autoFilterEnabled: true, negativeKeywords: true, negativeCommentAction: true };
+      const db = getSharedPrismaClient();
+      const [company, page] = await Promise.all([
+        db.aiSetting.findUnique({ where: { companyId: pageData.companyId }, select: settings }),
+        resolvedPageId ? db.facebookPage.findUnique({ where: { pageId: resolvedPageId }, select: settings }) : null,
       ]);
-
-      filterSettings = loadedFilterSettings;
-
-      // We process the filter if autoFilterEnabled is true OR we have our static words to always check
-      const isAutoFilterOn = filterSettings?.autoFilterEnabled || pageInfo?.autoFilterEnabled || true; // Force true since we have static words
-
-      if (isAutoFilterOn) {
-        const _allKw = `${STATIC_BAD_WORDS},${filterSettings?.negativeKeywords || ''},${pageInfo?.negativeKeywords || ''}`;
-        const _match = checkNegativeKeywords(commentText, _allKw);
-        if (_match && _match.matched) {
-          console.log(`🛡️ [FILTER] Deleting comment ${commentId} - matched keyword: "${_match.keyword}"`);
-          const _del = await deleteFacebookComment(commentId, pageData.pageAccessToken);
-          if (!_del) await hideFacebookComment(commentId, pageData.pageAccessToken);
-          return; // 🛑 Do NOT save to DB, do NOT send a reply
-        }
+      filtered = decideCommentFilter(commentText, { page, company });
+      if (filtered) {
+        const act = filtered.action === 'delete' ? deleteFacebookComment : hideFacebookComment;
+        filtered.done = await act(commentId, pageData.pageAccessToken);
       }
-    } catch (_fe) { console.error('❌ [FILTER-ERROR]', _fe.message); }
-    // --- END AUTOMATED FILTERING ---
+    } catch (filterError) {
+      console.error('❌ [FILTER-ERROR]', filterError.message);
+    }
 
     // Save or update comment in database
+    const filterFields = filtered ? { isFiltered: Boolean(filtered.done), filterReason: `${filtered.action}: ${filtered.keyword}` } : {};
     let savedComment;
     await safeQuery(async () => {
       const prisma = getSharedPrismaClient();
@@ -758,7 +715,8 @@ async function handleFacebookComment(commentData, pageId = null) {
             message: commentText, // Update in case comment was edited
             createdTime: createdTime,
             pageId: pageId || lastWebhookPageId,
-            companyId: pageData.companyId
+            companyId: pageData.companyId,
+            ...filterFields
           }
         });
         //console.log(`💾 [COMMENT] Updated existing comment in database: ${commentId}`);
@@ -773,12 +731,15 @@ async function handleFacebookComment(commentData, pageId = null) {
             message: commentText,
             createdTime: createdTime,
             pageId: pageId || lastWebhookPageId,
-            companyId: pageData.companyId
+            companyId: pageData.companyId,
+            ...filterFields
           }
         });
         //console.log(`💾 [COMMENT] Saved new comment to database: ${commentId}`);
       }
     });
+
+    if (filtered) return;
 
     // CORRECT FLOW: Check Post Settings FIRST (Priority), then Page Settings (Fallback)
     // BUT: If post settings is 'manual', skip to page settings
