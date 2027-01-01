@@ -1963,15 +1963,19 @@ router.post('/skills/import', requireOwnerOrAdmin, async (req, res) => {
 
 // ── v2.9.0+: Company Connectors Hub (Google Sheets/Drive/Cal/Email/Remote MCP)
 const agentConnectionsService = require('../services/agentConnectionsService');
+const marketplaceHubOpsService = require('../services/marketplaceHubOpsService');
 const { EMAIL_RE, sendCompanyEmail } = require('../services/companyEmailService');
 
 router.get('/connections', async (req, res) => {
   try {
     const companyId = getCompanyId(req);
     if (!companyId) return res.status(400).json({ success: false, error: 'companyId is required' });
-    const connections = await agentConnectionsService.listConnections(companyId);
+    const [connections, salesChannels] = await Promise.all([
+      agentConnectionsService.listConnections(companyId),
+      marketplaceHubOpsService.listChannelAccountSummaries(companyId).catch(() => []),
+    ]);
     const gmailAvailable = require('../services/companyEmailService').canLinkGmail(companyId);
-    return res.json({ success: true, connections, gmailAvailable });
+    return res.json({ success: true, connections, salesChannels, gmailAvailable });
   } catch (error) {
     return res.status(500).json({ success: false, error: error.message });
   }

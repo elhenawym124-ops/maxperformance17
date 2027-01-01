@@ -97,6 +97,11 @@ function makePrisma(seed = {}) {
         const row = conns.get(connKey(where));
         return row ? { ...row } : null;
       },
+      findMany: async ({ where } = {}) => [...conns.values()]
+        .filter((r) => (!where?.companyId || r.companyId === where.companyId)
+          && (!where?.platform || r.platform === where.platform)
+          && (!where?.country || r.country === where.country))
+        .map((r) => ({ ...r })),
       update: async ({ where, data }) => {
         const key = connKey(where.companyId_platform_country || where);
         const row = conns.get(key);
@@ -499,5 +504,76 @@ describe('platform answers', () => {
     expect(fields.item_dimensions.parts[0]).toMatchObject({ key: 'length', required: true, keys: ['value', 'unit'] });
     expect(fields.purchasable_offer).toBeUndefined();
     expect([languageTag(schema, 'en'), languageTag(schema, 'ar')]).toEqual(['en_AE', 'ar_AE']);
+  });
+});
+
+describe('connected channel account summaries (esc_6a7379456643)', () => {
+  test('listProducts includes safe seller account summary and hides secrets', async () => {
+    const prisma = makePrisma({ products: [baseProduct()] });
+    addConnection(prisma, 'co-a', 'amazon', 'EGY', {
+      apiKey: 'secret-client-id',
+      apiSecret: 'super-secret-value',
+      refreshToken: 'secret-refresh-token',
+      sellingPartnerId: 'A2SELLER999',
+    }, 'CONNECTED', 'SP_API_OAUTH');
+    prisma.__conns.get('co-a|amazon|EGY').storeName = 'Cairo Deals Store';
+
+    const res = await service.listProducts('co-a', { platform: 'amazon', country: 'EGY' }, prisma);
+    expect(res.products).toHaveLength(1);
+    expect(res.connection).toMatchObject({
+      connected: true,
+      platform: 'amazon',
+      country: 'EGY',
+      status: 'CONNECTED',
+      storeName: 'Cairo Deals Store',
+      sellerId: 'A2SELLER999',
+      accountLabel: 'Cairo Deals Store',
+      authMode: 'SP_API_OAUTH',
+    });
+    const serialized = JSON.stringify(res.connection);
+    expect(serialized).not.toContain('secret-client-id');
+    expect(serialized).not.toContain('super-secret-value');
+    expect(serialized).not.toContain('secret-refresh-token');
+  });
+
+  test('listProducts returns DISCONNECTED connection summary when no connection exists', async () => {
+    const prisma = makePrisma({ products: [baseProduct()] });
+    const res = await service.listProducts('co-a', { platform: 'noon', country: 'KSA' }, prisma);
+    expect(res.connection).toMatchObject({
+      connected: false,
+      platform: 'noon',
+      country: 'KSA',
+      status: 'DISCONNECTED',
+      storeName: null,
+      sellerId: null,
+    });
+  });
+
+  test('listChannelAccountSummaries safely handles corrupt encryptedConfig and extracts projectCode', async () => {
+    const prisma = makePrisma();
+    addConnection(prisma, 'co-a', 'noon', 'EGY', {
+      keyId: 'k1',
+      privateKey: NOON_KEY,
+      projectCode: 'PRJ_CAIRO',
+    });
+    prisma.__conns.set('co-a|jumia|EGY', {
+      id: 'conn-bad',
+      companyId: 'co-a',
+      platform: 'jumia',
+      country: 'EGY',
+      storeName: 'Jumia Cairo',
+      status: 'CONNECTED',
+      authMode: 'OAUTH',
+      encryptedConfig: 'not:valid:hex',
+      updatedAt: new Date(),
+    });
+
+    const list = await ops.listChannelAccountSummaries('co-a', {}, prisma);
+    expect(list).toHaveLength(2);
+    const noon = list.find((item) => item.platform === 'noon');
+    const jumia = list.find((item) => item.platform === 'jumia');
+    expect(noon).toMatchObject({ projectCode: 'PRJ_CAIRO', accountLabel: 'PRJ_CAIRO', connected: true });
+    expect(JSON.stringify(noon)).not.toContain('BEGIN PRIVATE KEY');
+    expect(jumia).toMatchObject({ storeName: 'Jumia Cairo', status: 'CONNECTED', connected: true });
   });
 });

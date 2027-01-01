@@ -238,3 +238,57 @@ def test_store_designer_has_mcp_tools_and_runtime_merge():
 
     assert get_tool("remote_mcp_call_tool").approval_mode == "always_require"
     assert get_tool("desktop_local_mcp_call").approval_mode == "always_require"
+
+
+@pytest.mark.asyncio
+async def test_company_connections_list_includes_sales_channels_and_filters():
+    from src.tools.definitions.connections import CompanyConnectionsListInput, company_connections_list
+
+    fake_backend = MagicMock()
+    fake_backend.request_capability = AsyncMock(
+        return_value={
+            "success": True,
+            "connections": [
+                {"id": "c1", "provider": "email_smtp", "label": "SMTP", "config": {"passEncrypted": "••••••"}},
+            ],
+            "salesChannels": [
+                {
+                    "id": "mc1",
+                    "platform": "amazon",
+                    "country": "EGY",
+                    "storeName": "Cairo Deals",
+                    "sellerId": "A2SELLER999",
+                    "status": "CONNECTED",
+                    "connected": True,
+                },
+                {
+                    "id": "mc2",
+                    "platform": "noon",
+                    "country": "EGY",
+                    "storeName": "Cairo Noon",
+                    "projectCode": "PRJ_1",
+                    "status": "CONNECTED",
+                    "connected": True,
+                },
+            ],
+            "gmailAvailable": True,
+        }
+    )
+
+    with patch("src.tools.backend_client.get_backend_client", return_value=fake_backend):
+        all_res = await company_connections_list(CompanyConnectionsListInput(company_id="comp_1"))
+        assert all_res["success"] is True
+        assert all_res["count"] == 3
+        assert len(all_res["connections"]) == 1
+        assert len(all_res["sales_channels"]) == 2
+        assert all_res["sales_channels"][0]["storeName"] == "Cairo Deals"
+
+        amz_res = await company_connections_list(CompanyConnectionsListInput(company_id="comp_1", provider="amazon"))
+        assert amz_res["count"] == 1
+        assert amz_res["connections"] == []
+        assert [c["platform"] for c in amz_res["sales_channels"]] == ["amazon"]
+
+        smtp_res = await company_connections_list(CompanyConnectionsListInput(company_id="comp_1", provider="email_smtp"))
+        assert smtp_res["count"] == 1
+        assert len(smtp_res["connections"]) == 1
+        assert smtp_res["sales_channels"] == []
