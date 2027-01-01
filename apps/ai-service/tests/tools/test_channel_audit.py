@@ -563,3 +563,61 @@ async def test_inspect_report_supports_60_and_90_day_windows():
     assert len(res["daily"]) == 60
     assert res["total_conversations"] == 17
     assert InspectChannelConversationsInput(action="report", days=90).days == 90
+
+
+@pytest.mark.asyncio
+async def test_inspect_whatsapp_list_excludes_zero_message_contacts_and_report_reconciles_breakdown():
+    """esc_57325d9128b5: exclude synced zero-message Baileys contacts and expose reconciled WhatsApp counts."""
+    session, db_mod = _fake_db(_FakeResult([]))
+    with patch("src.tools.definitions.channel_audit._resolve_db_session_factory", return_value=db_mod):
+        await inspect_channel_conversations(
+            InspectChannelConversationsInput(action="list", channel="whatsapp", days=60, company_id="comp_h2m")
+        )
+    list_sql = str(session.execute.call_args_list[0].args[0])
+    assert 'COALESCE(wc."totalMessages", 0) > 0' in list_sql
+
+    today = datetime.now(ZoneInfo("Africa/Cairo")).date()
+    totals = [
+        {
+            "channel": "whatsapp",
+            "day": today,
+            "is_total": 0,
+            "conversations": 3,
+            "customer_messages": 8,
+            "active_conversations": 4,
+            "direct_active_conversations": 3,
+            "group_active_conversations": 1,
+        },
+        {
+            "channel": "whatsapp",
+            "day": None,
+            "is_total": 1,
+            "conversations": 17,
+            "customer_messages": 101,
+            "active_conversations": 36,
+            "direct_active_conversations": 22,
+            "group_active_conversations": 15,
+        },
+    ]
+    rep_session, rep_db = _fake_db(_FakeResult(totals), _FakeResult([]))
+    with patch("src.tools.definitions.channel_audit._resolve_db_session_factory", return_value=rep_db):
+        rep = await inspect_channel_conversations(
+            InspectChannelConversationsInput(action="report", channel="whatsapp", days=60, company_id="comp_h2m")
+        )
+
+    assert rep["success"] is True
+    assert rep["total_conversations"] == 17
+    assert rep["whatsapp_breakdown"] == {
+        "chat_type": "all",
+        "direct_customer_inbound": 17,
+        "direct_active_any_message": 22,
+        "direct_outbound_only": 5,
+        "groups_active": 15,
+        "total_active_any_message": 36,
+        "source_of_truth": "whatsapp_messages (excludes zero-message synced contacts)",
+    }
+    formatted = _format_inspect_channel_conversations(rep)
+    assert "تفصيل واتساب" in formatted
+    assert "36 محادثة" in formatted
+    assert "15 جروب" in formatted
+    assert rep_session.execute.call_count == 2

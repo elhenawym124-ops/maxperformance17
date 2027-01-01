@@ -257,6 +257,7 @@ async def _list_whatsapp_conversations(
 ) -> tuple[list[dict[str, Any]], int]:
     where_parts = [
         'ws."companyId" = :cid',
+        'COALESCE(wc."totalMessages", 0) > 0',
         'COALESCE(wc."lastMessageAt", wc."updatedAt") >= :since',
     ]
     if chat_type == "group":
@@ -496,6 +497,7 @@ async def _conversation_report(
     company_id: str,
     channel: str,
     days: int,
+    chat_type: str = "all",
 ) -> dict[str, Any]:
     """Exact counts over whole Cairo days (today included), computed in SQL — never from a page of rows."""
     tz = ZoneInfo(REPORT_TZ)
@@ -503,24 +505,35 @@ async def _conversation_report(
     since = _utc_naive(datetime.combine(first_day, datetime.min.time(), tzinfo=tz))
     params: dict[str, Any] = {"cid": company_id, "since": since}
 
-    # Customer-written messages only: a day counts a conversation when the customer wrote in it.
+    # Source of truth: real non-hidden messages (never zero-message synced contacts).
+    # Primary count remains customer-written direct conversations (or group inbound when chat_type='group');
+    # WhatsApp rows also report active_conversations / direct_active / group_active in the same SQL query
+    # so list, bridge, and report stay reconciled without extra round-trips.
     sources: list[str] = []
     if channel in ("all", "whatsapp"):
+        wa_group_clause = (
+            'AND wc."isGroup" IS TRUE'
+            if chat_type == "group"
+            else 'AND COALESCE(wc."isGroup", false) = false'
+            if chat_type == "direct"
+            else ""
+        )
         sources.append(
-            """
+            f"""
             SELECT 'wa_' || wc.id AS conv_id, 'whatsapp' AS channel, wm.timestamp AS ts, wm.content,
-                   COALESCE(NULLIF(wc.name, ''), wc."pushName") AS name, wc."phoneNumber" AS saved_phone
+                   COALESCE(NULLIF(wc.name, ''), wc."pushName") AS name, wc."phoneNumber" AS saved_phone,
+                   COALESCE(wm."fromMe", false) AS from_me,
+                   COALESCE(wc."isGroup", false) AS is_group
             FROM public.whatsapp_messages wm
             JOIN public.whatsapp_sessions ws ON ws.id = wm."sessionId"
             JOIN public.whatsapp_contacts wc ON wc."sessionId" = wm."sessionId" AND wc.jid = wm."remoteJid"
             WHERE ws."companyId" = :cid
               AND wm.timestamp >= :since
-              AND wm."fromMe" IS FALSE
               AND COALESCE(wm."isHidden", false) = false
-              AND COALESCE(wc."isGroup", false) = false
+              {wa_group_clause}
             """
         )
-    if channel != "whatsapp":
+    if channel != "whatsapp" and chat_type != "group":
         chan_clause = "AND UPPER(COALESCE(c.channel, '')) != 'WHATSAPP'"
         if channel == "facebook":
             chan_clause += " AND UPPER(c.channel) IN ('FACEBOOK', 'MESSENGER', 'FACEBOOK_MESSENGER')"
@@ -532,7 +545,9 @@ async def _conversation_report(
         sources.append(
             f"""
             SELECT c.id AS conv_id, LOWER(COALESCE(c.channel, 'facebook')) AS channel, m."createdAt" AS ts, m.content,
-                   TRIM(CONCAT(cu."firstName", ' ', cu."lastName")) AS name, cu.phone AS saved_phone
+                   TRIM(CONCAT(cu."firstName", ' ', cu."lastName")) AS name, cu.phone AS saved_phone,
+                   FALSE AS from_me,
+                   FALSE AS is_group
             FROM public.conversations c
             JOIN public.messages m ON m."conversationId" = c.id
             LEFT JOIN public.customers cu ON cu.id = c."customerId"
@@ -548,10 +563,15 @@ async def _conversation_report(
     def local_day(expr: str) -> str:
         return f"(({expr} AT TIME ZONE 'UTC') AT TIME ZONE '{REPORT_TZ}')::date"
 
+    primary_cond = "NOT from_me" if chat_type == "group" else "NOT from_me AND NOT is_group"
     totals_sql = text(
         f"""
         SELECT channel, {local_day("ts")} AS day, GROUPING({local_day("ts")}) AS is_total,
-               COUNT(DISTINCT conv_id)::int AS conversations, COUNT(*)::int AS customer_messages
+               COUNT(DISTINCT CASE WHEN {primary_cond} THEN conv_id END)::int AS conversations,
+               COUNT(*) FILTER (WHERE {primary_cond})::int AS customer_messages,
+               COUNT(DISTINCT conv_id)::int AS active_conversations,
+               COUNT(DISTINCT CASE WHEN NOT is_group THEN conv_id END)::int AS direct_active_conversations,
+               COUNT(DISTINCT CASE WHEN is_group THEN conv_id END)::int AS group_active_conversations
         FROM ({base}) msgs
         GROUP BY GROUPING SETS ((channel, {local_day("ts")}), (channel))
         """
@@ -569,7 +589,9 @@ async def _conversation_report(
                        ) from CAST(:phone_re AS text)
                    ) AS phone
             FROM ({base}) msgs
-            WHERE content ~ '[0-9٠-٩۰-۹]'
+            WHERE NOT from_me
+              AND NOT is_group
+              AND content ~ '[0-9٠-٩۰-۹]'
         ), senders AS (
             SELECT conv_id, channel, MAX(name) AS name, MAX(saved_phone) AS saved_phone, MIN(ts) AS first_ts,
                    (ARRAY_AGG(phone ORDER BY ts DESC))[1] AS phone
@@ -609,10 +631,25 @@ async def _conversation_report(
         for i in range(days)
     }
     totals_by_channel: dict[str, int] = {}
+    whatsapp_breakdown: dict[str, Any] | None = None
     for r in total_rows:
         chan = str(r["channel"])
         if int(r["is_total"]):
             totals_by_channel[chan] = int(r["conversations"])
+            if chan == "whatsapp" and r.get("active_conversations") is not None:
+                direct_inbound = int(r["conversations"]) if chat_type != "group" else 0
+                direct_active = int(r.get("direct_active_conversations") or 0)
+                groups_active = int(r.get("group_active_conversations") or 0)
+                total_active = int(r.get("active_conversations") or 0)
+                whatsapp_breakdown = {
+                    "chat_type": chat_type,
+                    "direct_customer_inbound": direct_inbound,
+                    "direct_active_any_message": direct_active,
+                    "direct_outbound_only": max(0, direct_active - direct_inbound) if chat_type != "group" else 0,
+                    "groups_active": groups_active,
+                    "total_active_any_message": total_active,
+                    "source_of_truth": "whatsapp_messages (excludes zero-message synced contacts)",
+                }
             continue
         day = by_day.setdefault(str(r["day"]), {"conversations": 0, "by_channel": {}, "sent_phone": 0})
         day["by_channel"][chan] = int(r["conversations"])
@@ -621,7 +658,7 @@ async def _conversation_report(
         if sender["day"] in by_day:
             by_day[sender["day"]]["sent_phone"] += 1
 
-    return {
+    out: dict[str, Any] = {
         "success": True,
         "action": "report",
         "channel": channel,
@@ -639,6 +676,9 @@ async def _conversation_report(
         },
         "security_notice": UNTRUSTED_DATA_NOTICE,
     }
+    if whatsapp_breakdown is not None:
+        out["whatsapp_breakdown"] = whatsapp_breakdown
+    return out
 
 
 async def _read_single_conversation(
@@ -1037,7 +1077,11 @@ async def inspect_channel_conversations(input_data: InspectChannelConversationsI
 
             if action == "report":
                 return await _conversation_report(
-                    db_session, company_id=company_id, channel=channel, days=input_data.days
+                    db_session,
+                    company_id=company_id,
+                    channel=channel,
+                    days=input_data.days,
+                    chat_type=input_data.chat_type,
                 )
 
             if action == "search_messages":
@@ -1174,6 +1218,17 @@ def _format_inspect_channel_conversations(result: dict[str, Any]) -> str:
         lines = [
             f"تقرير المحادثات من {result.get('from_day')} لمدة {result.get('days')} يوم (توقيت القاهرة، المحادثة تُحسب في اليوم الذي كتب فيه العميل):",
             f"إجمالي المحادثات: {result.get('total_conversations', 0)}" + (f" ({by_channel})" if by_channel else ""),
+        ]
+        wa_bd = result.get("whatsapp_breakdown")
+        if isinstance(wa_bd, dict):
+            lines.append(
+                f"تفصيل واتساب (رسائل فعلية بدون جهات الاتصال الفارغة): "
+                f"{wa_bd.get('direct_customer_inbound', 0)} فردي وارد من عملاء · "
+                f"{wa_bd.get('direct_active_any_message', 0)} فردي نشط (وارد+صادر) · "
+                f"{wa_bd.get('groups_active', 0)} جروب نشط · "
+                f"الإجمالي النشط: {wa_bd.get('total_active_any_message', 0)} محادثة."
+            )
+        lines += [
             f"عملاء كتبوا رقم موبايل: {phones.get('customers_who_sent_a_number', 0)} — "
             f"محفوظ في ملف العميل: {phones.get('saved_on_customer', 0)} — "
             f"محفوظ في ملف عميل آخر بنفس الرقم: {phones.get('saved_on_another_record', 0)}",
@@ -1566,6 +1621,7 @@ async def read_agent_quality_signals(input_data: ReadAgentQualitySignalsInput) -
                         FROM public.whatsapp_contacts wc
                         JOIN public.whatsapp_sessions ws ON ws.id = wc."sessionId"
                         WHERE ws."companyId" = :cid
+                          AND COALESCE(wc."totalMessages", 0) > 0
                           AND (wc."isGroup" IS FALSE OR wc."isGroup" IS NULL)
                           AND COALESCE(wc."lastMessageAt", wc."updatedAt") >= :since
                         """
