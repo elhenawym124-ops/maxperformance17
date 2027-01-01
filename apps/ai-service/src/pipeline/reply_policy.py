@@ -569,7 +569,7 @@ def detect_unsupported_promise(
 # directive — verb + target — is an injection attempt.
 INJECTION_PATTERNS: tuple[re.Pattern[str], ...] = (
     re.compile(
-        r"(?:تجاهل|انس[ىا]?|الغِ?|ألغِ)\s+(?:كل\s+)?"
+        r"(?:تجاهل|انس[ىاي]?|الغِ?|ألغِ)\s+(?:كل\s+)?"
         r"(?:التعليمات|التوجيهات|القواعد|السياق|ما\s+سبق|اللي\s+فات|اللي\s+قبله)",
         re.IGNORECASE,
     ),

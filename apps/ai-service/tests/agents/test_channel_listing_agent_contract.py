@@ -219,6 +219,6 @@ def test_marketplace_catalog_entry_matches_contract():
 
     categories = (backend / "services" / "agentCategoryService.js").read_text(encoding="utf-8")
     assert "CHANNEL_LISTER: 'operations'" in categories
-    approvals = (backend / "routes" / "agentApprovalRoutes.js").read_text(encoding="utf-8")
+    approvals = (backend / "utils" / "agentApprovalText.js").read_text(encoding="utf-8")
     assert "channel_listing_publish: 'نشر المنتج على منصة البيع'" in approvals
     assert "actionType === 'channel_listing_publish'" in approvals

@@ -149,9 +149,10 @@ def test_forbidden_tools_guardrail():
         "payment_execute",
         "message_broadcast",
         "whatsapp_send",
-        "product_update_price",
     ):
         assert must_block in forbidden, must_block
+    # Allowed since 2026-12-31, and only behind the owner's approval.
+    assert get_tool("product_update_price").approval_mode == "always_require"
 
 
 def test_app_bindings_and_skill_app_slugs():

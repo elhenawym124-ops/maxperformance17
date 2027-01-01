@@ -24,6 +24,7 @@ def _ctx() -> PipelineContext:
         thread_id="t1",
         company_id="comp1",
         customer_id="merchant",
+        channel="dashboard",
     )
 
 

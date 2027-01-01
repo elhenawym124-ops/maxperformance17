@@ -30,6 +30,7 @@ def _make_ctx(**overrides):
         "episodic_memories": [],
         "external_memory_context": {},
         "session_state": None,
+        "is_customer_channel": True,
     }
     base.update(overrides)
     return SimpleNamespace(**base)

@@ -30,6 +30,7 @@ def test_manager_binding_adds_the_tools_the_chat_actually_binds():
         "search_tools",
         "update_agent_capabilities",
         "report_platform_request",
+        "read_spilled_output",
     ]
 
 
@@ -59,6 +60,7 @@ def test_manager_binding_never_duplicates_an_existing_tool():
         "report_platform_request",
         "search_tools",
         "update_agent_capabilities",
+        "read_spilled_output",
     ]
 
 
@@ -74,6 +76,7 @@ def test_manager_binding_tolerates_an_empty_row():
         "search_tools",
         "update_agent_capabilities",
         "report_platform_request",
+        "read_spilled_output",
     ]
 
 

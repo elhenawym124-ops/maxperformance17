@@ -66,8 +66,10 @@ _NON_CUSTOMER_IDS = {"", "anonymous", "merchant_admin"}
 OPEN_MODE_BLOCKED_TOOLS = frozenset(
     {
         "order_refund",
+        "support_refund",
         "payment_execute",
         "order_cancel",
+        "cancel_order",
         "workspace_app_manage",
         "manage_agent_skill",
         "update_agent_identity",

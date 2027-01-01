@@ -6,12 +6,11 @@ guardrails, system-prompt caching, lifecycle, and observability hooks.
 
 from __future__ import annotations
 
-from datetime import UTC, datetime
+from datetime import datetime
 from types import SimpleNamespace
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
-
 from src.agents.base import (
     SYSTEM_PROMPT_CACHE_TTL_SECONDS,
     BaseAgent,
@@ -297,14 +296,14 @@ class TestSystemPrompt:
         assert "product.search" in prompt
 
     def test_caching(self, agent: BaseAgent):
-        agent._system_prompt_cache = "cached"
-        agent._system_prompt_cache_at = datetime.now(UTC).timestamp()
-        assert agent._get_system_prompt() == "cached"
+        first = agent._get_system_prompt()
+        assert len(agent._system_prompt_cache_map) == 1
+        assert agent._get_system_prompt() is first
 
     def test_clear_prompt_cache(self, agent: BaseAgent):
-        agent._system_prompt_cache = "cached"
-        agent._system_prompt_cache_at = 1.0
+        agent._get_system_prompt()
         agent.clear_prompt_cache()
+        assert agent._system_prompt_cache_map == {}
         assert agent._system_prompt_cache is None
         assert agent._system_prompt_cache_at == 0.0
 
@@ -492,15 +491,16 @@ class TestBuild:
         assert "unlock_advanced_tools" in names
         assert "order_lookup" not in names
 
-    def test_resolve_tools_returns_all_when_no_scope(self, cfg: BaseAgentConfig):
-        from src.tools.registry import CORE_TOOLS
+    def test_resolve_tools_falls_back_to_the_role_when_no_scope(self, cfg: BaseAgentConfig):
+        from src.tools.registry import get_tool
+        from src.tools.role_config import get_tool_names_for_role
 
         cfg.allowed_tools = []
         cfg.allowed_skills = []
         agent = BaseAgent(cfg)
-        with patch("src.tools.registry.CORE_TOOLS", CORE_TOOLS):
-            tools = agent._resolve_tools()
-        assert [tool.name for tool in tools] == [tool.name for tool in CORE_TOOLS]
+        # Some role tools live only in the database catalog, so they are not registered here.
+        expected = {n for n in get_tool_names_for_role(agent.role.upper()) if get_tool(n)} | {"unlock_advanced_tools"}
+        assert {tool.name for tool in agent._resolve_tools()} == expected
 
     def test_agent_name_format(self, agent: BaseAgent):
         name = agent._agent_name()

@@ -16,6 +16,7 @@ from sqlalchemy import text
 from src.agents.base import BaseAgent
 from src.agents.compactor import ToolResultCompactor
 from src.pipeline.stages.skills_pipeline import _max_rounds
+from src.tools.agent_budget import OPERATOR_DEFAULT_MAX_ROUNDS, SAFE_CAP_MAX_ROUNDS
 from src.tools.definitions import competitor_store as store
 from src.tools.definitions.competitor_store import CompetitorReadStoreInput, competitor_read_store
 from src.web import core
@@ -196,11 +197,13 @@ async def test_step_limit_declared_in_the_manifest_reaches_the_running_agent(mon
             return SimpleNamespace(slug=slug, role="COMPETITOR", name=slug, version="1", budget=budget)
 
         monkeypatch.setattr("src.agents.loader.get_template", template)
-        return _max_rounds(SimpleNamespace(agent=await BaseAgent.from_template("x", "mine", session=object())))
+        # A customer run: staff runs get at least STAFF_RUN_MIN_ROUNDS whatever the manifest says.
+        agent = await BaseAgent.from_template("x", "mine", session=object())
+        return _max_rounds(SimpleNamespace(agent=agent, is_customer_channel=True))
 
     assert await rounds({"maxRounds": 6}) == 6
-    assert await rounds({"maxToolCallsPerRun": 8}) == 4
-    assert await rounds({"maxRounds": 50}) == 8
+    assert await rounds({"maxToolCallsPerRun": 8}) == OPERATOR_DEFAULT_MAX_ROUNDS
+    assert await rounds({"maxRounds": 50}) == SAFE_CAP_MAX_ROUNDS
 
 
 async def test_reads_course_jsonld_and_opengraph_price_tags(site):

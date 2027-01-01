@@ -76,8 +76,7 @@ class Settings(BaseSettings):
         description="Sensitive: OpenRouter API key",
     )
 
-    default_llm_provider: Literal["anthropic", "openai", "google", "deepseek"] = "deepseek"
-    default_model: str = "deepseek-flash"
+    # Reranking only: an agent takes its model from the database (src/services/model_resolver.py).
     google_gemini_model: str = "gemini-2.5-flash"
 
     otlp_endpoint: str | None = Field(

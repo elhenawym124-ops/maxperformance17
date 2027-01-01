@@ -34,6 +34,9 @@ def _scope_tools(ctx):
 
 # ─── Helpers ──────────────────────────────────────────────────────
 
+# Greetings such as "hello" skip the memory lookup, so these tests need a real question.
+ORDER_MESSAGE = "what sizes do the black shoes come in?"
+
 def _make_ctx(**overrides) -> PipelineContext:
     defaults = dict(
         message="hello",
@@ -54,7 +57,7 @@ def _make_ctx(**overrides) -> PipelineContext:
 @pytest.mark.asyncio
 async def test_retrieve_knowledge_stores_in_rag_evidence():
     """RAG evidence should go to ctx.rag_evidence, NOT ctx.tool_context."""
-    ctx = _make_ctx()
+    ctx = _make_ctx(session=AsyncMock())
     with patch("src.pipeline.stages.retrieve_knowledge.get_knowledge_evidence", new_callable=AsyncMock) as mock_rag:
         mock_rag.return_value = "Product X is available in sizes M, L, XL."
         result = await retrieve_knowledge(ctx)
@@ -76,6 +79,7 @@ async def test_retrieve_knowledge_handles_empty():
 @pytest.mark.asyncio
 async def test_retrieve_knowledge_disables_vector_store_when_external_embeddings_disabled():
     ctx = _make_ctx(
+        session=AsyncMock(),
         external_memory_context={DISABLE_EXTERNAL_EMBEDDING_RETRIEVAL: True},
     )
     with patch("src.pipeline.stages.retrieve_knowledge.get_knowledge_evidence", new_callable=AsyncMock) as mock_rag:
@@ -137,7 +141,7 @@ async def test_session_state_injected_in_system_prompt():
 @pytest.mark.asyncio
 async def test_retrieve_episodic_memory_stores_relevant():
     """Memories above similarity threshold should be stored in ctx."""
-    ctx = _make_ctx(session=AsyncMock())
+    ctx = _make_ctx(session=AsyncMock(), message=ORDER_MESSAGE)
 
     mock_memories = [
         {"id": "m1", "content": "Customer asked about shoe sizes", "similarity": 0.85},
@@ -185,6 +189,7 @@ async def test_retrieve_episodic_memory_skips_when_external_embeddings_disabled(
 async def test_retrieve_episodic_memory_resolves_merchant_identity():
     """When customer_id is empty, merchant channel resolves merchant_{company_id} and retrieves memories."""
     ctx = _make_ctx(
+        message=ORDER_MESSAGE,
         customer_id="",
         company_id="co_merchant_1",
         channel="merchant",
@@ -210,6 +215,7 @@ async def test_retrieve_episodic_memory_resolves_merchant_identity():
 async def test_retrieve_episodic_memory_uses_explicit_user_id_from_context():
     """Explicit merchant_id / user_id in external_memory_context is prioritized over fallback."""
     ctx = _make_ctx(
+        message=ORDER_MESSAGE,
         customer_id="",
         company_id="co_merchant_1",
         channel="copilot",

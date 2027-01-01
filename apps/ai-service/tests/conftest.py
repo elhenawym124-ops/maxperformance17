@@ -44,6 +44,16 @@ def _no_trust_policy_calls(monkeypatch):
     monkeypatch.setattr(trust_policy, "evaluate_trust_policy", AsyncMock(return_value=None))
 
 
+@pytest.fixture(autouse=True)
+def _no_app_lookup_calls(monkeypatch):
+    """Every chat turn asks the backend which apps the company has: fail at once instead of retrying for seconds."""
+    from unittest.mock import AsyncMock
+
+    from src.tools.backend_client import BackendClient
+
+    monkeypatch.setattr(BackendClient, "list_company_apps", AsyncMock(side_effect=ConnectionError("no backend in tests")))
+
+
 @pytest.fixture
 def settings() -> Settings:
     get_settings.cache_clear()

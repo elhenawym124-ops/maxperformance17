@@ -21,6 +21,8 @@ async def test_execute_one_resolves_from_skill_registry(ctx: PipelineContext) ->
     from src.pipeline.stages.skills_pipeline import process_with_skills
     ctx.agent = MagicMock()
     ctx.agent.allowed_skills = None
+    ctx.agent.allowed_tools = ["product_search"]
+    ctx.agent.forbidden_tools = []
     ctx.agent.model = "gemini-2.5-flash"
     ctx.system_prompt = None
 

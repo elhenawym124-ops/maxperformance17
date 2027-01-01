@@ -48,14 +48,13 @@ def test_every_allowed_tool_resolves_in_registry():
     assert unresolved == [], f"allowedTools not found in registry: {unresolved}"
 
 
-def test_manifest_tools_match_role_yaml():
+def test_manifest_tools_are_granted_to_the_role():
+    """role_tools.yaml lists what the role may use; agent.json is the part a new hire starts with."""
     manifest = _manifest()
     manifest_tools = {canonical_tool_name(n) for n in manifest["allowedTools"]}
     role_tools = set(get_tool_names_for_role("STORE_MANAGER"))
-    assert role_tools == manifest_tools, (
-        "role_tools.yaml STORE_MANAGER must mirror agent.json allowedTools; "
-        f"yaml-only={sorted(role_tools - manifest_tools)}, "
-        f"manifest-only={sorted(manifest_tools - role_tools)}"
+    assert manifest_tools <= role_tools, (
+        f"role_tools.yaml STORE_MANAGER lacks {sorted(manifest_tools - role_tools)}"
     )
 
 

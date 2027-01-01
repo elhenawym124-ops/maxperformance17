@@ -14,9 +14,11 @@ from src.tools.registry import (
     DiscountCreateInput,
     ProductSearchInput,
     UnlockAdvancedToolsInput,
+    get_tool,
     unlock_advanced_tools,
     unlock_advanced_tools_tool,
 )
+from src.tools.role_config import get_tool_names_for_role
 from src.tools.sdk_gateway import (
     is_gateway_managed_tool,
     requires_sdk_approval,
@@ -33,7 +35,7 @@ from src.tools.sdk_gateway import (
 class TestToolSeparation:
     """Verify that Agents are initialized with only CORE_TOOLS."""
 
-    def test_resolve_tools_returns_only_core_tools(self):
+    def test_resolve_tools_falls_back_to_the_role_tools(self):
         config = BaseAgentConfig(
             id="test_agent", name="Test Agent", role="SUPPORT", company_id="test_company",
         )
@@ -42,12 +44,9 @@ class TestToolSeparation:
         initial_tools = agent._resolve_tools()
         initial_names = {t.name for t in initial_tools}
 
-        core_names = {t.name for t in CORE_TOOLS}
-        advanced_names = {t.name for t in ADVANCED_TOOLS}
-
-        assert initial_names == core_names
-        assert initial_names.isdisjoint(advanced_names)
-        assert "unlock_advanced_tools" in initial_names
+        # Some role tools live only in the database catalog, so they are not registered here.
+        expected = {n for n in get_tool_names_for_role("SUPPORT") if get_tool(n)}
+        assert initial_names == expected | {"unlock_advanced_tools"}
 
     def test_resolve_tools_with_allowed_list(self):
         config = BaseAgentConfig(
@@ -86,7 +85,7 @@ class TestUnlockAdvancedToolsUnit:
         assert result["action_type"] == "unlock_advanced_tools"
         assert "action_args" in result
         assert result["action_args"]["approved"] is True
-        assert "STORE_MANAGER_ADVANCED" in result["action_args"]["scope_info"]
+        assert "STORE_OPS_ADVANCED" in result["action_args"]["scope_info"]
         scoped = result["action_args"]["scoped_tools"]
         assert len(scoped) > 0
         assert all(not name.startswith(("hr_", "payroll_", "internal_")) for name in scoped)
@@ -143,7 +142,8 @@ class TestGatewayCtxInjection:
         result = await ToolGateway().execute(
             tool_name="unlock_advanced_tools",
             company_id="test_co",
-            input_data={"reason": "Need advanced tools", "approved": True},
+            input_data={"reason": "Need advanced tools"},
+            approval_granted=True,
             ctx=mock_ctx,
         )
 
@@ -158,7 +158,8 @@ class TestGatewayCtxInjection:
         result = await ToolGateway().execute(
             tool_name="unlock_advanced_tools",
             company_id="test_co",
-            input_data={"reason": "test", "approved": True},
+            input_data={"reason": "test"},
+            approval_granted=True,
         )
 
         assert result["status"] == ToolResultStatus.SUCCESS
@@ -372,7 +373,8 @@ class TestPermissionBoundary:
             company_id="test_co",
             agent_role="SUPPORT",
             allowed_tools=core_tool_names,
-            input_data={"reason": "test", "approved": True},
+            input_data={"reason": "test"},
+            approval_granted=True,
         )
 
         assert approved_result["status"] == ToolResultStatus.SUCCESS

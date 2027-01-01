@@ -134,22 +134,10 @@ def test_education_center_agent_is_granted_the_tool():
 
 
 def test_phone_capture_counts_as_tool_evidence():
-    validate_reply = pytest.importorskip("src.pipeline.stages.validate_reply")
+    from src.pipeline.reply_policy import detect_unsupported_success
 
-    assert "customer_upsert_by_phone" in validate_reply._STATE_CHANGING_TOOLS
+    claim = "تمام يا فندم، رقم حضرتك اتسجل"
     # A successful capture must not be flagged as a hallucination...
-    assert (
-        validate_reply._has_hallucinated_success_claim(
-            "تمام يا فندم، رقم حضرتك اتسجل",
-            [{"tool": "customer_upsert_by_phone", "status": "success"}],
-        )
-        is False
-    )
+    assert not detect_unsupported_success(claim, [{"tool": "customer_upsert_by_phone", "status": "success"}])
     # ...while the same sentence without any tool stays blocked.
-    assert (
-        validate_reply._has_hallucinated_success_claim(
-            "تمام يا فندم، رقم حضرتك اتسجل",
-            [],
-        )
-        is True
-    )
+    assert detect_unsupported_success(claim, [])

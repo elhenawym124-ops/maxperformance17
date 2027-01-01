@@ -317,6 +317,10 @@ WRITE_TOOL_NAMES: set[str] = {
     "order_create_draft",
     "order_cancel",
     "order_refund",
+    # Skill names for the three tools above (src/skills/register_all.py): same gate as the tool they call.
+    "create_draft_order",
+    "cancel_order",
+    "support_refund",
     # Agency money/performance, client onboarding & multi-client ad writes: owner-approved, never silent.
     "agency_client_create",
     "agency_client_update",
@@ -446,6 +450,7 @@ WRITE_TOOL_NAMES: set[str] = {
 
 DIRECT_WRITE_TOOL_NAMES: set[str] = {
     "order_create_confirmed",
+    "create_confirmed_order",  # skill name of the tool above
     # Chat order for merchant review: the PENDING status is the merchant's gate,
     # so it must land immediately — approval-gating it leaves the customer without
     # an order number and the order on the merchant as manual work.

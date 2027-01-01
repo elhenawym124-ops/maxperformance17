@@ -219,11 +219,11 @@ class TestPromptGeneration:
 class TestDecisionUnification:
     """اختبار توحيد مراكز القرار - Python vs Node.js"""
 
-    def test_settings_have_no_env_model_fields(self):
+    def test_agent_models_do_not_come_from_env_settings(self):
         """
         GIVEN: model selection moved to the database (DB-first resolution)
         WHEN:  settings are loaded
-        THEN:  no model/provider default fields should exist in env settings —
+        THEN:  env settings hold no default model or provider for agents —
                resolution order is agent model → company ai_settings →
                global_ai_config (see src/services/model_resolver.py)
         """
@@ -231,7 +231,6 @@ class TestDecisionUnification:
         settings = get_settings()
         assert not hasattr(settings, "default_model")
         assert not hasattr(settings, "default_llm_provider")
-        assert not hasattr(settings, "google_gemini_model")
 
     def test_python_ai_service_has_skills_module(self):
         """

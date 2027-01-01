@@ -195,7 +195,7 @@ async def test_order_create_confirmed_executes_backend_after_sdk_approval(monkey
 
 @pytest.mark.asyncio
 async def test_order_cancel_executes_backend_after_sdk_approval(monkeypatch):
-    async def mock_cancel_order(self, company_id, order_number):
+    async def mock_cancel_order(self, company_id, order_number, customer_phone=None):
         return {"success": True, "orderNumber": "ORD-1", "newStatus": "CANCELLED"}
 
     class _MockSession:
@@ -315,8 +315,10 @@ def test_write_tool_approval_modes():
 
 def test_direct_write_tools_dont_require_approval():
     """Direct write tools (order_create_confirmed) should never require approval."""
+    from src.skills.register_all import register_all_skills
     from src.skills.registry import get_skill_registry
     from src.tools.registry import DIRECT_WRITE_TOOL_NAMES
+    register_all_skills()
     r = get_skill_registry()
     for name in DIRECT_WRITE_TOOL_NAMES:
         tool = r.resolve(name)
@@ -325,6 +327,21 @@ def test_direct_write_tools_dont_require_approval():
 
 
 # ── Phase 0: fail-closed classification & approval-gate hardening ──────────
+
+
+@pytest.mark.parametrize(("skill", "tool"), [
+    ("create_draft_order", "order_create_draft"),
+    ("cancel_order", "order_cancel"),
+    ("support_refund", "order_refund"),
+    ("create_confirmed_order", "order_create_confirmed"),
+])
+def test_order_skills_have_the_same_gate_as_the_tool_they_call(skill, tool):
+    from src.pipeline.stages.skills_pipeline import OPEN_MODE_BLOCKED_TOOLS
+    from src.tools.registry import DIRECT_WRITE_TOOL_NAMES, WRITE_TOOL_NAMES
+
+    for names in (WRITE_TOOL_NAMES, DIRECT_WRITE_TOOL_NAMES, OPEN_MODE_BLOCKED_TOOLS):
+        assert (skill in names) == (tool in names)
+    assert skill in WRITE_TOOL_NAMES | DIRECT_WRITE_TOOL_NAMES
 
 
 def test_unclassified_mutating_tools_empty():
@@ -506,7 +523,7 @@ async def test_shipping_thread_reply_executes_via_backend(monkeypatch):
         thread_id="th_123", message="العنوان مؤكد", company_id="comp_qa",
     ))
     assert result["status"] == "EXECUTED"
-    assert result["data"]["success"] is True
+    assert result["result"]["success"] is True
     assert captured["thread_id"] == "th_123"
     assert captured["message"] == "العنوان مؤكد"
 

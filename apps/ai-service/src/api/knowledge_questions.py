@@ -186,7 +186,13 @@ async def answer_knowledge_question(
             logger.info("knowledge_embedding_created", id=embedding_id, source_id=source_id)
     except Exception as exc:
         logger.warning("knowledge_embedding_creation_failed", error=str(exc))
+        embedding_id = None
         await session.rollback()
+
+    # The agent reads answers from ai.knowledge_embeddings only: without that row the
+    # question stays pending, so the merchant can send the answer again.
+    if not embedding_id:
+        raise HTTPException(status_code=502, detail="The answer could not be stored for the agent")
 
     update = text("""
         UPDATE ai.knowledge_questions

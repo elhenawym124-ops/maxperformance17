@@ -54,7 +54,7 @@ async def test_denied_tool_is_blocked_even_when_offered():
     func.assert_not_awaited()
     assert result["status"] == "forbidden"
     assert result["result"]["error"] == "TOOL_FORBIDDEN_BY_CONTRACT"
-    assert "ممنوع" in result["error"]
+    assert "forbidden" in result["error"]
 
 
 @pytest.mark.asyncio

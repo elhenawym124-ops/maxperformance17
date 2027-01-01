@@ -63,7 +63,7 @@ def test_who_counts_as_staff(channel, customer, memory, staff):
 
 @pytest.mark.parametrize("name", [
     "whatsapp_send", "order_confirm", "order_postpone", "delegate_task", "handoff_to_agent", "escalate_to_human", "knowledge_ask_merchant",
-    "cancel_order", "support_refund", "create_confirmed_order", "create_draft_order", "ask_merchant", "support_complaint",
+    "create_confirmed_order", "ask_merchant", "support_complaint",
     "generate_marketing_video", "telegram_channel_setup", "bridge_post_orders_note", "agency_vault_request_create",
 ])
 def test_what_is_refused_after_the_check(name):
@@ -73,6 +73,7 @@ def test_what_is_refused_after_the_check(name):
 @pytest.mark.parametrize("name", [
     "order_summary", "sales_revenue", "payment_settings_read", "return_request_get", "hr_requests_status", "search_tools", "manage_todo",
     "bridge_get_settings_record", "facebook_ad_get_decision", "session_search", "web_search", "desktop_browser_open", "order_cancel",
+    "cancel_order", "support_refund", "create_draft_order",
 ])
 def test_what_still_runs_or_shows_a_card_after_the_check(name):
     assert not se.refused_after_check(name, SimpleNamespace(approval_mode="never_require"), {})

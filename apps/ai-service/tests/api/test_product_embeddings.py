@@ -1,4 +1,4 @@
-from unittest.mock import AsyncMock, patch
+from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
 
@@ -43,7 +43,7 @@ def test_product_embeddings_status_shape(client) -> None:
 
     with patch("src.api.admin.product_embeddings._db_mod.async_session") as mock_sesh:
         mock_conn = AsyncMock()
-        mock_result = AsyncMock()
+        mock_result = MagicMock()
         mock_result.fetchall.return_value = []
         mock_result.scalar.return_value = None
         mock_conn.execute.return_value = mock_result

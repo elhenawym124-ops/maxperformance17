@@ -291,21 +291,23 @@ async def test_events_arrive_while_the_agent_is_still_working(stream):
     assert rest[0]["draft_id"] == "d1" and rest[1]["reply"] == "تم"
 
 
-async def test_leaving_stops_the_agent(stream):
-    stopped = asyncio.Event()
+async def test_leaving_keeps_the_agent_working(stream):
+    release, finished = asyncio.Event(), asyncio.Event()
 
     async def turn(_body, _session):
         emit_live("tool_call_start", tool="order_search", call_id="1")
-        try:
-            await asyncio.sleep(60)
-        finally:
-            stopped.set()
+        await release.wait()
+        finished.set()
+        return agents_api.AgentChatResponse(
+            status="success", thread_id="t", reply="تم", agent_id="a", agent_role="CEO", runtime="agent",
+        )
 
     frames = await stream(turn)
     await anext(frames)
     await anext(frames)
     await frames.aclose()
-    await asyncio.wait_for(stopped.wait(), 2)
+    release.set()
+    await asyncio.wait_for(finished.wait(), 2)
 
 
 def _stop(company_id="c", thread_id="t"):

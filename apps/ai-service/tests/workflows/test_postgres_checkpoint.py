@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from contextlib import asynccontextmanager
 from unittest.mock import AsyncMock, MagicMock
 
 import pytest
@@ -26,7 +27,12 @@ def _mock_result(scalar_one_or_none_return):
 
 
 @pytest.fixture
-def storage(mock_session):
+def storage(mock_session, monkeypatch):
+    @asynccontextmanager
+    async def _fresh_session(fallback=None):
+        yield mock_session
+
+    monkeypatch.setattr("src.workflows.postgres_checkpoint.fresh_session", _fresh_session)
     return PostgresCheckpointStorage(mock_session)
 
 

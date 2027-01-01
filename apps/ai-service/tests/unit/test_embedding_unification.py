@@ -24,6 +24,7 @@ from src.memory.episodic_memory import (
     DEFAULT_EMBEDDING_MODEL,
     EMBEDDING_PROVIDER_GEMINI,
     EMBEDDING_PROVIDER_PSEUDO,
+    reset_quota_backoff,
 )
 
 
@@ -31,14 +32,23 @@ def _settings_with_key(key):
     return Settings(database_url="postgresql://x", maxp_api_url="http://x", maxp_service_token="x", google_api_key=key)
 
 
+@pytest.fixture(autouse=True)
+def google_key(monkeypatch):
+    """The key is read from the database, not from the settings."""
+    key = AsyncMock(return_value="k")
+    monkeypatch.setattr("src.memory.episodic_memory._get_google_api_key", key)
+    reset_quota_backoff()
+    return key
+
+
 @pytest.mark.asyncio
 async def test_default_model_is_gemini_embedding_2_for_text() -> None:
     """Text-only and multimodal paths must both use gemini-embedding-2."""
-    with patch("src.memory.episodic_memory.requests.post") as mock_post, \
+    with patch("httpx.AsyncClient.post", new_callable=AsyncMock) as mock_post, \
          patch("src.memory.episodic_memory.get_settings", return_value=_settings_with_key("k")), \
          patch.object(embedding_cache, "redis_client") as fake_redis:
         mock_post.return_value = MagicMock(
-            ok=True, json=lambda: {"embedding": {"values": [0.1] * 768}}
+            is_success=True, json=lambda: {"embedding": {"values": [0.1] * 768}}
         )
         fake_redis.available = False
 
@@ -57,11 +67,11 @@ async def test_default_model_is_gemini_embedding_2_for_text() -> None:
 @pytest.mark.asyncio
 async def test_default_model_is_gemini_embedding_2_for_multimodal() -> None:
     """Multimodal path must also use gemini-embedding-2 (unified model)."""
-    with patch("src.memory.episodic_memory.requests.post") as mock_post, \
+    with patch("httpx.AsyncClient.post", new_callable=AsyncMock) as mock_post, \
          patch("src.memory.episodic_memory.get_settings", return_value=_settings_with_key("k")), \
          patch.object(embedding_cache, "redis_client") as fake_redis:
         mock_post.return_value = MagicMock(
-            ok=True, json=lambda: {"embedding": {"values": [0.2] * 768}}
+            is_success=True, json=lambda: {"embedding": {"values": [0.2] * 768}}
         )
         fake_redis.available = False
 
@@ -80,11 +90,11 @@ async def test_default_model_is_gemini_embedding_2_for_multimodal() -> None:
 @pytest.mark.asyncio
 async def test_provider_tracked_in_response() -> None:
     """Returned dict exposes the provider so callers can filter pseudo rows."""
-    with patch("src.memory.episodic_memory.requests.post") as mock_post, \
+    with patch("httpx.AsyncClient.post", new_callable=AsyncMock) as mock_post, \
          patch("src.memory.episodic_memory.get_settings", return_value=_settings_with_key("k")), \
          patch.object(embedding_cache, "redis_client") as fake_redis:
         mock_post.return_value = MagicMock(
-            ok=True, json=lambda: {"embedding": {"values": [0.3] * 768}}
+            is_success=True, json=lambda: {"embedding": {"values": [0.3] * 768}}
         )
         fake_redis.available = False
 
@@ -97,9 +107,10 @@ async def test_provider_tracked_in_response() -> None:
 
 
 @pytest.mark.asyncio
-async def test_pseudo_fallback_when_no_api_key() -> None:
-    """When GOOGLE_API_KEY is missing, the service falls back to a pseudo
-    embedding and reports the provider honestly."""
+async def test_pseudo_fallback_when_no_api_key(google_key) -> None:
+    """Without a Google key the service falls back to a pseudo embedding
+    and reports the provider honestly."""
+    google_key.return_value = None
     with patch("src.memory.episodic_memory.get_settings", return_value=_settings_with_key(None)), \
          patch.object(embedding_cache, "redis_client") as fake_redis:
         fake_redis.available = False
@@ -129,7 +140,7 @@ async def test_cache_hit_skips_upstream_call() -> None:
         fake_redis.get = AsyncMock(return_value=payload)
         fake_redis.set = AsyncMock(return_value=True)
 
-        with patch("src.memory.episodic_memory.requests.post") as mock_post:
+        with patch("httpx.AsyncClient.post", new_callable=AsyncMock) as mock_post:
             from src.memory.episodic_memory import EpisodicMemoryService
             svc = EpisodicMemoryService()
             result = await svc.generate_embedding_with_provider(text="cached-text")
@@ -143,11 +154,11 @@ async def test_cache_hit_skips_upstream_call() -> None:
 @pytest.mark.asyncio
 async def test_cache_miss_stores_result() -> None:
     """A successful Gemini call must populate the cache for next time."""
-    with patch("src.memory.episodic_memory.requests.post") as mock_post, \
+    with patch("httpx.AsyncClient.post", new_callable=AsyncMock) as mock_post, \
          patch("src.memory.episodic_memory.get_settings", return_value=_settings_with_key("k")), \
          patch.object(embedding_cache, "redis_client") as fake_redis:
         mock_post.return_value = MagicMock(
-            ok=True, json=lambda: {"embedding": {"values": [0.7] * 768}}
+            is_success=True, json=lambda: {"embedding": {"values": [0.7] * 768}}
         )
         fake_redis.available = True
         fake_redis.get = AsyncMock(return_value=None)

@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from unittest.mock import AsyncMock
+
 from src.config import get_settings
 
 
@@ -31,9 +33,8 @@ def test_root_endpoint_returns_service_info(client) -> None:
 def test_ready_endpoint_accepts_google_provider(client, monkeypatch) -> None:
     monkeypatch.delenv("ANTHROPIC_API_KEY", raising=False)
     monkeypatch.delenv("OPENAI_API_KEY", raising=False)
-    monkeypatch.setenv("DEFAULT_LLM_PROVIDER", "google")
-    monkeypatch.setenv("GOOGLE_API_KEY", "test-google-key")
     get_settings.cache_clear()
+    monkeypatch.setattr("src.llm.key_resolver.get_active_key", AsyncMock(return_value="test-google-key"))
 
     response = client.get("/ready")
 

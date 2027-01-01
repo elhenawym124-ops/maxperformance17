@@ -144,9 +144,9 @@ class TestAgentManifestValidation:
         assert len(slugs) == len(set(slugs)), "Duplicate slugs found across agent manifests"
 
     def test_handoffs_reference_valid_roles(self):
-        known_roles = {m["role"] for m in self._load_manifests().values()}
-        # External handoff targets that are valid even without a dedicated template
-        known_roles.update({"HUMAN", "SHIPPING", "SUPPORT"})
+        from src.agents.role_registry import all_roles
+
+        known_roles = {"HUMAN", *all_roles()}
         for agent_name, manifest in self._load_manifests().items():
             for handoff in manifest.get("handoffs", []):
                 target_role = handoff.get("role", "")

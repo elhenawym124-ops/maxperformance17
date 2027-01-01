@@ -77,7 +77,7 @@ async def test_skills_golden_cases(case):
         mock_response = _mock_llm_response(text="Thank you for your message!")
 
     ctx = _make_ctx(case["message"])
-    ctx.llm_client = MagicMock()
+    ctx.llm_client = MagicMock(_llm_client=None)
 
     with patch.object(ctx.llm_client, "generate", AsyncMock(return_value=mock_response)):
         ctx = await process_with_skills(ctx)

@@ -26,7 +26,8 @@ CUSTOMER_CHANNELS = {
 
 _CUID_RE = re.compile(r"^c[a-z0-9]{20,}$")
 _EG_PHONE_RE = re.compile(r"(?<!\d)(?:\+?20|0020)?0?1[0125]\d{8}(?!\d)")
-_ARABIC_DIGITS_MAP = str.maketrans("٠١٢٣٤٥٦٧٨٩۰۱۲۳۴۵۶۷۸۹", "01234567890123456789")
+# Arabic-Indic (U+0660..) and Persian (U+06F0..) digits to ASCII.
+_ARABIC_DIGITS_MAP = {base + digit: str(digit) for base in (0x0660, 0x06F0) for digit in range(10)}
 
 
 def _normalize_eg_phone_match(raw: str) -> str:
