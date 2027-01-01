@@ -85,7 +85,10 @@ async function writeWithAgent(comment, settings) {
   const text = sanitizeAiReply(result?.reply).cleanedText.trim();
   if (/^\W*NO_REPLY\W*$/i.test(text)) return { error: 'الوكيل شاف إنه مش محتاج رد', retry: false };
   if (!text) return { error: 'الوكيل ماكتبش رد', retry: true };
-  return { text: holdsContact(text, customer) ? 'بعتنالك التفاصيل في رسالة خاصة' : text, privateText: text };
+  // What is for the customer alone comes after this word; without it both get the same text.
+  const [open, ...alone] = text.split(/PRIVATE\s*[:：]/i).map((part) => part.trim());
+  const privateText = alone.join(' ').trim() || open;
+  return { text: !open || holdsContact(open, customer) ? 'بعتنالك التفاصيل في رسالة خاصة' : open, privateText };
 }
 
 function pickFixed(settings) {

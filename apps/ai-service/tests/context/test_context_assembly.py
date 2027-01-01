@@ -215,7 +215,7 @@ async def test_a_public_comment_brings_its_rules_and_the_merchants_words():
     text = await prompt({"publicComment": {"post": "عرض الشتا", "instructions": "ماتذكرش السعر"}})
     assert "<public_comment>" in text
     assert "عرض الشتا" in text and "ماتذكرش السعر" in text
-    assert "NO_REPLY" in text
+    assert "NO_REPLY" in text and "PRIVATE:" in text
     assert "<public_comment>" not in await prompt({"customerName": "منى"})
 
 

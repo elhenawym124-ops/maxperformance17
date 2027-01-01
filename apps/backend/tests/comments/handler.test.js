@@ -209,6 +209,20 @@ describe('the automatic reply', () => {
     expect(calls('/900/messages')[0].data.message.text).toBe(reply);
   });
 
+  test.each([
+    ['التفاصيل في الرسايل\nPRIVATE: القميص بـ 200 جنيه', 'التفاصيل في الرسايل', 'القميص بـ 200 جنيه'],
+    ['تمام يا فندم private: ابعتلي رقمك', 'تمام يا فندم', 'ابعتلي رقمك'],
+    ['PRIVATE: القميص بـ 200 جنيه', 'بعتنالك التفاصيل في رسالة خاصة', 'القميص بـ 200 جنيه'],
+    ['تمام\nPRIVATE:', 'تمام', 'تمام'],
+  ])('what is for the customer alone never goes public: %j', async (reply, open, alone) => {
+    pageAnswers({ responseMethod: 'ai' });
+    mockAgent.mockResolvedValue({ status: 'ok', reply });
+    await handleComment(event(), '900');
+    expect(calls('/1_2/comments')[0].data.message).toBe(open);
+    expect(calls('/900/messages')[0].data.message.text).toBe(alone);
+    expect(row().response).toBe(open);
+  });
+
   test('a page that moved to another company is not used for the old comments', async () => {
     pageAnswers({ responseMethod: 'ai' });
     mockPageOwner = 'c2';
