@@ -28,7 +28,7 @@ export const BatchOrdersList: React.FC<Props> = ({ batchId, state }) => {
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
             <Link
               to={`/orders/${order.orderNumber}`}
-              className="font-mono font-semibold tabular-nums text-accent hover:underline"
+              className="font-mono font-semibold tabular-nums text-foreground hover:text-primary"
             >
               <bdi dir="ltr">{order.orderNumber}</bdi>
             </Link>

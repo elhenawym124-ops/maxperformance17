@@ -2,10 +2,11 @@ import React from "react";
 import { useTranslation } from "react-i18next";
 import type { ScanEntry } from "./useHandoverScan";
 
+// Full colors without a fade: read from two metres, and never orange on the way from red to green.
 const TONE = {
-  OK: "border-success/40 bg-success/15 text-success",
-  STOP: "border-destructive/40 bg-destructive/15 text-destructive",
-  ALREADY: "border-warning/40 bg-warning/15 text-warning",
+  OK: "border-success bg-success text-success-foreground",
+  STOP: "border-destructive bg-destructive text-destructive-foreground",
+  ALREADY: "border-warning bg-warning text-warning-foreground",
 } as const;
 
 export const verdictKey = (entry: ScanEntry): string => {
@@ -26,21 +27,21 @@ export const ScanResultView: React.FC<{ entry: ScanEntry | null }> = ({ entry })
     <div
       role="status"
       aria-live="assertive"
-      className={`min-h-40 rounded-xl border-2 p-4 text-center ${tone}`}
+      className={`min-h-40 rounded-xl border-2 p-4 text-center transition-none! ${tone}`}
     >
       {entry ? (
         <div className="space-y-2">
           <div className="text-4xl font-bold">{t(verdictKey(entry))}</div>
           {result?.order ? (
-            <div className="font-mono text-3xl font-semibold tabular-nums text-foreground">
+            <div className="font-mono text-3xl font-semibold tabular-nums">
               <bdi dir="ltr">{result.order.orderNumber}</bdi>
             </div>
           ) : null}
           {result?.order?.customerName ? (
-            <div className="text-base text-foreground">{result.order.customerName}</div>
+            <div className="text-base">{result.order.customerName}</div>
           ) : null}
           {result?.batchNumber ? (
-            <div className="text-sm text-muted-foreground">
+            <div className="text-sm">
               {t("preparation.batches.batch", { number: result.batchNumber })}
             </div>
           ) : null}
@@ -50,7 +51,7 @@ export const ScanResultView: React.FC<{ entry: ScanEntry | null }> = ({ entry })
             </div>
           ) : null}
           {result?.reason === "NOT_FOUND" || !result ? (
-            <div className="font-mono text-base tabular-nums text-foreground">
+            <div className="font-mono text-base tabular-nums">
               <bdi dir="ltr">{entry.code}</bdi>
             </div>
           ) : null}

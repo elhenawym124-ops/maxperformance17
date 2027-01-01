@@ -42,7 +42,7 @@ export const PreparationBatches: React.FC = () => {
             setScanOpen(true);
             setPaused(true);
           }}
-          className="inline-flex min-h-10 items-center rounded-lg bg-petrol px-3.5 text-sm font-medium text-white transition active:scale-[0.97]"
+          className="inline-flex min-h-10 items-center rounded-lg bg-primary px-3.5 text-sm font-medium text-primary-foreground transition active:scale-[0.97]"
         >
           {t("preparation.batches.scan")}
         </button>
