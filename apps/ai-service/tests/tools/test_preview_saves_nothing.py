@@ -49,7 +49,8 @@ async def _call(name: str, ctx: PipelineContext, **args):
     """Call one tool through the real gate, with a stand-in for what it does. Returns the answer and how often it ran."""
     real = get_skill_registry().resolve(name)
     func = AsyncMock(return_value={"success": True, "from": "the tool"})
-    tool = SimpleNamespace(name=name, func=func, input_model=dict, approval_mode=getattr(real, "approval_mode", "never_require"))
+    checks_itself = TOOL_FACTS[name].refuses is not None
+    tool = SimpleNamespace(name=name, func=func, input_model=real.input_model if checks_itself else dict, approval_mode=getattr(real, "approval_mode", "never_require"))
     registry = SimpleNamespace(resolve=lambda _name: tool)
     answer = await sp._execute_one_tool(ctx, registry, {"function": {"name": name, "arguments": json.dumps(args)}})
     return answer, func.await_count
@@ -71,6 +72,38 @@ async def test_the_agent_hears_it_worked_and_a_real_customer_still_gets_it(name)
 
     answer, ran = await _call(name, _ctx("whatsapp", is_customer_channel=True))
     assert (ran, answer["result"]) == (1, {"success": True, "from": "the tool"})
+
+
+@pytest.mark.parametrize("channel", ["store_chat", "dashboard"])
+def test_a_preview_offers_what_a_real_customer_chat_offers(channel):
+    """Order taking looked different in a preview as long as its tools were hidden there."""
+    def offered(ctx):
+        ctx.agent.allowed_tools = sorted(TOOL_FACTS)
+        found = sp._filter_skills_for_agent(ctx, get_skill_registry())
+        return {(spec.get("function") or spec)["name"] for spec in sp._build_skill_tool_dicts(found, ctx)} - {"escalate_to_human"}
+
+    preview = offered(_ctx(channel, **PREVIEW))
+    assert {"order_create_pending", "order_confirm", "order_cancel", "shipping_ticket_create"} <= preview
+    assert preview == offered(_ctx("store_chat", is_customer_channel=True))
+
+
+@pytest.mark.parametrize(("name", "waits"), [
+    ("order_confirm", False), ("shipping_ticket_create", False), ("discount_create", True), ("order_cancel", True),
+])
+async def test_what_waits_for_the_team_in_a_real_chat_waits_in_a_preview(name, waits):
+    ctx = _ctx(**PREVIEW)
+    ctx.agent.config = {"approval_mode": "open"}  # lets an agent act alone with staff, never with a customer
+    answer, ran = await _call(name, ctx)
+    assert (ran, answer["status"], answer["result"]["simulated"]) == (0, "success", True)
+    assert ("waits for the team's approval" in answer["result"]["message"]) is waits
+    assert answer["result"]["number"] in answer["result"]["message"]
+
+
+async def test_an_incomplete_order_is_turned_down_in_a_preview_too():
+    incomplete = {k: v for k, v in ORDER.items() if k != "address"}
+    call = {"function": {"name": "order_create_pending", "arguments": json.dumps(incomplete)}}
+    answer = await sp._execute_one_tool(_ctx(**PREVIEW), get_skill_registry(), call)
+    assert answer["status"] == "failed" and answer["result"]["missingFields"] == ["address"]
 
 
 async def test_what_only_looks_still_runs_in_a_preview():
@@ -101,7 +134,14 @@ async def test_a_tool_from_the_database_catalog_runs_only_if_it_reads(monkeypatc
     assert answer["status"] == "success"
 
 
+ORDER = {
+    "customer_name": "عميل تجربة", "customer_phone": "01000000000", "governorate": "القاهرة", "address": "شارع التجربة 1",
+    "items": [{"product_name": "كوتشي", "variant": "أسود 42", "quantity": 1}],
+}
+
+
 @pytest.mark.parametrize(("tool", "args", "reply"), [
+    ("order_create_pending", ORDER, "طلب حضرتك اتسجل برقم TEST-1001 ومستني تأكيد المتجر."),
     ("escalate_to_human", {"reason": "عايز يكلم موظف"}, "حاضر، حد من فريقنا هيتواصل مع حضرتك قريب."),
     ("knowledge_ask_merchant", {"customer_question": "عندكم فرع في أسوان؟"}, "هتأكد من المعلومة دي وأرجع لحضرتك."),
 ])
@@ -116,6 +156,10 @@ async def test_a_whole_preview_turn_leaves_no_trace(monkeypatch, tool, args, rep
     async def session():
         touched.append("database")
         yield AsyncMock()
+
+    def order_session():
+        touched.append("database")
+        raise ConnectionError
 
     async def nothing(*a, **k):
         return ""
@@ -135,6 +179,7 @@ async def test_a_whole_preview_turn_leaves_no_trace(monkeypatch, tool, args, rep
 
     monkeypatch.setattr(backend_module.BackendClient, "_request", call)
     monkeypatch.setattr(db_session, "get_session", session)
+    monkeypatch.setattr("src.tools.definitions.order_pending._db_mod", SimpleNamespace(async_session=order_session))
     monkeypatch.setattr("src.context.assembler.ContextAssembler.fetch_message_history", no_history)
     monkeypatch.setattr(sp, "_build_conversation_guard", nothing)
     monkeypatch.setattr(sp, "_llm_call", first_call)

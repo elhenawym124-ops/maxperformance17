@@ -542,8 +542,8 @@ async def test_a_preview_never_writes_whatever_the_policy_says(monkeypatch):
 
     asked.assert_not_awaited()
     func.assert_not_awaited()
-    # Refused before the gate: a preview has no write tools at all.
-    assert result["status"] == "forbidden"
+    # Answered before the gate: made up, and no approval is opened.
+    assert result["status"] == "success" and result["result"]["simulated"] is True
 
 
 @pytest.mark.asyncio

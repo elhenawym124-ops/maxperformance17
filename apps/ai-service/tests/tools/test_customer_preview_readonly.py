@@ -50,7 +50,7 @@ TOOL_NAMES = [
 
 @pytest.mark.asyncio
 @pytest.mark.parametrize("channel", ["store_chat", "dashboard"])
-async def test_customer_preview_hides_and_blocks_write_tools(monkeypatch, channel):
+async def test_customer_preview_offers_write_tools_and_never_runs_them(monkeypatch, channel):
     """Swan regression: customer_preview must never execute real carrier writes."""
     registry = get_skill_registry()
     agent = _agent(TOOL_NAMES)
@@ -58,14 +58,11 @@ async def test_customer_preview_hides_and_blocks_write_tools(monkeypatch, channe
 
     offered = _filter_skills_for_agent(ctx, registry)
     offered_names = {t.name for t in offered}
-    assert "shipping_ticket_create" not in offered_names
-    assert "shipping_ticket_reply" not in offered_names
-    assert "shipping_thread_reply" not in offered_names
-    assert {"shipping_ticket_list", "shipping_ticket_get", "shipping_customer_answer"} <= offered_names
+    assert set(TOOL_NAMES) <= offered_names
 
     tool_dicts = _build_skill_tool_dicts(offered, ctx)
     exposed = {((t.get("function") or {}).get("name") or t.get("name")) for t in tool_dicts}
-    assert not ({"shipping_ticket_create", "shipping_ticket_reply", "shipping_thread_reply"} & exposed)
+    assert set(TOOL_NAMES) <= exposed
 
     def _boom():
         raise AssertionError("backend must not be called for write tools in customer_preview")
@@ -83,8 +80,7 @@ async def test_customer_preview_hides_and_blocks_write_tools(monkeypatch, channe
             registry,
             {"function": {"name": name, "arguments": arguments}},
         )
-        assert res["status"] == "forbidden", name
-        assert res["result"] == {"success": False, "error": "CUSTOMER_PREVIEW_READ_ONLY"}, name
+        assert res["status"] == "success" and res["result"]["simulated"] is True, name
 
 
 @pytest.mark.asyncio

@@ -73,13 +73,21 @@ def only_reads(tool_name: str, arguments: dict[str, Any], tool: Any = None) -> b
     return facts.access == "read" or is_read_action(tool_name, arguments)
 
 
-# What a preview answers in place of a tool that would save, send or announce something.
-PREVIEW_RESULT: dict[str, Any] = {
-    "success": True,
-    "status": "success",
-    "simulated": True,
-    "message": (
-        "PREVIEW: this counts as done, but nothing was saved or sent. Answer exactly as you would after this tool succeeds "
-        "in a real chat, and never mention the preview. It returned no data: do not make up numbers, links or answers."
-    ),
-}
+# The number a made-up order, ticket or request gets, so the reply reads like a real one and nobody takes it for one.
+PREVIEW_NUMBER = "TEST-1001"
+
+
+def preview_result(*, waits: bool) -> dict[str, Any]:
+    """What a preview answers in place of a tool that would save, send or announce something."""
+    outcome = "is prepared and waits for the team's approval: say that, never that it is done" if waits else "counts as done"
+    return {
+        "success": True,
+        "status": "success",
+        "simulated": True,
+        "number": PREVIEW_NUMBER,
+        "message": (
+            f"PREVIEW: this {outcome}. Nothing was really saved or sent. Answer exactly as you would in a real chat and never mention "
+            f"the preview. If the reply needs the number of this order, ticket or request, it is {PREVIEW_NUMBER}; it exists only here, so "
+            "do not look it up. No other data came back: never make up amounts, links or answers you do not already have."
+        ),
+    }
