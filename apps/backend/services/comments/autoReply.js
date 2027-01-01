@@ -5,6 +5,7 @@
 const { getSharedPrismaClient } = require('../sharedDatabase');
 const { parseVariations, pickVariation } = require('../../utils/commentReplyVariations');
 const graph = require('./graph');
+const { postOf } = require('./post');
 const { deliverReply, pageOf, customerOf, conversationOf, announce } = require('./reply');
 
 const MAX_ATTEMPTS = 3;
@@ -48,14 +49,14 @@ function holdsContact(text, { phone, phone2, email }) {
 
 const SILENT = { agent_paused: 'الوكيل موقوف دلوقتي', no_agent_assigned: 'مفيش وكيل متعيّن على فيسبوك' };
 
-async function writeWithAgent(comment, settings) {
+async function writeWithAgent(comment, settings, page) {
   const { sendChatMessage } = require('../aiSdkClient');
   const { sanitizeAiReply } = require('../../utils/aiReplySanitizer');
   const { detectGenderFromName } = require('../../utils/genderDetector');
   const customer = await customerOf(comment);
   const [conversation, post] = await Promise.all([
     conversationOf(customer.id),
-    db().facebookPost.findFirst({ where: { postId: comment.postId, companyId: comment.companyId }, select: { message: true } }),
+    postOf(comment, page.pageAccessToken),
   ]);
   const gender = detectGenderFromName(comment.senderName);
   let result;
@@ -97,6 +98,12 @@ function pickFixed(settings) {
   return text ? { text, privateText: settings.fixedMessengerMessage || text } : { error: 'مفيش نص رد محفوظ', retry: false };
 }
 
+/** Somebody who wrote in Messenger after the comment is being served there: no second greeting. */
+const isTalkingToUs = ({ senderId, companyId, createdTime }) => db().customer.findFirst({
+  where: { facebookId: senderId, companyId, conversations: { some: { messages: { some: { isFromCustomer: true, createdAt: { gt: createdTime } } } } } },
+  select: { id: true },
+});
+
 const giveUp = (comment, replyError = null) =>
   db().facebookComment.update({ where: { id: comment.id }, data: { replyAttempts: MAX_ATTEMPTS, replyError } });
 
@@ -136,7 +143,7 @@ async function writeAndSend(comment, settings) {
   }
   const reply = !page
     ? { error: 'ربط الصفحة بفيسبوك انتهى، اربطها من جديد', retry: false }
-    : settings.responseMethod === 'ai' ? await writeWithAgent(comment, settings) : pickFixed(settings);
+    : settings.responseMethod === 'ai' ? await writeWithAgent(comment, settings, page) : pickFixed(settings);
 
   if (!reply.text) {
     await db().facebookComment.update({
@@ -151,7 +158,8 @@ async function writeAndSend(comment, settings) {
   const now = await db().facebookComment.findUnique({ where: { id: comment.id }, select: { respondedAt: true, isFiltered: true } });
   if (!now || now.respondedAt || now.isFiltered) return null;
 
-  const sent = await deliverReply(comment, { publicText: reply.text, privateText: reply.privateText, page, by: settings.responseMethod });
+  const privateText = (await isTalkingToUs(comment)) ? undefined : reply.privateText;
+  const sent = await deliverReply(comment, { publicText: reply.text, privateText, page, by: settings.responseMethod });
   if (!sent.ok && !sent.retry) await giveUp(comment, sent.error);
   return { ok: sent.ok };
 }

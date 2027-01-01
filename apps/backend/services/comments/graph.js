@@ -23,7 +23,7 @@ async function call(method, path, token, body) {
       data: body,
       timeout: 15000,
     });
-    return { ok: true, id: data?.message_id || data?.id || null, recipientId: data?.recipient_id || null, data: data?.data };
+    return { ok: true, id: data?.message_id || data?.id || null, recipientId: data?.recipient_id || null, body: data };
   } catch (error) {
     const reason = explain(error);
     console.error(`❌ [COMMENT] ${method} ${path} refused:`, error?.response?.data?.error?.message || error.message);
@@ -39,12 +39,14 @@ const replyPrivately = (commentId, text, pageId, token) =>
 
 /** The page's own reply under a comment, or null: an attempt may have arrived although we never heard so, or staff answered inside Facebook. */
 async function findPageReply(commentId, pageId, token) {
-  const { data } = await call('get', `${commentId}/comments?fields=from,message&limit=50`, token);
-  const reply = data?.find(({ from }) => String(from?.id) === String(pageId));
+  const { body } = await call('get', `${commentId}/comments?fields=from,message&limit=50`, token);
+  const reply = body?.data?.find(({ from }) => String(from?.id) === String(pageId));
   return reply ? reply.message || '(صورة)' : null;
 }
+
+const readPost = async (postId, token) => (await call('get', `${postId}?fields=message,full_picture,permalink_url,created_time`, token)).body || null;
 
 const setHidden = (commentId, hidden, token) => call('post', commentId, token, { is_hidden: hidden });
 const remove = (commentId, token) => call('delete', commentId, token);
 
-module.exports = { findPageReply, replyPublicly, replyPrivately, setHidden, remove };
+module.exports = { readPost, findPageReply, replyPublicly, replyPrivately, setHidden, remove };

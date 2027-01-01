@@ -2,6 +2,7 @@
 const { getSharedPrismaClient } = require('../sharedDatabase');
 const { decideCommentFilter } = require('./moderation');
 const graph = require('./graph');
+const { postOf } = require('./post');
 const { announce } = require('./reply');
 const { answerNewComment, MAX_ATTEMPTS } = require('./autoReply');
 
@@ -88,8 +89,13 @@ async function handleComment(event, pageId) {
   }
   require('../../utils/allFunctions').trackPostVisit(postId, companyId).catch(() => {});
   announce(comment);
-  if (match) await applyFilter(comment, match, page);
-  else await answerNewComment(comment);
+  if (match) {
+    await applyFilter(comment, match, page);
+    return comment;
+  }
+  // Also on a page staff answer by hand: the screen shows the post from here.
+  await postOf(comment, page.pageAccessToken).catch((error) => console.error('❌ [COMMENT] post not kept:', error.message));
+  await answerNewComment(comment);
   return comment;
 }
 

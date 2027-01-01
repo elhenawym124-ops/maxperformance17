@@ -29,7 +29,7 @@ const mockComments = {
 const mockDb = {
   aiSetting: { findUnique: jest.fn() },
   facebookPage: { findUnique: jest.fn() },
-  facebookPost: { findFirst: jest.fn() },
+  facebookPost: { findUnique: jest.fn(), create: jest.fn() },
   facebookComment: mockComments,
   postResponseSettings: { findUnique: jest.fn(), findMany: jest.fn() },
   pageResponseSettings: { findUnique: jest.fn(), findMany: jest.fn() },
@@ -58,6 +58,8 @@ const event = (extra = {}) => ({
 });
 const row = (commentId = '1_2') => mockRows.get(`row-${commentId}`);
 const calls = (part) => axios.mock.calls.map(([request]) => request).filter((request) => request.method !== 'get' && request.url.includes(part));
+/** Everything that changes something on Facebook; reading the post does not count. */
+const sent = () => axios.mock.calls.map(([request]) => request).filter(({ method }) => method !== 'get');
 const refuse = (code, message = 'no', extra = {}) => Object.assign(new Error(message), { response: { data: { error: { code, message, ...extra } } } });
 const pageAnswers = (settings) => mockDb.pageResponseSettings.findUnique.mockResolvedValue({ pageId: '900', companyId: 'c1', delayReply: false, ...settings });
 
@@ -69,7 +71,9 @@ beforeEach(() => {
   mockDb.facebookPage.findUnique.mockResolvedValue(PAGE);
   mockDb.postResponseSettings.findMany.mockResolvedValue([]);
   mockDb.pageResponseSettings.findMany.mockResolvedValue([]);
-  mockDb.customer.findFirst.mockResolvedValue({ id: 'known', facebookId: '55' });
+  // The second question, "did they write since?", is no unless a test says otherwise.
+  mockDb.customer.findFirst.mockImplementation(async ({ where }) => (where.conversations ? null : { id: 'known', facebookId: '55' }));
+  mockDb.facebookPost.create.mockResolvedValue({});
   mockDb.conversation.create.mockResolvedValue({ id: 'chat' });
   mockDb.conversation.update.mockResolvedValue({ id: 'chat' });
   mockAgent.mockReset().mockResolvedValue({ status: 'ok', reply: 'السعر 200 جنيه' });
@@ -80,7 +84,7 @@ describe('what comes in', () => {
   test('an everyday word is saved and nothing is removed from Facebook', async () => {
     await handleComment(event({ message: 'انتو شغالين؟ والمقاس واسع ولا ضيق؟' }), '900');
     expect(row()).toMatchObject({ companyId: 'c1', isFiltered: false, respondedAt: null });
-    expect(axios).not.toHaveBeenCalled();
+    expect(sent()).toEqual([]);
   });
 
   test('an insult is hidden, stays in the list marked, and gets no reply', async () => {
@@ -143,7 +147,7 @@ describe('what comes in', () => {
 describe('the automatic reply', () => {
   test('a customer we already know is answered, in public and in the chat', async () => {
     pageAnswers({ responseMethod: 'ai', aiPrompt: 'ماتذكرش الخصم' });
-    mockDb.facebookPost.findFirst.mockResolvedValue({ message: 'عرض الشتا' });
+    mockDb.facebookPost.findUnique.mockResolvedValue({ companyId: 'c1', message: 'عرض الشتا' });
     await handleComment(event(), '900');
     expect(mockDb.customer.create).not.toHaveBeenCalled();
     expect(mockAgent.mock.calls[0][0]).toMatchObject({ channelAccountId: '900', memoryContext: { publicComment: { post: 'عرض الشتا', instructions: 'ماتذكرش الخصم' } } });
@@ -202,7 +206,7 @@ describe('the automatic reply', () => {
 
   test.each(['رقمك 01012345678 صح؟', 'رقمك ٠١٠١٢٣٤٥٦٧٨', 'هنكلمك على +20 101 234 5678', 'بعتنا على Mona@Mail.com'])('the customer\'s own contact never goes public: %s', async (reply) => {
     pageAnswers({ responseMethod: 'ai' });
-    mockDb.customer.findFirst.mockResolvedValue({ id: 'known', phone: '01012345678', email: 'mona@mail.com' });
+    mockDb.customer.findFirst.mockImplementation(async ({ where }) => (where.conversations ? null : { id: 'known', phone: '01012345678', email: 'mona@mail.com' }));
     mockAgent.mockResolvedValue({ status: 'ok', reply });
     await handleComment(event(), '900');
     expect(calls('/1_2/comments')[0].data.message).toBe('بعتنالك التفاصيل في رسالة خاصة');
@@ -227,7 +231,7 @@ describe('the automatic reply', () => {
     pageAnswers({ responseMethod: 'ai' });
     mockPageOwner = 'c2';
     await handleComment(event(), '900');
-    expect(axios).not.toHaveBeenCalled();
+    expect(sent()).toEqual([]);
     expect(row().respondedAt).toBeNull();
   });
 
@@ -261,8 +265,51 @@ describe('the automatic reply', () => {
     pageAnswers({ responseMethod: 'ai' });
     mockAgent.mockResolvedValue({ status: 'ok', reply });
     await handleComment(event(), '900');
-    expect(axios).not.toHaveBeenCalled();
+    expect(sent()).toEqual([]);
     expect(row()).toMatchObject({ respondedAt: null, replyError: error, replyAttempts: attempts });
+  });
+});
+
+describe('the post and the chat', () => {
+  const ad = { id: '900_1', message: 'معسكر الشتا', full_picture: 'pic', created_time: '2026-12-20T10:00:00+0000' };
+  const facebookHasTheAd = () => axios.mockImplementation(async ({ url }) => ({ data: url.includes('900_1?') ? ad : url.endsWith('/messages') ? { message_id: 'mid', recipient_id: '55' } : { id: 'reply' } }));
+
+  test('the text of an ad is asked from Facebook, kept, and given to the agent', async () => {
+    pageAnswers({ responseMethod: 'ai' });
+    facebookHasTheAd();
+    await handleComment(event({ message: 'تفاصيل' }), '900');
+    expect(mockDb.facebookPost.create.mock.calls[0][0].data).toMatchObject({ postId: '900_1', pageId: '900', companyId: 'c1', message: 'معسكر الشتا', mediaUrl: 'pic' });
+    expect(mockAgent.mock.calls[0][0].memoryContext.publicComment.post).toBe('معسكر الشتا');
+  });
+
+  test('a page answered by hand keeps the post for its screen too', async () => {
+    facebookHasTheAd();
+    await handleComment(event(), '900');
+    expect(mockDb.facebookPost.create).toHaveBeenCalledTimes(1);
+  });
+
+  test('a post Facebook does not show does not stop the reply', async () => {
+    pageAnswers({ responseMethod: 'ai' });
+    axios.mockImplementation(async ({ url }) => { if (url.includes('900_1?')) throw refuse(10, 'permission'); return { data: { id: 'x', message_id: 'mid' } }; });
+    await handleComment(event(), '900');
+    expect(row().repliedBy).toBe('ai');
+    expect(mockDb.facebookPost.create).not.toHaveBeenCalled();
+  });
+
+  test('the post of another company is not read', async () => {
+    pageAnswers({ responseMethod: 'ai' });
+    mockDb.facebookPost.findUnique.mockResolvedValue({ companyId: 'c2', message: 'سر' });
+    await handleComment(event(), '900');
+    expect(mockAgent.mock.calls[0][0].memoryContext.publicComment.post).toBeNull();
+  });
+
+  test('somebody who wrote in Messenger since the comment gets the public reply only', async () => {
+    pageAnswers({ responseMethod: 'ai' });
+    mockDb.customer.findFirst.mockResolvedValue({ id: 'known' });
+    await handleComment(event(), '900');
+    expect(calls('/1_2/comments')).toHaveLength(1);
+    expect(calls('/900/messages')).toHaveLength(0);
+    expect(row()).toMatchObject({ repliedBy: 'ai', replyError: null });
   });
 });
 

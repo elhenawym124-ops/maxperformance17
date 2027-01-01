@@ -346,14 +346,14 @@ const getPostsByPageId = async (req, res) => {
     const { page = 1, limit = 500, search = '' } = req.query;
     const skip = (parseInt(page) - 1) * parseInt(limit);
     const take = parseInt(limit);
+    const db = getSharedPrismaClient();
 
-    // Get actual posts from facebook_posts table (only real posts, no pseudo-posts from comments)
     let postWhereClause = { companyId, pageId };
     if (search) {
       postWhereClause.message = { contains: search };
     }
 
-    let localPosts = await getSharedPrismaClient().facebookPost.findMany({
+    let localPosts = await db.facebookPost.findMany({
       where: postWhereClause,
       select: { postId: true, message: true, mediaUrl: true, postedAt: true },
       orderBy: { postedAt: 'desc' },
@@ -361,31 +361,41 @@ const getPostsByPageId = async (req, res) => {
       skip
     });
 
-    if (localPosts.length === 0) {
-      const commentGroups = await getSharedPrismaClient().facebookComment.groupBy({
-        by: ['postId'],
-        where: { companyId, pageId },
-        _min: { createdTime: true },
-        _count: { id: true },
-      });
+    // Ads and older posts with comments are missing from facebook_posts, so comments supply them.
+    const commentGroups = await db.facebookComment.groupBy({
+      by: ['postId'],
+      where: { companyId, pageId },
+      _min: { createdTime: true },
+      _max: { createdTime: true }
+    });
 
-      if (commentGroups.length > 0) {
-        localPosts = commentGroups.map(g => ({
-          postId: g.postId,
+    if (parseInt(page) === 1 && !search) {
+      const listed = new Set(localPosts.map((post) => post.postId));
+      const extra = commentGroups.filter((group) => !listed.has(group.postId));
+      if (extra.length > 0) {
+        const rows = await db.facebookPost.findMany({
+          where: { companyId, pageId, postId: { in: extra.map((group) => group.postId) } },
+          select: { postId: true, message: true, mediaUrl: true, postedAt: true }
+        });
+        const byPostId = new Map(rows.map((row) => [row.postId, row]));
+        localPosts = localPosts.concat(extra.map((group) => byPostId.get(group.postId) || {
+          postId: group.postId,
           message: null,
           mediaUrl: null,
-          postedAt: g._min.createdTime,
+          postedAt: group._min.createdTime
         }));
-      } else {
-        return res.json({ success: true, data: [] });
       }
+    }
+
+    if (localPosts.length === 0) {
+      return res.json({ success: true, data: [] });
     }
 
     const postIds = localPosts.map(p => p.postId);
 
     // Get ALL comments for all posts in ONE bulk query (no N+1 loop)
-    const allComments = await getSharedPrismaClient().facebookComment.findMany({
-      where: { postId: { in: postIds }, companyId },
+    const allComments = await db.facebookComment.findMany({
+      where: { postId: { in: postIds }, companyId, pageId },
       select: {
         id: true,
         postId: true,
@@ -400,9 +410,14 @@ const getPostsByPageId = async (req, res) => {
       orderBy: { createdTime: 'desc' }
     });
 
+    const lastComment = new Map(commentGroups.map((group) => [group.postId, group._max.createdTime]));
+    const time = (value) => (value ? new Date(value).getTime() : 0);
+    const activity = (post) => Math.max(time(post.postedAt), time(lastComment.get(post.postId)));
+    localPosts.sort((a, b) => activity(b) - activity(a));
+
     const [ownChoices, pageChoice] = await Promise.all([
-      getSharedPrismaClient().postResponseSettings.findMany({ where: { companyId, postId: { in: postIds } }, select: { postId: true, responseMethod: true } }),
-      getSharedPrismaClient().pageResponseSettings.findUnique({ where: { pageId_companyId: { pageId, companyId } }, select: { responseMethod: true } })
+      db.postResponseSettings.findMany({ where: { companyId, postId: { in: postIds } }, select: { postId: true, responseMethod: true } }),
+      db.pageResponseSettings.findUnique({ where: { pageId_companyId: { pageId, companyId } }, select: { responseMethod: true } })
     ]);
     const ownMethod = new Map(ownChoices.map((choice) => [choice.postId, choice.responseMethod]));
     const commentsByPost = new Map();
