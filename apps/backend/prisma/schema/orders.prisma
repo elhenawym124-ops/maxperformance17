@@ -334,6 +334,8 @@ model Order {
   confirmedAt             DateTime?
   confirmedBy             String?
   confirmationNotes       String?
+  /// CUSTOMER_WHATSAPP, EMPLOYEE, UNCONFIRMED, ONLINE_PAYMENT or AI_AGENT; see services/orderConfirmationSource.js
+  confirmationSource      String?
   confirmationNotifiedAt  DateTime?
   assignedTo              String?
   assignedBy              String?
