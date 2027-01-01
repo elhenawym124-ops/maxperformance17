@@ -39,6 +39,12 @@ function makeResponse(overrides: Record<string, unknown> = {}) {
     ],
     warnings: [],
     limits: { earliestDate: "2026-10-04", latestDate: "2027-01-01" },
+    reconciliation: {
+      pricingTemplateCost: 1.24,
+      pricingTemplateVolume: 20,
+      pricingTotalCost: 1.34,
+      difference: 0.01,
+    },
     ...overrides,
   };
 }
@@ -59,6 +65,10 @@ describe("WhatsAppTemplateCosts", () => {
     expect(screen.getByTestId("template-costs-start")).toHaveValue("2026-12-03");
     expect(screen.getByTestId("template-costs-end")).toHaveValue("2027-01-01");
     expect(screen.getByTestId("template-costs-start")).toHaveAttribute("min", "2026-10-04");
+    const reconciliation = screen.getByTestId("template-costs-reconciliation");
+    expect(reconciliation).toHaveTextContent("1.24");
+    expect(reconciliation).toHaveTextContent("+0.01");
+    expect(reconciliation).toHaveTextContent("1.34");
     expect(mockGet).toHaveBeenCalledWith("/whatsapp-notifications/template-costs", {
       params: { days: 30 },
     });
