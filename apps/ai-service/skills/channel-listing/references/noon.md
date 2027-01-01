@@ -33,7 +33,7 @@
 - نفس مواصفات الرئيسية الفنية (JPEG/JPG، 660 px، 72 PPI، 10 MB).
 
 ## الباركود
-- إجباري على كل الوحدات في FBN/FBP. لو مفيش barcode من المصنع: custom barcode أرقام/حروف لحد 16 حرف، أو Partner SKU/model number.
+- إجباري على كل الوحدات في FBN/FBP. لو مفيش barcode من المصنع: custom barcode أرقام/حروف لحد 16 حرف، أو Partner SKU/model number. التاجر هو اللي يحدده؛ ممنوع تخترعه.
 - ممنوع symbols (+, /, -, %, &) أو مسافات.
 - كل SKU باركود مميز؛ كل مقاس/لون نسخة لها باركود؛ نفس الباركود لـ SKUs مختلفة يعمل reconciliation issues.
 - ارفعه على Seller Lab واظهره على الـ packaging؛ بدون barcode يترفض في QC ومش يتشحن.
@@ -52,7 +52,7 @@
 - Apple لها إرشادات "Listing Apple products with noon". noon-controlled brands غالباً NSKU مش ZSKU.
 
 ## ممنوع بيعه
-- ممنوع: narcotics، prescription/restricted drugs، poppy seeds، isopropanol، alcohol، tobacco، adult/sex toys/enhancers، pornography، home-made foods، irradiated food، livestock، human body parts (إلا human hair للـ wigs/extensions)، أسلحة/رصاص/سكاكين (إلا kitchenware)، military equipment/radar detectors/radio، forged/duplicate currency، IDs & licenses، endangered animals (WWF)، gambling tools، three-layered fishing nets، engravings/prints/sculptures/statues، used/reconditioned/inlaid tires، radiation-polluted objects، publications/art/mannequins ضد الإسلام/الآداب/الفساد، proselytizing content، used SIM cards، لارتكاب جريمة، telecom jammers، Sim Box/Sim Add، wireless scanners، GPS vehicle trackers، signal boosters/amplifiers/repeaters.
+- ممنوع: narcotics، prescription/restricted drugs، poppy seeds، isopropanol، alcohol، tobacco، adult/sex toys/enhancers، pornography، home-made foods، irradiated food، livestock، human body parts (إلا human hair للـ wigs/extensions)، أسلحة/رصاص/سكاكين (إلا kitchenware)، military equipment/radar detectors/radio، forged/duplicate currency، IDs & licenses، endangered animals (WWF)، gambling tools، three-layered fishing nets، engravings/prints/sculptures/statues، used/reconditioned/inlaid tires، radiation-polluted objects، publications/art/mannequins ضد الإسلام/الآداب/الفساد، proselytizing content، used SIM cards، لارتكاب جريمة، telecom jammers، Sim Box/Sim Add، wireless scanners، GPS vehicle trackers، signal boosters/amplifiers/repeaters، 2G network devices، بضاعة عليها علامات أو شعار أو علم إسرائيل، بضاعة من دول عليها مقاطعة، وأي حاجة ممنوعة بقانون الدولة.
 - UAE (TDRA): telecom equipment بـ 2G only.
 - KSA: rainbow-colored products؛ رموز/تماثيل/كتب غير إسلامية (صليب، مسبحة، Star of David، Buddha، Hindu idols)؛ Christmas trees وكلمات Christmas/Merry Christmas/Halloween/Easter في title/description/tags/images؛ أجهزة إلكترونية (watches, car-keys, drones) وأقلام بكاميرا.
 - Egypt: drones ممنوعة (toys، بكاميرا أو بدون).
