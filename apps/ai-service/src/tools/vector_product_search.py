@@ -388,6 +388,7 @@ async def vector_product_search(
 
     # Generate ONE multimodal embedding from text + image (or text-only, or image-only)
     _emb_provider = "unknown"
+    q_emb: list[float] | None = None
     try:
         emb_result = await _generate_query_embedding(
             text=_search_text or None,
@@ -396,49 +397,66 @@ async def vector_product_search(
         )
         q_emb = emb_result.get("vector")
         _emb_provider = emb_result.get("provider", "unknown")
-        if not q_emb:
+        if not q_emb or emb_result.get("is_pseudo"):
+            if not image_bytes:
+                if emb_result.get("is_pseudo"):
+                    logger.warning("vector_search: pseudo embedding returned; skipping semantically meaningless vector search.")
+                return []
+            logger.warning(
+                "vector_search: embedding unavailable/pseudo for image query; using Gemini Vision catalog fallback",
+                provider=_emb_provider,
+            )
+            q_emb = None
+    except Exception as exc:
+        if not image_bytes:
             return []
-        if emb_result.get("is_pseudo"):
-            logger.warning("vector_search: pseudo embedding returned; skipping semantically meaningless vector search.")
-            return []
-    except Exception:
-        return []
+        logger.warning(
+            "vector_search: embedding generation failed for image query; using Gemini Vision catalog fallback",
+            error=str(exc)[:200],
+        )
+        q_emb = None
 
     fetch_k = max(limit * 3, 15)
+    results: list[dict[str, Any]] = []
 
-    # Image search (always search image_embedding when image is present)
-    # Text search (search text_embedding when query is present — always for hybrid)
-    searches: list[list[dict[str, Any]]] = []
+    if q_emb:
+        # Image search (always search image_embedding when image is present)
+        # Text search (search text_embedding when query is present — always for hybrid)
+        searches: list[list[dict[str, Any]]] = []
 
-    if image_bytes:
-        vis = await _run_pgvector_search(
-            "image_embedding", q_emb, company_id, fetch_k, min_score, keywords=kw,
+        if image_bytes:
+            vis = await _run_pgvector_search(
+                "image_embedding", q_emb, company_id, fetch_k, min_score, keywords=kw,
+            )
+            if vis:
+                searches.append(vis)
+
+        # Text search — the same multimodal embedding works against text_embedding
+        # because Gemini embedding model maps images+text to the same vector space
+        txt = await _run_pgvector_search(
+            "text_embedding", q_emb, company_id, fetch_k, min_score, keywords=kw,
         )
-        if vis:
-            searches.append(vis)
+        if txt:
+            searches.append(txt)
 
-    # Text search — the same multimodal embedding works against text_embedding
-    # because Gemini embedding model maps images+text to the same vector space
-    txt = await _run_pgvector_search(
-        "text_embedding", q_emb, company_id, fetch_k, min_score, keywords=kw,
-    )
-    if txt:
-        searches.append(txt)
+        if searches:
+            results = _rrf_merge(searches, top_k=limit)
+        else:
+            # Both pgvector searches failed — try client-side fallback
+            embed_col = "image_embedding" if image_bytes else "text_embedding"
+            results = await _client_side_fallback(company_id, q_emb, embed_col, limit, min_score, image_bytes)
 
-    if searches:
-        results = _rrf_merge(searches, top_k=limit)
-    else:
-        # Both pgvector searches failed — try client-side fallback
-        embed_col = "image_embedding" if image_bytes else "text_embedding"
-        results = await _client_side_fallback(company_id, q_emb, embed_col, limit, min_score, image_bytes)
-
-    if not results:
-        results = await _search_product_json_embeddings(
-            company_id, q_emb, limit=limit, min_score=min_score, image_bytes=image_bytes,
-        )
+        if not results:
+            results = await _search_product_json_embeddings(
+                company_id, q_emb, limit=limit, min_score=min_score, image_bytes=image_bytes,
+            )
 
     if not results and image_bytes:
-        results = await _fallback_catalog_visual_candidates(company_id, limit=max(limit, 8))
+        results = await _fallback_catalog_visual_candidates(
+            company_id,
+            limit=max(limit * 4, 32),
+            keywords=kw,
+        )
 
     # Ponytail: keep relative image URLs for reranker to resolve later
 
@@ -447,6 +465,9 @@ async def vector_product_search(
         results = await _rerank_visual(image_bytes, mime_type, results, limit)
         if any(r.get("rerank") for r in results):
             results = [r for r in results if float(r.get("score") or 0) >= min_score][:limit]
+        elif any(r.get("_needs_vision_score") for r in results):
+            # Never return unscored 0.0 catalog rows as fake visual matches if Vision failed.
+            results = []
 
     _latency = int((time.monotonic() - _start) * 1000)
     logger.info("vector_search results", query=query, company=company_id, count=len(results),
@@ -514,11 +535,31 @@ Return ONLY a JSON object with keys being product numbers and values the similar
 Example: {"1": 0.95, "2": 0.72, "3": 0.31}"""
 
 
+def _first_valid_product_image(main_image: Any, images_raw: Any) -> str:
+    img = _clean_image_url(main_image)
+    if img:
+        return img
+    parsed = images_raw
+    if isinstance(images_raw, str) and images_raw.strip():
+        try:
+            parsed = json.loads(images_raw)
+        except Exception:
+            parsed = [images_raw]
+    if isinstance(parsed, list):
+        for item in parsed:
+            val = item.get("url") if isinstance(item, dict) else item
+            cleaned = _clean_image_url(val)
+            if cleaned:
+                return cleaned
+    return ""
+
+
 async def _fallback_catalog_visual_candidates(
     company_id: str,
-    limit: int = 12,
+    limit: int = 32,
+    keywords: list[str] | None = None,
 ) -> list[dict[str, Any]]:
-    """When vector embeddings are missing for a tenant, pull recent products with images for Vision rerank."""
+    """When vector embeddings are missing/rate-limited, pull active products with images for Vision match."""
     import src.db.session as _db_mod
     from sqlalchemy import text
 
@@ -526,25 +567,29 @@ async def _fallback_catalog_visual_candidates(
         sf = _db_mod.async_session
         if sf is None:
             return []
+        cap = min(max(limit, 8), 32)
         async with sf() as sess:
             rows = await sess.execute(
                 text("""
-                    SELECT id, name, sku, price, "mainImage" AS main_image,
+                    SELECT id, name, sku, price, "mainImage" AS main_image, images,
                            stock, "trackInventory" AS track_inventory
                     FROM products
                     WHERE "companyId" = :cid
                       AND "deletedAt" IS NULL
-                      AND "mainImage" IS NOT NULL
-                      AND "mainImage" <> ''
+                      AND "isActive" = TRUE
+                      AND (
+                          ("mainImage" IS NOT NULL AND "mainImage" <> '')
+                          OR (images IS NOT NULL AND images::text <> '' AND images::text <> '[]')
+                      )
                     ORDER BY "updatedAt" DESC
                     LIMIT :lim
                 """),
-                {"cid": company_id, "lim": min(max(limit, 4), 16)},
+                {"cid": company_id, "lim": cap},
             )
             candidates: list[dict[str, Any]] = []
             for row in rows:
                 r = dict(row._mapping)
-                img = _clean_image_url(r.get("main_image"))
+                img = _first_valid_product_image(r.get("main_image"), r.get("images"))
                 if not img:
                     continue
                 candidates.append({
@@ -558,37 +603,33 @@ async def _fallback_catalog_visual_candidates(
                     "score": 0.0,
                     "_needs_vision_score": True,
                 })
+            if keywords:
+                low_kws = [k.lower() for k in keywords if k]
+                candidates.sort(
+                    key=lambda p: sum(
+                        1 for k in low_kws
+                        if k in f"{p.get('name', '')} {p.get('sku', '')}".lower()
+                    ),
+                    reverse=True,
+                )
             return candidates
     except Exception as exc:
         logger.warning("vector_search: catalog visual fallback failed", error=str(exc))
         return []
 
 
-async def _rerank_visual(
+async def _score_vision_batch(
     query_image_bytes: bytes,
     mime_type: str | None,
-    results: list[dict[str, Any]],
-    limit: int,
-) -> list[dict[str, Any]]:
-    rerank_k = min(max(limit * 2, 8), 16)
-    candidates = results[:rerank_k]
-    # Skip if no product images available to compare
-    if not any(p.get("image_url") for p in candidates):
-        return results
-    if len(candidates) < 2 and not any(p.get("_needs_vision_score") for p in candidates):
-        return results
+    batch: list[dict[str, Any]],
+    api_key: str,
+    base_url: str | None,
+) -> bool:
+    """Score one batch (<=16) of catalog candidates against the query image via Gemini Flash Vision."""
+    import httpx
+    import json as _json
+    import re
 
-    from src.config import get_settings
-    from src.llm.key_resolver import get_active_key
-    import httpx, re, json as _json
-
-    api_key = await get_active_key("GOOGLE")
-    if not api_key:
-        return results
-
-    # Download product images concurrently. Resolve relative URLs via MAXP_API_URL.
-    _settings = get_settings()
-    base_url = _settings.maxp_api_url.rstrip("/") if _settings.maxp_api_url else None
     async def _dl(url: str) -> bytes | None:
         if not url:
             return None
@@ -604,17 +645,21 @@ async def _rerank_visual(
         except Exception:
             return None
 
-    urls = [p.get("image_url", "") for p in candidates]
+    urls = [p.get("image_url", "") for p in batch]
     product_images = await asyncio.gather(*[_dl(u) for u in urls])
 
-    parts = [{
-        "inlineData": {
-            "mimeType": mime_type or "image/jpeg",
-            "data": base64.b64encode(query_image_bytes).decode(),
-        }
-    }]
-    for idx, (prod, img_bytes) in enumerate(zip(candidates, product_images)):
+    parts: list[dict[str, Any]] = [
+        {"text": "Query image (image 0):"},
+        {
+            "inlineData": {
+                "mimeType": mime_type or "image/jpeg",
+                "data": base64.b64encode(query_image_bytes).decode(),
+            }
+        },
+    ]
+    for idx, (prod, img_bytes) in enumerate(zip(batch, product_images)):
         if img_bytes:
+            parts.append({"text": f"[{idx + 1}] {prod.get('name', 'Product')}"})
             parts.append({
                 "inlineData": {
                     "mimeType": "image/jpeg",
@@ -627,7 +672,7 @@ async def _rerank_visual(
     parts.append({"text": _RERANK_VISUAL_PROMPT})
 
     url = "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent"
-    logger.debug("rerank_vision_start", candidate_count=len(candidates), has_base_url=bool(base_url))
+    logger.debug("rerank_vision_start", candidate_count=len(batch), has_base_url=bool(base_url))
     try:
         async with httpx.AsyncClient(timeout=30) as c:
             r = await c.post(
@@ -641,32 +686,70 @@ async def _rerank_visual(
             logger.debug("rerank_vision_response", status=r.status_code)
             if not r.is_success:
                 logger.warning("rerank_vision_api_failed", status=r.status_code, body=r.text[:200])
-                return results
+                return False
             data = r.json()
-            text = (data.get("candidates", [{}])[0].get("content", {}).get("parts", [{}])[0].get("text", ""))
+            text = data.get("candidates", [{}])[0].get("content", {}).get("parts", [{}])[0].get("text", "")
             logger.debug("rerank_vision_completed", preview=text[:120])
             if not text:
-                return results
+                return False
 
         match = re.search(r"\{[\s\S]*\}", text)
         if not match:
-            return results
+            return False
         scores = _json.loads(match.group())
         logger.warning("rerank_vision_scores", scores=scores)
 
-        for i, prod in enumerate(candidates):
+        scored_any = False
+        for i, prod in enumerate(batch):
             prod.pop("_needs_vision_score", None)
             s = scores.get(str(i + 1))
             if s is not None:
                 prod["score"] = round(float(s), 4)
                 prod["rerank"] = True
-        candidates.sort(key=lambda x: -float(x.get("score") or 0))
-        logger.warning(
-            "rerank_vision_top",
-            name=candidates[0].get("name"),
-            score=candidates[0].get("score"),
-        )
-        return candidates + results[rerank_k:]
+                scored_any = True
+        return scored_any
     except Exception as exc:
         logger.warning("rerank_vision_exception", error=str(exc))
+        return False
+
+
+async def _rerank_visual(
+    query_image_bytes: bytes,
+    mime_type: str | None,
+    results: list[dict[str, Any]],
+    limit: int,
+) -> list[dict[str, Any]]:
+    has_unscored_catalog = any(p.get("_needs_vision_score") for p in results)
+    rerank_k = min(len(results), 32) if has_unscored_catalog else min(max(limit * 2, 8), 16)
+    candidates = results[:rerank_k]
+    # Skip if no product images available to compare
+    if not any(p.get("image_url") for p in candidates):
         return results
+    if len(candidates) < 2 and not has_unscored_catalog:
+        return results
+
+    from src.config import get_settings
+    from src.llm.key_resolver import get_active_key
+
+    api_key = await get_active_key("GOOGLE")
+    if not api_key:
+        return results
+
+    _settings = get_settings()
+    base_url = _settings.maxp_api_url.rstrip("/") if _settings.maxp_api_url else None
+
+    batch_size = 16
+    batches = [candidates[i:i + batch_size] for i in range(0, len(candidates), batch_size)]
+    outcomes = await asyncio.gather(
+        *[_score_vision_batch(query_image_bytes, mime_type, batch, api_key, base_url) for batch in batches]
+    )
+    if not any(outcomes):
+        return results
+
+    candidates.sort(key=lambda x: -float(x.get("score") or 0))
+    logger.warning(
+        "rerank_vision_top",
+        name=candidates[0].get("name"),
+        score=candidates[0].get("score"),
+    )
+    return candidates + results[rerank_k:]
