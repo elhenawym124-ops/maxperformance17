@@ -64,6 +64,7 @@ const ACTIONS = {
   VAULT_CREDENTIAL_CREATED: { label: 'حفظ اعتماد في الخزنة', tone: 'create' },
   VAULT_CREDENTIAL_USED: { label: 'استخدام اعتماد من الخزنة', tone: 'sync' },
   VAULT_PASSWORD_REVEALED: { label: 'إظهار كلمة سر من الخزنة', tone: 'update' },
+  VAULT_PASSWORD_REFUSED: { label: 'باسورد حساب غلط عند إظهار كلمة سر', tone: 'delete' },
   VAULT_CREDENTIAL_REVOKED: { label: 'إبطال اعتماد من الخزنة', tone: 'delete' },
   VAULT_CREDENTIAL_FAILED: { label: 'تنبيه فشل اعتماد بالخزنة', tone: 'delete' },
   VAULT_CREDENTIAL_EXPIRED: { label: 'انتهاء صلاحية اعتماد بالخزنة', tone: 'delete' },

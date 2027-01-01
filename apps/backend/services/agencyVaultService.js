@@ -14,6 +14,7 @@
  */
 
 const crypto = require('crypto');
+const bcrypt = require('bcryptjs');
 const { getSharedPrismaClient } = require('./sharedDatabase');
 const { encryptField, decryptField } = require('../utils/fieldEncryption');
 const { logAgencyActivity } = require('./agencyActivityLogService');
@@ -507,6 +508,54 @@ async function revokeVaultEntry(
   return toPublicEntry(updated);
 }
 
+const WRONG_TRIES = 5;
+const WRONG_TRIES_WINDOW_MS = 15 * 60 * 1000;
+const beingChecked = new Set();
+
+/**
+ * The person types the password of their own account before a saved one is shown: a computer left signed in
+ * is not enough. Wrong tries go in the activity log, which also counts them for every server process.
+ */
+async function confirmAccountPassword(companyId, { accountPassword, actorUserId, actorName = null, prisma }) {
+  if (typeof accountPassword !== 'string' || !accountPassword) {
+    throw httpError(400, 'اكتب باسورد حسابك', 'ACCOUNT_PASSWORD_REQUIRED');
+  }
+  const tooMany = () => httpError(429, 'محاولات كتير غلط. استنى ربع ساعة وجرّب تاني.', 'TOO_MANY_TRIES');
+  // One try at a time, so that many sent together cannot slip past the count.
+  if (beingChecked.has(actorUserId)) throw tooMany();
+  beingChecked.add(actorUserId);
+  try {
+    const wrong = await prisma.activityLog.count({
+      where: {
+        userId: actorUserId,
+        action: 'VAULT_PASSWORD_REFUSED',
+        createdAt: { gte: new Date(Date.now() - WRONG_TRIES_WINDOW_MS) },
+      },
+    });
+    if (wrong >= WRONG_TRIES) throw tooMany();
+
+    const user = await prisma.user.findUnique({ where: { id: actorUserId }, select: { password: true } });
+    if (user?.password && (await bcrypt.compare(accountPassword, user.password))) return;
+
+    await logAgencyActivity({
+      prisma,
+      companyId,
+      userId: actorUserId,
+      userName: actorName,
+      action: 'VAULT_PASSWORD_REFUSED',
+      description: `${actorName || 'المدير'} كتب باسورد حساب غلط وهو بيحاول يُظهر كلمة سر من الخزنة`,
+      severity: 'HIGH',
+    });
+    throw httpError(
+      400,
+      'باسورد حسابك غلط. لو بتدخل بجوجل، اعمل باسورد الأول من «نسيت كلمة المرور» في صفحة الدخول.',
+      'WRONG_ACCOUNT_PASSWORD',
+    );
+  } finally {
+    beingChecked.delete(actorUserId);
+  }
+}
+
 /**
  * Shows a saved password to the owner or admin. The caller checks who is asking.
  * It is written in the activity log first: what cannot be recorded is not shown.
@@ -514,8 +563,9 @@ async function revokeVaultEntry(
 async function revealPassword(
   companyId,
   credentialId,
-  { actorUserId = null, actorName = null, prisma = getSharedPrismaClient() } = {},
+  { accountPassword, actorUserId = null, actorName = null, prisma = getSharedPrismaClient() } = {},
 ) {
+  await confirmAccountPassword(companyId, { accountPassword, actorUserId, actorName, prisma });
   const rows = await prisma.$queryRawUnsafe(
     `SELECT "id", "clientId", "clientName", "label", "secretEncrypted"
      FROM "agency_vault_credentials"

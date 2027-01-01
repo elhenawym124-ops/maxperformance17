@@ -7,6 +7,7 @@ const api = vi.hoisted(() => ({ get: vi.fn(), post: vi.fn(), delete: vi.fn() }))
 vi.mock("../../../../services/apiClient", () => ({ apiClient: api }));
 vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
 
+import { toast } from "sonner";
 import { AgencyVaultSection } from "../AgencyVaultSection";
 
 const password = {
@@ -25,15 +26,28 @@ beforeEach(() => {
 afterEach(() => { cleanup(); vi.useRealTimers(); });
 
 describe("passwords in the agency vault", () => {
-  it("shows a password on request and hides it again after 30 seconds", async () => {
+  it("shows a password after the account password, and hides it again after 30 seconds", async () => {
     render(<AgencyVaultSection />);
-    const show = await screen.findByRole("button", { name: /إظهار كلمة السر/ });
+    fireEvent.click(await screen.findByRole("button", { name: /إظهار كلمة السر/ }));
+    expect(api.post).not.toHaveBeenCalled();
+    fireEvent.change(screen.getByLabelText("باسورد حسابك"), { target: { value: "mine" } });
     vi.useFakeTimers();
-    await act(async () => { fireEvent.click(show); });
-    expect(api.post).toHaveBeenCalledWith("/agency/vault/v1/reveal");
+    await act(async () => { fireEvent.click(screen.getByRole("button", { name: "إظهار" })); });
+    expect(api.post).toHaveBeenCalledWith("/agency/vault/v1/reveal", { accountPassword: "mine" }, expect.anything());
+    expect(screen.queryByLabelText("باسورد حسابك")).toBeNull();
     expect(document.body.textContent).toContain(" My Pass 1 ");
     act(() => { vi.advanceTimersByTime(30_000); });
     expect(document.body.textContent).not.toContain("My Pass 1");
+  });
+
+  it("says so when the account password is wrong, and shows nothing", async () => {
+    api.post.mockRejectedValue({ response: { data: { message: "باسورد حسابك غلط" } } });
+    render(<AgencyVaultSection />);
+    fireEvent.click(await screen.findByRole("button", { name: /إظهار كلمة السر/ }));
+    fireEvent.change(screen.getByLabelText("باسورد حسابك"), { target: { value: "bad" } });
+    fireEvent.click(screen.getByRole("button", { name: "إظهار" }));
+    await waitFor(() => expect(toast.error).toHaveBeenCalledWith("باسورد حسابك غلط"));
+    expect(screen.getByLabelText("باسورد حسابك")).toBeTruthy();
   });
 
   it("offers no such button to anyone else", async () => {

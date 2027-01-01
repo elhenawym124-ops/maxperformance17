@@ -572,6 +572,7 @@ router.post('/vault/:credentialId/reveal', agencyAuth, async (req, res) => {
         }
         const actorName = [req.user.firstName, req.user.lastName].filter(Boolean).join(' ').trim() || req.user.email || null;
         const password = await agencyVaultService.revealPassword(req.user.companyId, req.params.credentialId, {
+            accountPassword: req.body?.accountPassword,
             actorUserId: req.user.id,
             actorName,
         });

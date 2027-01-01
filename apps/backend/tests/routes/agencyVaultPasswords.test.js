@@ -5,7 +5,8 @@ let mockUser;
 const mockRows = [];
 const mockDb = {
   userCompany: { findFirst: jest.fn(async () => null) },
-  activityLog: { create: jest.fn(async ({ data }) => data) },
+  activityLog: { create: jest.fn(async ({ data }) => data), count: jest.fn(async () => 0) },
+  user: { findUnique: jest.fn() },
   $executeRawUnsafe: jest.fn(async () => 0),
   $queryRawUnsafe: jest.fn(async (sql, id, companyId) => {
     if (!sql.includes(`"credentialType" = 'PASSWORD'`)) return [];
@@ -31,9 +32,14 @@ const request = require('supertest');
 const { encryptField } = require('../../utils/fieldEncryption');
 const app = express().use(express.json()).use('/agency', require('../../routes/agencyRoutes'));
 
+const ACCOUNT_PASSWORD = 'my own sign-in';
+const accountHash = require('bcryptjs').hashSync(ACCOUNT_PASSWORD, 4);
 const PASSWORD = ' Cl1ent-Pass phrase that is long ';
 const owner = { id: 'u1', role: 'OWNER', companyId: 'c1', firstName: 'Mona', lastName: 'Ali' };
-const reveal = (user, id = 'v1') => { mockUser = user; return request(app).post(`/agency/vault/${id}/reveal`); };
+const reveal = (user, id = 'v1', accountPassword = ACCOUNT_PASSWORD) => {
+  mockUser = user;
+  return request(app).post(`/agency/vault/${id}/reveal`).send({ accountPassword });
+};
 
 beforeEach(() => {
   jest.clearAllMocks();
@@ -41,6 +47,8 @@ beforeEach(() => {
   mockRows.push({ id: 'v1', companyId: 'c1', label: 'لوحة العميل', status: 'ACTIVE', secretEncrypted: encryptField(PASSWORD) });
   mockDb.userCompany.findFirst.mockResolvedValue(null);
   mockDb.activityLog.create.mockImplementation(async ({ data }) => data);
+  mockDb.activityLog.count.mockResolvedValue(0);
+  mockDb.user.findUnique.mockResolvedValue({ password: accountHash });
 });
 
 test.each(['OWNER', 'COMPANY_ADMIN'])('%s sees the password exactly as it was typed, and the log says who', async (role) => {
@@ -69,6 +77,36 @@ test.each([
   expect(res.status).toBe(403);
   expect(JSON.stringify(res.body)).not.toContain('Cl1ent');
   expect(mockDb.$queryRawUnsafe).not.toHaveBeenCalled();
+});
+
+test('a wrong account password shows nothing, and the log says who tried', async () => {
+  const res = await reveal(owner, 'v1', 'guess');
+  expect(res.status).toBe(400);
+  expect(res.body.code).toBe('WRONG_ACCOUNT_PASSWORD');
+  expect(mockDb.$queryRawUnsafe).not.toHaveBeenCalled();
+  const [{ data }] = mockDb.activityLog.create.mock.calls[0];
+  expect(data).toMatchObject({ userId: 'u1', action: 'VAULT_PASSWORD_REFUSED', severity: 'HIGH' });
+  expect(JSON.stringify(data)).not.toContain('guess');
+});
+
+test.each([[undefined], [''], [{ not: 'text' }]])('no account password (%p) is asked for, not counted', async (value) => {
+  mockUser = owner;
+  const res = await request(app).post('/agency/vault/v1/reveal').send({ accountPassword: value });
+  expect(res.body.code).toBe('ACCOUNT_PASSWORD_REQUIRED');
+  expect(mockDb.activityLog.create).not.toHaveBeenCalled();
+});
+
+test('after five wrong tries even the right password waits', async () => {
+  mockDb.activityLog.count.mockResolvedValue(5);
+  const res = await reveal(owner);
+  expect(res.status).toBe(429);
+  expect(mockDb.user.findUnique).not.toHaveBeenCalled();
+});
+
+test('guesses sent together are not all tried', async () => {
+  const answers = await Promise.all(Array.from({ length: 8 }, () => reveal(owner, 'v1', 'guess')));
+  expect(answers.filter((r) => r.status === 429).length).toBeGreaterThan(0);
+  expect((await reveal(owner)).status).toBe(200);
 });
 
 test('a platform admin who owns this company is its owner here too', async () => {
