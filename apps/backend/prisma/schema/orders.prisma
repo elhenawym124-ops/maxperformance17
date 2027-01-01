@@ -436,6 +436,7 @@ model Order {
   statusChangeRequests    OrderStatusChangeRequest[]
   preparationRequests     OrderPreparationRequest[]
   preparationBatchOrders  OrderPreparationBatchOrder[]
+  stockLines              OrderStockLine[]
   workflowAuditLogs       OrderWorkflowAuditLog[]
   affiliateReferral       AffiliateReferral?        @relation("OrderAffiliateReferral")
   callAttemptLogs         CallAttemptLog[]

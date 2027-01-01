@@ -184,3 +184,22 @@ model OrderPreparationBatchOrder {
   @@index([companyId, handedAt])
   @@map("order_preparation_batch_orders")
 }
+
+/// What an order keeps out of stock right now, per product and per variant. Written when the order takes
+/// stock; a cancel sets it to 0 and puts the pieces back. An order without lines never took any.
+model OrderStockLine {
+  id        String   @id @default(cuid())
+  companyId String
+  orderId   String
+  kind      String   // PRODUCT / VARIANT
+  targetId  String
+  quantity  Int      @default(0)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  company   Company  @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  order     Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+
+  @@unique([orderId, kind, targetId])
+  @@index([companyId])
+  @@map("order_stock_lines")
+}
