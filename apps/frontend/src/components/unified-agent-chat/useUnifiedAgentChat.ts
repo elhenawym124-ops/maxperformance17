@@ -310,12 +310,16 @@ export function useUnifiedAgentChat({
         message: text,
         mode,
         attachments: currentAttachments.length
-          ? currentAttachments.map((a) => ({
-              type: a.type,
-              mimeType: a.mimeType,
-              dataUrl: a.dataUrl,
-              name: a.name,
-            }))
+          ? currentAttachments.map((a) => {
+              const mediaUrl = a.url || (a.dataUrl && !a.dataUrl.startsWith("data:") ? a.dataUrl : undefined);
+              return {
+                type: a.type,
+                mimeType: a.mimeType,
+                ...(mediaUrl ? { url: mediaUrl } : {}),
+                ...(a.dataUrl && a.dataUrl.startsWith("data:") ? { dataUrl: a.dataUrl } : {}),
+                name: a.name,
+              };
+            })
           : undefined,
       };
 

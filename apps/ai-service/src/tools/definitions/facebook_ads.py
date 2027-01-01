@@ -102,6 +102,8 @@ class AdAngleDraft(BaseModel):
     age_max: int = Field(default=45, description="Maximum age")
     image_url: str | None = Field(default=None, description="Image creative URL (supports https://..., /uploads/... persisted chat image paths, or data:image/...)")
     video_url: str | None = Field(default=None, description="Optional video creative URL (uses SINGLE_VIDEO creativeType)")
+    video_id: str | None = Field(default=None, description="Optional Meta Video ID if already uploaded (uses SINGLE_VIDEO creativeType)")
+    creative_type: Literal["SINGLE_IMAGE", "SINGLE_VIDEO"] | None = Field(default=None, description="Optional explicit creativeType; inferred automatically as SINGLE_VIDEO when video_url/video_id is given")
     notes: str | None = Field(default=None, description="Strategy rationale or key selling points")
     placement_type: str | None = Field(default="AUTOMATIC", description="AUTOMATIC or MANUAL placements")
     placements: list[str] | None = Field(default=None, description="List of placements if MANUAL (e.g. ['FACEBOOK_FEED', 'INSTAGRAM_FEED', 'FACEBOOK_REELS', 'INSTAGRAM_REELS'])")
@@ -353,6 +355,34 @@ async def facebook_ad_analyze_product(input_data: FacebookAdAnalyzeProductInput)
     }
 
 
+def _resolve_ad_media_url(raw_url: str | None, product_url: str | None) -> str | None:
+    """Resolve relative /uploads/... or /... media paths without hijacking MaxP uploads onto external domains."""
+    if not raw_url or not isinstance(raw_url, str):
+        return raw_url
+    cleaned = raw_url.strip()
+    if not cleaned:
+        return None
+    if not cleaned.startswith("/"):
+        return cleaned
+    try:
+        parsed_purl = urllib.parse.urlparse(product_url or "")
+        netloc = (parsed_purl.netloc or "").lower()
+        is_maxp_host = (
+            netloc == "maxp.online"
+            or netloc.endswith(".maxp.online")
+            or netloc.startswith(("localhost", "127.0.0.1"))
+        )
+        if cleaned.startswith("/uploads/"):
+            if is_maxp_host and parsed_purl.scheme in ("http", "https"):
+                return f"{parsed_purl.scheme}://{parsed_purl.netloc}{cleaned}"
+            return f"https://maxp.online{cleaned}"
+        if parsed_purl.scheme in ("http", "https") and parsed_purl.netloc:
+            return f"{parsed_purl.scheme}://{parsed_purl.netloc}{cleaned}"
+    except Exception:
+        pass
+    return f"https://maxp.online{cleaned}"
+
+
 async def facebook_ad_create_full_draft(input_data: FacebookAdCreateFullDraftInput) -> dict[str, Any]:
     """Persist generated ad draft angles into PostgreSQL FacebookAdsAiDraftRun & FacebookAdsAiDraft."""
     company_id = input_data.company_id or ""
@@ -595,22 +625,16 @@ async def facebook_ad_create_full_draft(input_data: FacebookAdCreateFullDraftInp
                     logger.warning("ad_draft_data_url_upload_failed", error=str(img_up_err))
 
             if cand_angle_img and isinstance(cand_angle_img, str) and cand_angle_img.startswith("/"):
-                try:
-                    parsed_purl = urllib.parse.urlparse(resolved_product_url)
-                    if parsed_purl.scheme in ("http", "https") and parsed_purl.netloc:
-                        cand_angle_img = f"{parsed_purl.scheme}://{parsed_purl.netloc}{cand_angle_img}"
-                    else:
-                        cand_angle_img = f"https://maxp.online{cand_angle_img}"
-                except Exception:
-                    cand_angle_img = f"https://maxp.online{cand_angle_img}"
+                cand_angle_img = _resolve_ad_media_url(cand_angle_img, resolved_product_url)
 
             cand_angle_video = getattr(angle, "video_url", None)
             if cand_angle_video and isinstance(cand_angle_video, str) and cand_angle_video.startswith("/"):
-                try:
-                    parsed_purl = urllib.parse.urlparse(resolved_product_url)
-                    cand_angle_video = f"{parsed_purl.scheme}://{parsed_purl.netloc}{cand_angle_video}"
-                except Exception:
-                    pass
+                cand_angle_video = _resolve_ad_media_url(cand_angle_video, resolved_product_url)
+
+            cand_video_id = getattr(angle, "video_id", None)
+            explicit_creative_type = getattr(angle, "creative_type", None)
+            is_video_creative = bool(cand_angle_video or cand_video_id or explicit_creative_type == "SINGLE_VIDEO")
+            resolved_creative_type = "SINGLE_VIDEO" if is_video_creative else "SINGLE_IMAGE"
 
             full_ad_data = {
                 "productId": resolved_product_id,
@@ -656,7 +680,8 @@ async def facebook_ad_create_full_draft(input_data: FacebookAdCreateFullDraftInp
                 "callToAction": angle.call_to_action or "SHOP_NOW",
                 "imageUrl": cand_angle_img,
                 "videoUrl": cand_angle_video,
-                "creativeType": "SINGLE_VIDEO" if cand_angle_video else "SINGLE_IMAGE",
+                "videoId": cand_video_id,
+                "creativeType": resolved_creative_type,
                 "adAccountId": resolved_ad_account_id,
                 "pageId": resolved_page_id,
                 "pixelId": resolved_pixel_id,
@@ -717,6 +742,9 @@ async def facebook_ad_create_full_draft(input_data: FacebookAdCreateFullDraftInp
                 "headline": angle.headline,
                 "primary_text": angle.primary_text,
                 "budget_amount": angle.budget_amount,
+                "creative_type": resolved_creative_type,
+                "image_url": cand_angle_img,
+                "video_url": cand_angle_video,
                 "status": "DRAFT",
             })
 
@@ -812,6 +840,22 @@ class FacebookAdDeleteDraftInput(BaseModel):
         default="delete",
         description="'delete' to permanently remove an unpublished DRAFT, or 'archive' to hide a draft from active lists",
     )
+    company_id: str | None = Field(default=None, description="Tenant ID (auto-injected)")
+
+
+class FacebookAdUpdateDraftInput(BaseModel):
+    draft_id: str | None = Field(default=None, description="Single AI ad draft ID to update (e.g. 'draft_xxx')")
+    draft_ids: list[str] | None = Field(default=None, description="List of AI ad draft IDs to update together (e.g. all 3 campaign angles)")
+    video_url: str | None = Field(default=None, description="Video creative URL (https://... or /uploads/...) — sets creativeType=SINGLE_VIDEO")
+    video_id: str | None = Field(default=None, description="Meta Video ID if already uploaded — sets creativeType=SINGLE_VIDEO")
+    image_url: str | None = Field(default=None, description="Image creative URL (https://..., /uploads/..., or data:image/...)")
+    creative_type: Literal["SINGLE_IMAGE", "SINGLE_VIDEO"] | None = Field(default=None, description="Optional explicit creative type")
+    headline: str | None = Field(default=None, description="Updated ad headline")
+    primary_text: str | None = Field(default=None, description="Updated primary ad copy")
+    description: str | None = Field(default=None, description="Updated link description")
+    call_to_action: str | None = Field(default=None, description="Updated CTA button (e.g. SHOP_NOW, LEARN_MORE, SEND_MESSAGE)")
+    budget_amount: float | None = Field(default=None, gt=0, description="Updated daily budget amount")
+    product_url: str | None = Field(default=None, description="Updated destination/product URL")
     company_id: str | None = Field(default=None, description="Tenant ID (auto-injected)")
 
 
@@ -927,7 +971,10 @@ async def facebook_ad_drafts_list(input_data: FacebookAdDraftsListInput) -> dict
             "status": r.get("status"),
             "product_url": r.get("productUrl"),
             "product_name": full_data.get("productName"),
+            "creative_type": full_data.get("creativeType") or ("SINGLE_VIDEO" if (full_data.get("videoUrl") or full_data.get("videoId")) else "SINGLE_IMAGE"),
             "image_url": full_data.get("imageUrl"),
+            "video_url": full_data.get("videoUrl"),
+            "video_id": full_data.get("videoId"),
             "facebook_campaign_id": r.get("facebookCampaignId"),
             "created_at": r["createdAt"].isoformat() if hasattr(r.get("createdAt"), "isoformat") else r.get("createdAt"),
         })
@@ -967,6 +1014,103 @@ async def facebook_ad_delete_draft(input_data: FacebookAdDeleteDraftInput) -> di
             "draft_id": draft_id,
             "error": str(exc),
         }
+
+
+async def facebook_ad_update_draft(input_data: FacebookAdUpdateDraftInput) -> dict[str, Any]:
+    """Attach video/image creative or update copy/budget on unpublished AI ad draft(s). REQUIRES MERCHANT APPROVAL."""
+    company_id = input_data.company_id or ""
+    if not company_id:
+        return {"success": False, "error": "company_id is required"}
+
+    targets: list[str] = []
+    for raw_id in [input_data.draft_id, *(input_data.draft_ids or [])]:
+        cid = str(raw_id or "").strip()
+        if cid and cid not in targets:
+            targets.append(cid)
+
+    if not targets:
+        return {"success": False, "error": "يجب تحديد معرف مسودة واحدة على الأقل (draft_id أو draft_ids)."}
+
+    updates: dict[str, Any] = {}
+    if input_data.video_url is not None:
+        updates["videoUrl"] = _resolve_ad_media_url(input_data.video_url, input_data.product_url)
+    if input_data.video_id is not None:
+        updates["videoId"] = input_data.video_id.strip() or None
+    if input_data.image_url is not None:
+        cand_img = input_data.image_url.strip()
+        if cand_img.startswith("data:image/"):
+            try:
+                from src.tools.backend_client import get_backend_client
+                up = await get_backend_client().upload_product_image(company_id, data_url=cand_img)
+                if isinstance(up, dict) and up.get("url"):
+                    cand_img = str(up["url"])
+            except Exception as img_up_err:
+                logger.warning("ad_draft_update_data_url_upload_failed", error=str(img_up_err))
+        updates["imageUrl"] = _resolve_ad_media_url(cand_img, input_data.product_url)
+    if input_data.creative_type is not None:
+        updates["creativeType"] = input_data.creative_type
+    if input_data.headline is not None:
+        updates["headline"] = input_data.headline
+    if input_data.primary_text is not None:
+        updates["primaryText"] = input_data.primary_text
+    if input_data.description is not None:
+        updates["description"] = input_data.description
+    if input_data.call_to_action is not None:
+        updates["callToAction"] = input_data.call_to_action
+    if input_data.budget_amount is not None:
+        updates["budgetAmount"] = input_data.budget_amount
+    if input_data.product_url is not None:
+        updates["productUrl"] = input_data.product_url
+
+    if not updates:
+        return {"success": False, "error": "يرجى تمرير حقل واحد على الأقل للتحديث (مثل video_url أو image_url أو headline)."}
+
+    from src.tools.backend_client import get_backend_client
+    backend = get_backend_client()
+    updated_drafts: list[dict[str, Any]] = []
+    failed_drafts: list[dict[str, Any]] = []
+
+    for did in targets:
+        try:
+            res = await backend.update_facebook_ad_draft(company_id, did, updates)
+            if res.get("success"):
+                row = res.get("data") or {}
+                raw_full = row.get("createFullAdData")
+                full_data: dict[str, Any] = {}
+                if isinstance(raw_full, dict):
+                    full_data = raw_full
+                elif isinstance(raw_full, str) and raw_full.strip():
+                    try:
+                        full_data = json.loads(raw_full)
+                    except Exception:
+                        full_data = {}
+                updated_drafts.append({
+                    "draft_id": row.get("id") or did,
+                    "creative_type": full_data.get("creativeType") or updates.get("creativeType"),
+                    "video_url": full_data.get("videoUrl") or updates.get("videoUrl"),
+                    "image_url": full_data.get("imageUrl") or updates.get("imageUrl"),
+                    "status": row.get("status") or "DRAFT",
+                })
+            else:
+                failed_drafts.append({"draft_id": did, "error": res.get("error") or "تعذر تحديث المسودة"})
+        except Exception as exc:
+            logger.warning("facebook_ad_update_draft_failed", draft_id=did, error=str(exc))
+            failed_drafts.append({"draft_id": did, "error": str(exc)})
+
+    if not updated_drafts:
+        return {
+            "success": False,
+            "failed_drafts": failed_drafts,
+            "error": failed_drafts[0]["error"] if failed_drafts else "تعذر تحديث المسودات",
+        }
+
+    return {
+        "success": True,
+        "updated_count": len(updated_drafts),
+        "updated_drafts": updated_drafts,
+        "failed_drafts": failed_drafts,
+        "message": f"تم تحديث {len(updated_drafts)} مسودة إعلانية بنجاح وربط الكرياتيف الجديد بها.",
+    }
 
 
 _DECISION_DAYS = 30
@@ -2655,6 +2799,17 @@ def _format_facebook_ad_delete_draft(result: dict[str, Any]) -> str:
     return res.get("message") or f"تم {'أرشفة' if res.get('action') == 'archived' else 'حذف'} المسودة {res.get('draft_id')} بنجاح."
 
 
+def _format_facebook_ad_update_draft(result: dict[str, Any]) -> str:
+    res = result.get("result", result) if isinstance(result, dict) else {}
+    if not res.get("success"):
+        return f"تعذر تحديث المسودة: {res.get('error', 'خطأ غير معروف')}"
+    updated = res.get("updated_drafts") or []
+    ids = "، ".join(str(d.get("draft_id") or "") for d in updated[:5] if d.get("draft_id"))
+    ct = updated[0].get("creative_type") if updated else None
+    ct_tag = f" ({ct})" if ct else ""
+    return res.get("message") or f"تم تحديث المسودات بنجاح{ct_tag}: {ids}"
+
+
 def _format_facebook_ad_get_decision(result: dict[str, Any]) -> str:
     res = result.get("result", result) if isinstance(result, dict) else {}
     if not res.get("success"):
@@ -2813,6 +2968,15 @@ facebook_ad_delete_draft_tool = FunctionTool(
     input_model=FacebookAdDeleteDraftInput,
     format_result=_format_facebook_ad_delete_draft,
     facts=ToolFacts("حذف أو أرشفة مسودة إعلان", "approval"),
+)
+
+facebook_ad_update_draft_tool = FunctionTool(
+    name="facebook_ad_update_draft",
+    description="Attach an uploaded video_url/video_id (sets creativeType=SINGLE_VIDEO) or image_url, or update copy/budget on existing unpublished AI ad draft(s). Accepts draft_id or draft_ids. REQUIRES MERCHANT APPROVAL.",
+    func=facebook_ad_update_draft,
+    input_model=FacebookAdUpdateDraftInput,
+    format_result=_format_facebook_ad_update_draft,
+    facts=ToolFacts("تحديث مسودة إعلان", "approval"),
 )
 
 facebook_ad_get_decision_tool = FunctionTool(
@@ -4304,6 +4468,7 @@ store_profit_analytics_tool = FunctionTool(
 __all_tools__ = [
     facebook_ad_analyze_product_tool,
     facebook_ad_create_full_draft_tool,
+    facebook_ad_update_draft_tool,
     facebook_ad_publish_draft_tool,
     facebook_ad_drafts_list_tool,
     facebook_ad_delete_draft_tool,

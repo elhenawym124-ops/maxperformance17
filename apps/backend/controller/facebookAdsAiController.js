@@ -211,6 +211,34 @@ class FacebookAdsAiController {
   }
 
   /**
+   * PATCH /api/v1/facebook-ads/ai/drafts/:draftId
+   * Update an unpublished AI ad draft (e.g. attach uploaded videoUrl / imageUrl)
+   */
+  async updateDraft(req, res) {
+    try {
+      const companyId = req.user?.companyId;
+      const { draftId } = req.params;
+      if (!companyId) {
+        return res.status(401).json({ success: false, error: 'Company ID is required' });
+      }
+
+      const updated = await facebookAdsAiDraftService.updateDraft(companyId, draftId, req.body || {});
+      return res.json({
+        success: true,
+        data: updated,
+        message: 'تم تحديث المسودة الإعلانية بنجاح.',
+      });
+    } catch (error) {
+      const status = error.statusCode || 500;
+      return res.status(status).json({
+        success: false,
+        error: error.message || 'Failed to update AI draft',
+        code: error.code || undefined,
+      });
+    }
+  }
+
+  /**
    * DELETE /api/v1/facebook-ads/ai/drafts/:draftId
    * Delete an unpublished AI draft or archive a draft (?mode=archive)
    */
@@ -374,13 +402,30 @@ class FacebookAdsAiController {
           }
         }
 
-        // 🛡️ Auto-resolve imageUrl from product if missing or relative
-        if (!fullAdPayload.imageUrl || String(fullAdPayload.imageUrl).startsWith('/')) {
+        // 🛡️ Auto-resolve videoUrl if relative (/uploads/...)
+        if (fullAdPayload.videoUrl && String(fullAdPayload.videoUrl).startsWith('/')) {
+          const rawVid = String(fullAdPayload.videoUrl);
+          if (rawVid.startsWith('/uploads/')) {
+            const publicBase = String(process.env.PUBLIC_BACKEND_URL || process.env.APP_URL || 'https://maxp.online').replace(/\/+$/, '');
+            fullAdPayload.videoUrl = `${publicBase}${rawVid}`;
+          } else {
+            const company = await prisma.company.findUnique({
+              where: { id: companyId },
+              select: { customDomain: true, slug: true }
+            });
+            const storeHost = company?.customDomain || (company?.slug ? `${company.slug}.maxp.online` : 'store.maxp.online');
+            fullAdPayload.videoUrl = `https://${storeHost}${rawVid}`;
+          }
+        }
+
+        // 🛡️ Auto-resolve imageUrl from product if missing or relative (skip auto-hydrating product image for video ads)
+        const isVideoDraft = String(fullAdPayload.creativeType || '').toUpperCase() === 'SINGLE_VIDEO';
+        if ((!isVideoDraft && !fullAdPayload.imageUrl) || (fullAdPayload.imageUrl && String(fullAdPayload.imageUrl).startsWith('/'))) {
           try {
             const snapshot = typeof draft.productSnapshot === 'object' ? draft.productSnapshot : JSON.parse(draft.productSnapshot || '{}');
-            let candImg = fullAdPayload.imageUrl || snapshot.imageUrl || snapshot.mainImage || null;
+            let candImg = fullAdPayload.imageUrl || (!isVideoDraft ? (snapshot.imageUrl || snapshot.mainImage || null) : null);
 
-            if (!candImg && (fullAdPayload.productId || snapshot.id)) {
+            if (!candImg && !isVideoDraft && (fullAdPayload.productId || snapshot.id)) {
               const prod = await prisma.product.findFirst({
                 where: {
                   companyId,
@@ -396,6 +441,9 @@ class FacebookAdsAiController {
             if (candImg) {
               if (candImg.startsWith('http')) {
                 fullAdPayload.imageUrl = candImg;
+              } else if (candImg.startsWith('/uploads/')) {
+                const publicBase = String(process.env.PUBLIC_BACKEND_URL || process.env.APP_URL || 'https://maxp.online').replace(/\/+$/, '');
+                fullAdPayload.imageUrl = `${publicBase}${candImg}`;
               } else {
                 const company = await prisma.company.findUnique({
                   where: { id: companyId },

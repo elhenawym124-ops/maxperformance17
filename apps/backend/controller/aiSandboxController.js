@@ -106,16 +106,24 @@ function sessionChatAttachments(attachments) {
     const type = String(att.type || 'image');
     const mimeType = String(att.mime_type || 'application/octet-stream');
     let dataUrl = '';
+    let url = '';
     if (type === 'image') {
       dataUrl = String(att.data_url || att.url || '').trim();
       if (!dataUrl && att.base64_data) dataUrl = `data:${mimeType};base64,${att.base64_data}`;
+    } else if (type === 'video') {
+      const candidate = String(att.url || att.data_url || '').trim();
+      if (candidate && !candidate.startsWith('data:')) {
+        url = candidate;
+        dataUrl = candidate;
+      }
     }
     stored.push({
       id: `att_${index + 1}`,
       type,
       mimeType,
-      name: String(att.name || (type === 'image' ? 'صورة' : 'ملف')),
+      name: String(att.name || (type === 'image' ? 'صورة' : type === 'video' ? 'فيديو' : 'ملف')),
       dataUrl,
+      ...(url ? { url } : {}),
     });
   }
   return stored.length ? stored : undefined;

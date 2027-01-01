@@ -57,6 +57,7 @@ STARTING_TOOLS: dict[str, frozenset[str]] = {
         "facebook_ad_get_decision",
         "facebook_ad_analyze_product",
         "facebook_ad_create_full_draft",
+        "facebook_ad_update_draft",
         "facebook_ad_publish_draft",
         "facebook_ad_drafts_list",
         "facebook_ad_delete_draft",

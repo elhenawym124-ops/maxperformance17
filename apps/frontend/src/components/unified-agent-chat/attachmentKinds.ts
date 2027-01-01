@@ -13,6 +13,10 @@ const MIME_BY_EXTENSION: Record<string, string> = {
   avif: "image/avif",
   heic: "image/heic",
   heif: "image/heif",
+  mp4: "video/mp4",
+  mov: "video/quicktime",
+  webm: "video/webm",
+  m4v: "video/x-m4v",
   ogg: "audio/ogg",
   oga: "audio/ogg",
   mp3: "audio/mpeg",
@@ -29,6 +33,7 @@ const MIME_BY_EXTENSION: Record<string, string> = {
 };
 
 const IMAGE_EXTENSIONS = new Set(["jpg", "jpeg", "png", "webp", "gif", "bmp", "avif", "heic", "heif"]);
+const VIDEO_EXTENSIONS = new Set(["mp4", "mov", "webm", "m4v"]);
 const AUDIO_EXTENSIONS = new Set(["ogg", "oga", "mp3", "m4a", "wav", "opus", "aac", "flac"]);
 const EXCEL_MIMES = new Set([
   "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
@@ -42,6 +47,11 @@ const WORD_MIMES = new Set([
 /** `.xls` / `.doc` stay selectable so the user gets a precise re-save hint. */
 export const SUPPORTED_ATTACHMENT_ACCEPT = [
   "image/*",
+  "video/*",
+  ".mp4",
+  ".mov",
+  ".webm",
+  ".m4v",
   "audio/*",
   ".pdf",
   ".xlsx",
@@ -84,6 +94,9 @@ export function classifyAttachmentFile(file: {
 
   if (rawMime.startsWith("image/") || IMAGE_EXTENSIONS.has(ext)) {
     return { ok: true, type: "image", mimeType: rawMime.startsWith("image/") ? rawMime : MIME_BY_EXTENSION[ext] || "image/jpeg" };
+  }
+  if (rawMime.startsWith("video/") || VIDEO_EXTENSIONS.has(ext)) {
+    return { ok: true, type: "video", mimeType: rawMime.startsWith("video/") ? rawMime : MIME_BY_EXTENSION[ext] || "video/mp4" };
   }
   if (rawMime.startsWith("audio/") || AUDIO_EXTENSIONS.has(ext)) {
     return { ok: true, type: "audio", mimeType: rawMime.startsWith("audio/") ? rawMime : MIME_BY_EXTENSION[ext] || "audio/ogg" };

@@ -2745,9 +2745,12 @@ class FacebookAdsService {
           const urlObj = videoUrl.startsWith("http") ? new URL(videoUrl) : null;
           const relativePath = urlObj ? urlObj.pathname : videoUrl;
           if (relativePath.includes("/uploads/")) {
-            const diskSubPath = relativePath.slice(
+            let diskSubPath = relativePath.slice(
               relativePath.indexOf("/uploads/") + 1,
             );
+            try {
+              diskSubPath = decodeURIComponent(diskSubPath);
+            } catch (_) {}
             const possibleDiskPaths = [
               path.resolve(process.cwd(), diskSubPath),
               path.resolve(__dirname, "..", diskSubPath),
@@ -2802,7 +2805,7 @@ class FacebookAdsService {
           },
           maxContentLength: MAX_REMOTE_AD_VIDEO_BYTES,
           maxBodyLength: MAX_REMOTE_AD_VIDEO_BYTES,
-          timeout: 60000
+          timeout: 180000
         }
       );
 

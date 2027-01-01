@@ -31,7 +31,7 @@ function Harness() {
         onStop={() => {}}
       />
       <pre data-testid="attachments">
-        {JSON.stringify(attachments.map(({ type, mimeType, name }) => ({ type, mimeType, name })))}
+        {JSON.stringify(attachments.map(({ type, mimeType, name, url }) => ({ type, mimeType, name, ...(url ? { url } : {}) })))}
       </pre>
     </div>
   );
@@ -73,5 +73,49 @@ describe("UnifiedChatComposer Excel/Word attachments", () => {
       expect(toast.error).toHaveBeenCalledWith(expect.stringContaining(".xlsx"));
     });
     expect(screen.getByTestId("attachments").textContent).toBe("[]");
+  });
+
+  it("uploads video files via /upload/media and attaches the returned URL", async () => {
+    const fetchSpy = vi.spyOn(globalThis, "fetch").mockResolvedValueOnce({
+      ok: true,
+      status: 200,
+      json: async () => ({
+        success: true,
+        data: {
+          url: "/uploads/media/media-reel-1.mp4",
+          fullUrl: "https://maxp.online/uploads/media/media-reel-1.mp4",
+          type: "video",
+        },
+      }),
+    } as Response);
+
+    try {
+      const { container } = render(<Harness />);
+      const fileInput = container.querySelector('input[type="file"]') as HTMLInputElement;
+      expect(fileInput.accept).toContain("video/*");
+      expect(fileInput.accept).toContain(".mp4");
+
+      const video = new File(["fake-mp4-bytes"], "promo.mp4", { type: "video/mp4" });
+      fireEvent.change(fileInput, { target: { files: [video] } });
+
+      await waitFor(() => {
+        expect(screen.getByTestId("attachments").textContent).toContain("promo.mp4");
+      });
+      const state = JSON.parse(screen.getByTestId("attachments").textContent || "[]");
+      expect(state).toEqual([
+        {
+          type: "video",
+          mimeType: "video/mp4",
+          name: "promo.mp4",
+          url: expect.stringContaining("/uploads/media/media-reel-1.mp4"),
+        },
+      ]);
+      expect(fetchSpy).toHaveBeenCalledWith(
+        expect.stringContaining("upload/media"),
+        expect.objectContaining({ method: "POST" }),
+      );
+    } finally {
+      fetchSpy.mockRestore();
+    }
   });
 });

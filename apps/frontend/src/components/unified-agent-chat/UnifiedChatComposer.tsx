@@ -16,6 +16,7 @@ import {
   Square,
   Truck,
   User,
+  Video,
   X,
 } from "lucide-react";
 import { toast } from "sonner";
@@ -71,6 +72,7 @@ interface UnifiedChatComposerProps {
 }
 
 const MAX_BYTES = 8 * 1024 * 1024;
+const MAX_VIDEO_BYTES = 100 * 1024 * 1024;
 const MAX_ATTACHMENTS = 5;
 // The backend JSON body limit is 15 MB; leave room for the message + metadata.
 const MAX_TOTAL_DATA_URL_CHARS = 13 * 1024 * 1024;
@@ -82,6 +84,36 @@ function readDataUrl(file: File): Promise<string> {
     reader.onerror = () => resolve("");
     reader.readAsDataURL(file);
   });
+}
+
+async function uploadChatVideo(file: File): Promise<{ url?: string; error?: string }> {
+  try {
+    const formData = new FormData();
+    formData.append("media", file);
+    const headers = tokenManager.createAuthHeaders() as Record<string, string>;
+    delete headers["Content-Type"];
+    const res = await fetch(buildApiUrl("upload/media"), {
+      method: "POST",
+      headers,
+      body: formData,
+    });
+    const json = await res.json().catch(() => ({}));
+    if (!res.ok || !json?.success) {
+      return { error: String(json?.error || json?.message || `تعذر رفع الفيديو (${res.status})`) };
+    }
+    const relUrl = String(json?.data?.url || "").trim();
+    const fullUrl = String(json?.data?.fullUrl || "").trim();
+    const resolvedUrl =
+      relUrl.startsWith("/") && typeof window !== "undefined" && window.location?.origin?.startsWith("http")
+        ? `${window.location.origin}${relUrl}`
+        : fullUrl || relUrl;
+    if (!resolvedUrl) {
+      return { error: "لم يرجع السيرفر رابط الفيديو بعد الرفع" };
+    }
+    return { url: resolvedUrl };
+  } catch (err: any) {
+    return { error: err?.message || "فشل الاتصال بالسيرفر أثناء رفع الفيديو" };
+  }
 }
 
 export const UnifiedChatComposer: React.FC<UnifiedChatComposerProps> = ({
@@ -105,6 +137,7 @@ export const UnifiedChatComposer: React.FC<UnifiedChatComposerProps> = ({
   const [mentionItems, setMentionItems] = useState<WebMentionItem[]>([]);
   const [mentionBusy, setMentionBusy] = useState(false);
   const [mentionCursor, setMentionCursor] = useState(0);
+  const [uploadingMedia, setUploadingMedia] = useState(false);
 
   const hasSpeechApi =
     typeof window !== "undefined" &&
@@ -210,12 +243,8 @@ export const UnifiedChatComposer: React.FC<UnifiedChatComposerProps> = ({
     const files = e.target.files;
     if (!files || !files.length) return;
     let room = MAX_ATTACHMENTS - attachments.length;
-    let totalChars = attachments.reduce((sum, item) => sum + item.dataUrl.length, 0);
+    let totalChars = attachments.reduce((sum, item) => sum + (item.dataUrl.startsWith("data:") ? item.dataUrl.length : 0), 0);
     for (const file of Array.from(files)) {
-      if (file.size > MAX_BYTES) {
-        toast.error(`الملف «${file.name}» أكبر من 8 ميجابايت`);
-        continue;
-      }
       const classified = classifyAttachmentFile(file);
       if (!classified.ok) {
         if (classified.reason === "legacy_excel") {
@@ -223,13 +252,43 @@ export const UnifiedChatComposer: React.FC<UnifiedChatComposerProps> = ({
         } else if (classified.reason === "legacy_word") {
           toast.error(`«${file.name}» بصيغة Word قديمة (.doc) — احفظه بصيغة .docx ثم أرفقه`);
         } else {
-          toast.error("الملفات المدعومة: صور، صوت، PDF، Excel (xlsx/csv)، Word (docx)");
+          toast.error("الملفات المدعومة: صور، فيديو (MP4/MOV/WEBM)، صوت، PDF، Excel (xlsx/csv)، Word (docx)");
         }
         continue;
       }
       if (room <= 0) {
         toast.error(`الحد الأقصى ${MAX_ATTACHMENTS} مرفقات في الرسالة الواحدة`);
         break;
+      }
+      if (classified.type === "video") {
+        if (file.size > MAX_VIDEO_BYTES) {
+          toast.error(`الفيديو «${file.name}» أكبر من 100 ميجابايت`);
+          continue;
+        }
+        setUploadingMedia(true);
+        const uploaded = await uploadChatVideo(file);
+        setUploadingMedia(false);
+        if (!uploaded.url) {
+          toast.error(uploaded.error || `تعذر رفع الفيديو «${file.name}»`);
+          continue;
+        }
+        room -= 1;
+        setAttachments((prev) => [
+          ...prev,
+          {
+            id: `att_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+            type: "video",
+            mimeType: classified.mimeType,
+            name: file.name,
+            url: uploaded.url,
+            dataUrl: uploaded.url!,
+          },
+        ]);
+        continue;
+      }
+      if (file.size > MAX_BYTES) {
+        toast.error(`الملف «${file.name}» أكبر من 8 ميجابايت`);
+        continue;
       }
       const dataUrl = await readDataUrl(file);
       if (!dataUrl) {
@@ -288,7 +347,7 @@ export const UnifiedChatComposer: React.FC<UnifiedChatComposerProps> = ({
     (c) => !input.startsWith("/") || c.command.includes(input) || c.label.includes(input.slice(1)),
   );
 
-  const canSend = !sending && (input.trim().length > 0 || attachments.length > 0);
+  const canSend = !sending && !uploadingMedia && (input.trim().length > 0 || attachments.length > 0);
 
   return (
     <div className="relative space-y-2">
@@ -349,8 +408,14 @@ export const UnifiedChatComposer: React.FC<UnifiedChatComposerProps> = ({
         {contextBar && <div className="flex flex-wrap items-center gap-x-2 gap-y-1.5 px-3 py-1.5">{contextBar}</div>}
         <div className={cn("space-y-1.5 rounded-2xl bg-card p-2", contextBar && "border-t border-border/70")}>
           {/* Attachments Strip */}
-          {attachments.length > 0 && (
+          {(attachments.length > 0 || uploadingMedia) && (
             <div className="flex items-center gap-2 overflow-x-auto scrollbar-none pb-0.5">
+              {uploadingMedia && (
+                <div className="flex h-9 shrink-0 items-center gap-1.5 rounded-lg border border-primary/30 bg-primary/10 px-2.5 text-[11px] text-primary">
+                  <Loader2 className="size-3.5 animate-spin" />
+                  <span>جاري رفع الفيديو…</span>
+                </div>
+              )}
               {attachments.map((att) => (
                 <div
                   key={att.id}
@@ -363,7 +428,9 @@ export const UnifiedChatComposer: React.FC<UnifiedChatComposerProps> = ({
                     <img src={att.dataUrl} alt={att.name} className="size-full object-cover" />
                   ) : (
                     <>
-                      {att.type === "audio" ? (
+                      {att.type === "video" ? (
+                        <Video className="size-3.5 text-primary" />
+                      ) : att.type === "audio" ? (
                         <Mic className="size-3.5 text-primary" />
                       ) : att.type === "excel" ? (
                         <FileSpreadsheet className="size-3.5 text-primary" />
@@ -439,9 +506,10 @@ export const UnifiedChatComposer: React.FC<UnifiedChatComposerProps> = ({
               />
               <button
                 type="button"
+                disabled={uploadingMedia}
                 onClick={() => fileRef.current?.click()}
-                className="inline-flex h-7 items-center gap-1 rounded-md px-2 text-[11px] text-muted-foreground hover:bg-muted hover:text-foreground cursor-pointer"
-                title="إرفاق صورة أو صوت أو PDF أو Excel أو Word"
+                className="inline-flex h-7 items-center gap-1 rounded-md px-2 text-[11px] text-muted-foreground hover:bg-muted hover:text-foreground cursor-pointer disabled:opacity-50"
+                title="إرفاق صورة أو فيديو أو صوت أو PDF أو Excel أو Word"
                 aria-label="إرفاق ملف"
               >
                 <Paperclip className="size-3.5" />

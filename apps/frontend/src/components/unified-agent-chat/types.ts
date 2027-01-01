@@ -18,10 +18,11 @@ export interface UnifiedToolExecution {
 
 export interface UnifiedAttachment {
   id: string;
-  type: "image" | "audio" | "pdf" | "excel" | "word";
+  type: "image" | "video" | "audio" | "pdf" | "excel" | "word";
   mimeType: string;
   name: string;
   dataUrl: string;
+  url?: string;
 }
 
 export interface UnifiedTurnTelemetry {
