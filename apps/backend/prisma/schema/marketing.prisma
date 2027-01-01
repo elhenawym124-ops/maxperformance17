@@ -762,6 +762,15 @@ model FacebookComment {
   createdAt   DateTime  @default(now())
   isFiltered  Boolean   @default(false)
   filterReason String?   @db.Text
+  /// Comment this one answers, null when it is written on the post itself
+  parentId      String?
+  /// Picture, video or sticker sent with the comment or instead of text
+  attachmentUrl String?   @db.Text
+  /// ai | fixed | staff | facebook (answered by staff inside Facebook)
+  repliedBy     String?
+  /// Why the last reply was refused; null when it went out
+  replyError    String?   @db.Text
+  replyAttempts Int       @default(0)
   updatedAt   DateTime @updatedAt
   company     Company?  @relation(fields: [companyId], references: [id], onDelete: Cascade)
 
