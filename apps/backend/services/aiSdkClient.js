@@ -23,6 +23,8 @@ function normalizeAiServiceResponse(payload = {}) {
 }
 
 const CUSTOMER_CHANNELS = new Set(['whatsapp', 'facebook', 'messenger', 'instagram', 'telegram', 'web_chat']);
+/** Somebody wrote and left: nobody is there to press "try again". The staff chat and previews have that button. */
+const WAITS_FOR_SERVICE = new Set([...CUSTOMER_CHANNELS, 'tiktok', 'whatsapp_admin', 'telegram_admin']);
 
 /**
  * A customer who wrote and got no answer is a failure somebody must be able to see.
@@ -134,7 +136,7 @@ async function sendChatMessage(params) {
   try {
     result = await requestChatReply(params);
   } catch (error) {
-    report(error.message);
+    report([error.message, error.cause?.code].filter(Boolean).join(' '));
     throw error;
   }
   if (result?.status === 'escalated') {
@@ -164,7 +166,7 @@ async function requestChatReply({ companyId, customerId, message, threadId, chan
   });
   const token = getAiServiceToken();
 
-  const response = await fetch(url.toString(), {
+  const send = () => fetch(url.toString(), {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
@@ -177,6 +179,8 @@ async function requestChatReply({ companyId, customerId, message, threadId, chan
     body,
     signal: AbortSignal.timeout(120000),
   });
+  const waits = !dryRun && WAITS_FOR_SERVICE.has(String(channel || '').toLowerCase());
+  const response = waits ? await require('./aiServiceRetry').waitOutAiRestart(send) : await send();
 
   if (!response.ok) {
     const text = await response.text();

@@ -19,6 +19,7 @@ permissions:
       - "apps/backend/utils/agentToolLabels.json"
       - "apps/agent-desktop/src/renderer/lib/agentToolLabels.json"
       - "scripts/validate-agent-skills.js"
+      - "scripts/deploy-remote.sh"
   # main is tested inside deploy.yml, which waits for the result.
   workflow_call:
   push:
@@ -37,6 +38,7 @@ permissions:
       - "apps/backend/utils/agentToolLabels.json"
       - "apps/agent-desktop/src/renderer/lib/agentToolLabels.json"
       - "scripts/validate-agent-skills.js"
+      - "scripts/deploy-remote.sh"
   workflow_dispatch:
 
 concurrency:

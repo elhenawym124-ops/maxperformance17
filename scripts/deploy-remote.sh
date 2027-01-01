@@ -316,32 +316,56 @@ else
   echo "⚠️ Shared files not found, skipping..."
 fi
 
+# >>> AI restart (run by apps/ai-service/tests/test_deploy_restart.py)
+# While the AI service restarts nobody answers the customers: restart it only when it
+# would read something new, and let it finish the replies it is writing.
+AI_DIR=/var/www/ai-service
+
+# Everything the AI processes read when they start: their source, their .env and the
+# agent contracts on disk (this deploy's contracts land after the restart).
+ai_start_hash() {
+  {
+    echo "$AI_HASH"
+    cat "$AI_DIR/.env" 2>/dev/null || true
+    (cd /var/www/backend2/agents 2>/dev/null && find . -type f -exec sha256sum {} + | sort)
+  } | sha256sum | awk '{print $1}'
+}
+
+# AI_CHANGED=true is also how a forced deploy asks for everything again. A missing
+# .last_ai_service_hash means that a step of the last deploy failed and must be repeated.
+ai_runs_this_already() {
+  [ "${AI_CHANGED:-true}" != "true" ] && [ -d "$AI_DIR/.venv" ] &&
+    [ "$(cat "$AI_DIR/.last_ai_service_hash" 2>/dev/null)" = "$AI_HASH" ] &&
+    [ "$(cat "$AI_DIR/.last_ai_start_hash" 2>/dev/null)" = "$AI_START_HASH" ] &&
+    "$PM2_BIN" describe maxp-ai-service 2>/dev/null | grep -qF -- "$AI_CMD" &&
+    "$PM2_BIN" list | grep "maxp-ai-worker" | grep -q "online" &&
+    curl -sf -o /dev/null --max-time 5 http://127.0.0.1:8000/health
+}
+
+# PM2 cancels the replies being written. They may have booked an order already, so nothing
+# sends them again. SIGTERM makes uvicorn finish them and refuse new ones, which wait.
+finish_open_replies() {
+  local pid
+  pid="$(pgrep -f "$AI_DIR/.venv/bin/uvicorn src.main:app" | head -n 1)"
+  if [ -z "$pid" ] || ! kill -TERM "$pid" 2>/dev/null; then
+    echo "⚠️ maxp-ai-service process not found — nothing to finish"
+    return 0
+  fi
+  for _ in $(seq 1 20); do
+    kill -0 "$pid" 2>/dev/null || return 0
+    sleep 1
+  done
+  echo "⚠️ maxp-ai-service still had open replies after 20s — stopping it anyway"
+}
+# <<< AI restart
+
 # Move Python AI service files from staging
+AI_UNCHANGED=false
 if [ -f "$DEPLOY_STAGING/ai-service.tar.gz" ]; then
   echo "🐍 Extracting Python AI service files from tarball..."
-
-  if [ -f "/var/www/ai-service/.env" ]; then
-    sudo cp /var/www/ai-service/.env /tmp/ai_service_env_backup.env
-  fi
-
-  sudo mkdir -p /var/www/ai-service
   rm -rf "$DEPLOY_STAGING/ai_service_extract"
   mkdir -p "$DEPLOY_STAGING/ai_service_extract"
   tar -xzf "$DEPLOY_STAGING/ai-service.tar.gz" -C "$DEPLOY_STAGING/ai_service_extract"
-  sudo rsync -a --delete \
-    --exclude .env \
-    --exclude .venv \
-    --exclude ".last_*" \
-    "$DEPLOY_STAGING/ai_service_extract/ai-service/" /var/www/ai-service/
-
-  if [ -f "/tmp/ai_service_env_backup.env" ]; then
-    sudo cp /tmp/ai_service_env_backup.env /var/www/ai-service/.env
-  fi
-
-  sudo chown -R $USER:$USER /var/www/ai-service
-  test -f /var/www/ai-service/pyproject.toml
-  test -f /var/www/ai-service/src/main.py
-  echo "✅ Python AI service source is present at /var/www/ai-service"
 
   UV_BIN=""
   for candidate in /root/.local/bin/uv /usr/local/bin/uv; do
@@ -357,10 +381,40 @@ if [ -f "$DEPLOY_STAGING/ai-service.tar.gz" ]; then
     UV_BIN="/root/.local/bin/uv"
   fi
 
+  AI_CMD="$UV_BIN run uvicorn src.main:app --host 127.0.0.1 --port 8000"
+  AI_HASH=$(cd "$DEPLOY_STAGING/ai_service_extract/ai-service" && find . -type f -exec sha256sum {} + | sort | sha256sum | awk '{print $1}')
+  AI_START_HASH=$(ai_start_hash)
+  if ai_runs_this_already; then AI_UNCHANGED=true; fi
+fi
+
+if [ "$AI_UNCHANGED" = "true" ]; then
+  echo "⚡ AI service unchanged since it started — left running"
+elif [ -f "$DEPLOY_STAGING/ai-service.tar.gz" ]; then
+  rm -f "$AI_DIR/.last_ai_start_hash" # written again once the new one answers
+
+  if [ -f "/var/www/ai-service/.env" ]; then
+    sudo cp /var/www/ai-service/.env /tmp/ai_service_env_backup.env
+  fi
+
+  sudo mkdir -p /var/www/ai-service
+  sudo rsync -a --delete \
+    --exclude .env \
+    --exclude .venv \
+    --exclude ".last_*" \
+    "$DEPLOY_STAGING/ai_service_extract/ai-service/" /var/www/ai-service/
+
+  if [ -f "/tmp/ai_service_env_backup.env" ]; then
+    sudo cp /tmp/ai_service_env_backup.env /var/www/ai-service/.env
+  fi
+
+  sudo chown -R $USER:$USER /var/www/ai-service
+  test -f /var/www/ai-service/pyproject.toml
+  test -f /var/www/ai-service/src/main.py
+  echo "✅ Python AI service source is present at /var/www/ai-service"
+
   cd /var/www/ai-service
   # AI_CHANGED only covers the files of the last push: a superseded or failed push
   # would lose these steps. The hash is that of the last source that completed them.
-  AI_HASH=$(cd "$DEPLOY_STAGING/ai_service_extract/ai-service" && find . -type f -exec sha256sum {} + | sort | sha256sum | awk '{print $1}')
   if [ "${AI_CHANGED:-true}" = "true" ] || [ ! -d ".venv" ] || [ "$(cat .last_ai_service_hash 2>/dev/null)" != "$AI_HASH" ]; then
     AI_STEPS_OK=true
     echo "🐍 Installing/updating Python dependencies..."
@@ -393,7 +447,7 @@ if [ -f "$DEPLOY_STAGING/ai-service.tar.gz" ]; then
 
   echo "🔄 Starting/restarting maxp-ai-service in PM2..."
   if [ -n "$PM2_BIN" ]; then
-    AI_CMD="$UV_BIN run uvicorn src.main:app --host 127.0.0.1 --port 8000"
+    finish_open_replies
     # `restart` keeps the command a process was created with: recreate it when that changed.
     if "$PM2_BIN" describe maxp-ai-service 2>/dev/null | grep -qF -- "$AI_CMD"; then
       "$PM2_BIN" restart maxp-ai-service --update-env
@@ -430,16 +484,17 @@ if [ -f "$DEPLOY_STAGING/ai-service.tar.gz" ]; then
 
     echo "⏳ Waiting for maxp-ai-service health endpoint on http://127.0.0.1:8000/health..."
     AI_HEALTHY=false
-    for i in 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15; do
+    for i in $(seq 1 30); do
       if curl -s -o /dev/null -w "%{http_code}" --max-time 2 http://127.0.0.1:8000/health | grep -q "200"; then
         AI_HEALTHY=true
+        echo "$AI_START_HASH" > "$AI_DIR/.last_ai_start_hash"
         echo "✅ maxp-ai-service is healthy on port 8000 (attempt $i)"
         break
       fi
       sleep 1
     done
     if [ "$AI_HEALTHY" != "true" ]; then
-      echo "⚠️ maxp-ai-service did not return 200 within 15s — proceeding with non-fatal fallback (backend will retry)"
+      echo "⚠️ maxp-ai-service did not return 200 within 30s — proceeding with non-fatal fallback (backend will retry)"
     fi
     "$PM2_BIN" save || true
   fi

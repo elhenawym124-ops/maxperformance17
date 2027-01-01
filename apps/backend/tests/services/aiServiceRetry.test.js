@@ -3,6 +3,7 @@
 const {
   isTransientAiTransportError,
   retryAiTransport,
+  waitOutAiRestart,
   AI_SERVICE_UNREACHABLE_MESSAGE,
 } = require('../../services/aiServiceRetry');
 
@@ -27,6 +28,32 @@ describe('aiServiceRetry', () => {
       expect(isTransientAiTransportError(null)).toBe(false);
       expect(isTransientAiTransportError(Object.assign(new Error('الموديل لم يرجع رد صالح'), { code: 'AI_AGENT_EMPTY_REPLY' }))).toBe(false);
       expect(isTransientAiTransportError(new Error('400 Bad Request'))).toBe(false);
+    });
+  });
+
+  describe('waitOutAiRestart', () => {
+    const failure = (code) => Object.assign(new TypeError('fetch failed'), { cause: { code } });
+
+    it('keeps trying while nothing listens, then returns the one answer', async () => {
+      const send = jest.fn()
+        .mockRejectedValueOnce(failure('ECONNREFUSED'))
+        .mockRejectedValueOnce(failure('ECONNREFUSED'))
+        .mockResolvedValue('reply');
+      await expect(waitOutAiRestart(send, { pauseMs: 1 })).resolves.toBe('reply');
+      expect(send).toHaveBeenCalledTimes(3);
+    });
+
+    it('gives up when the service does not come back', async () => {
+      const send = jest.fn().mockRejectedValue(failure('ECONNREFUSED'));
+      await expect(waitOutAiRestart(send, { waitMs: 20, pauseMs: 5 })).rejects.toThrow('fetch failed');
+      expect(send.mock.calls.length).toBeGreaterThan(1);
+    });
+
+    // The service may have answered, or booked the order, before the line went dead.
+    it.each(['ECONNRESET', 'UND_ERR_SOCKET', 'ETIMEDOUT', 'EPIPE', undefined])('never sends again after %s', async (code) => {
+      const send = jest.fn().mockRejectedValue(failure(code));
+      await expect(waitOutAiRestart(send, { pauseMs: 1 })).rejects.toThrow('fetch failed');
+      expect(send).toHaveBeenCalledTimes(1);
     });
   });
 

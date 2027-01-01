@@ -60,12 +60,34 @@ async function retryAiTransport(fn, { attempts = 3, baseDelayMs = 400 } = {}) {
   throw lastError;
 }
 
+/**
+ * Waits for the AI service to come back instead of losing the message.
+ *
+ * Only a refused connection is tried again: nothing was listening, so nothing ran.
+ * After any other failure the reply may have been written, or an order booked, and
+ * sending it again would give the customer two. 60 seconds cover a restart (up to 20 to
+ * finish open replies, then about 20 to load) and leave 60 for the reply itself before
+ * facebookDebounceService unlocks the conversation (120), which would allow a second one.
+ */
+async function waitOutAiRestart(fn, { waitMs = 60000, pauseMs = 1000 } = {}) {
+  const deadline = Date.now() + waitMs;
+  for (;;) {
+    try {
+      return await fn();
+    } catch (error) {
+      if (error?.cause?.code !== 'ECONNREFUSED' || Date.now() >= deadline) throw error;
+      await sleep(pauseMs);
+    }
+  }
+}
+
 const AI_SERVICE_UNREACHABLE_MESSAGE =
   'المساعد بيستعيد نفسه دلوقتي — جرّب تبعت الرسالة تاني بعد لحظات.';
 
 module.exports = {
   isTransientAiTransportError,
   retryAiTransport,
+  waitOutAiRestart,
   AI_SERVICE_UNREACHABLE_MESSAGE,
   TRANSIENT_CODES,
 };

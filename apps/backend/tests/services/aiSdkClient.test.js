@@ -140,6 +140,66 @@ describe('aiSdkClient', () => {
     });
   });
 
+  // A real server and the real fetch: what matters is which failures count as "never arrived".
+  describe('a message sent while the AI service restarts', () => {
+    const http = require('http');
+    const recordToolIncident = jest.fn();
+    let server;
+    let asked;
+    const start = (port, onAsk) => new Promise((resolve) => {
+      server = http.createServer((req, res) => {
+        asked += 1;
+        onAsk(req, res);
+      }).listen(port, '127.0.0.1', () => resolve(server.address().port));
+    });
+    const stop = () => new Promise((resolve) => { server.closeAllConnections(); server.close(resolve); });
+    const answer = (_req, res) => res.end(JSON.stringify({ status: 'ok', reply: 'أهلا' }));
+    const send = (extra = {}) => require('../../services/aiSdkClient').sendChatMessage({
+      companyId: 'c1', customerId: 'u1', message: 'hi', threadId: 'conv1', channel: 'FACEBOOK', ...extra,
+    });
+
+    beforeEach(async () => {
+      global.fetch = originalFetch;
+      process.env.AI_SERVICE_TOKEN = 'shared-secret';
+      recordToolIncident.mockClear();
+      jest.doMock('../../services/aiIncidentsService', () => ({ CUSTOMER_REPLY_FAILED: 'CUSTOMER_REPLY_FAILED', recordToolIncident }));
+      asked = 0;
+      const port = await start(0, answer);
+      process.env.AI_SERVICE_URL = `http://localhost:${port}`; // as on the server: two addresses, one listener
+      await stop();
+      server.port = port;
+    });
+    afterEach(async () => {
+      jest.dontMock('../../services/aiIncidentsService');
+      if (server.listening) await stop();
+    });
+
+    test('is answered once when the service is back', async () => {
+      const reply = send();
+      await new Promise((resolve) => setTimeout(resolve, 1500));
+      await start(server.port, answer);
+      await expect(reply).resolves.toMatchObject({ reply: 'أهلا' });
+      expect(asked).toBe(1);
+      expect(recordToolIncident).not.toHaveBeenCalled();
+    });
+
+    test('is not sent again when the line drops after it arrived, and says why', async () => {
+      await start(server.port, (req) => req.socket.destroy());
+      await expect(send()).rejects.toThrow('fetch failed');
+      await new Promise((resolve) => setTimeout(resolve, 1500));
+      expect(asked).toBe(1);
+      expect(recordToolIncident).toHaveBeenCalledWith(expect.objectContaining({
+        errorMessage: expect.stringMatching(/^fetch failed (ECONNRESET|UND_ERR_SOCKET)$/),
+      }));
+    });
+
+    test.each([['the staff chat', { channel: 'merchant' }], ['a reply preview', { dryRun: true }]])('%s fails at once: a person is watching', async (_who, extra) => {
+      const before = Date.now();
+      await expect(send(extra)).rejects.toThrow('fetch failed');
+      expect(Date.now() - before).toBeLessThan(900);
+    });
+  });
+
   describe('R2-C1: getDraft authoritative lookup', () => {
     beforeEach(() => {
       process.env.AI_SERVICE_TOKEN = 'shared-secret';

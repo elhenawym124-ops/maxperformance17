@@ -170,7 +170,7 @@ jobs:
           LIVE=$(curl -fsS --max-time 15 -A "Mozilla/5.0 (maxp-deploy)" https://maxp.online/api/health 2>/dev/null \
             | python3 -c "import sys,json;print(json.load(sys.stdin)['build']['gitSha'])" 2>/dev/null || true)
           if [ -n "$LIVE" ] && git cat-file -e "$LIVE^{commit}" 2>/dev/null \
-            && git diff --quiet "$LIVE" "$COMMIT_SHA" -- apps/ai-service apps/backend/agents; then
+            && git diff --quiet "$LIVE" "$COMMIT_SHA" -- apps/ai-service apps/backend/agents scripts/deploy-remote.sh; then
             echo "ai-tests-needed=false" >> "$GITHUB_OUTPUT"
           else
             echo "ai-tests-needed=true" >> "$GITHUB_OUTPUT"
