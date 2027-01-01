@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from collections import OrderedDict
 from typing import Any, Literal
 import structlog
 from agent_framework import FunctionTool
@@ -12,7 +13,12 @@ class TaskItem(BaseModel):
     id: int = Field(description="Sequential 1-based task ID")
     title: str = Field(description="Clear, actionable task description")
     status: Literal["PENDING", "IN_PROGRESS", "DONE", "BLOCKED"] = Field(
-        default="PENDING", description="Current execution state of the step"
+        default="PENDING",
+        description="Current execution state of the step. BLOCKED: it waits for an approval or for the person",
+    )
+    note: str | None = Field(
+        default=None,
+        description="Ids, figures or links this step produced that later steps need; kept for the next turns",
     )
 
 
@@ -30,10 +36,32 @@ class ManageTodoInput(BaseModel):
         description="Ordered list of tasks in the checklist with their statuses",
     )
     company_id: str | None = Field(default=None, description="Tenant ID (auto-injected)")
+    conversation_id: str | None = Field(default=None, description="Conversation ID (auto-injected)")
 
 
-# In-memory store for active session plans per tenant
-_ACTIVE_TODO_PLANS: dict[str, dict[str, Any]] = {}
+# One plan per conversation: two agents of a company used to overwrite each other's. After a restart
+# `staff_execution.open_plan_block` reads it back from the stored chat.
+_ACTIVE_TODO_PLANS: OrderedDict[str, dict[str, Any]] = OrderedDict()
+_MAX_PLANS = 500
+
+
+def conversation_key(company_id: str | None, conversation_id: str | None) -> str:
+    return f"{company_id or 'default_tenant'}:{conversation_id or ''}"
+
+
+def remembered_plan(key: str) -> dict[str, Any] | None:
+    return _ACTIVE_TODO_PLANS.get(key)
+
+
+def remember_plan(key: str, plan: dict[str, Any]) -> None:
+    _ACTIVE_TODO_PLANS[key] = plan
+    _ACTIVE_TODO_PLANS.move_to_end(key)
+    while len(_ACTIVE_TODO_PLANS) > _MAX_PLANS:
+        _ACTIVE_TODO_PLANS.popitem(last=False)
+
+
+def _steps(tasks: list[TaskItem]) -> list[dict[str, Any]]:
+    return [t.model_dump(exclude_none=True) for t in tasks]
 
 
 async def manage_todo(input_data: ManageTodoInput) -> dict[str, Any]:
@@ -41,21 +69,14 @@ async def manage_todo(input_data: ManageTodoInput) -> dict[str, Any]:
     Creates, tracks, and updates multi-step execution plans for complex strategic missions,
     giving the user live progress visibility and preventing the agent from dropping steps.
     """
-    company_id = input_data.company_id or "default_tenant"
+    key = conversation_key(input_data.company_id, input_data.conversation_id)
     action = input_data.action
 
     if action == "create":
         if not input_data.tasks:
             return {"success": False, "error": "tasks list is required to create a plan"}
 
-        tasks_list = [
-            {
-                "id": t.id,
-                "title": t.title,
-                "status": t.status,
-            }
-            for t in input_data.tasks
-        ]
+        tasks_list = _steps(input_data.tasks)
 
         plan = {
             "title": input_data.plan_title or "خطة العمل التنفيذية",
@@ -63,7 +84,7 @@ async def manage_todo(input_data: ManageTodoInput) -> dict[str, Any]:
             "total_tasks": len(tasks_list),
             "completed_tasks": sum(1 for t in tasks_list if t["status"] == "DONE"),
         }
-        _ACTIVE_TODO_PLANS[company_id] = plan
+        remember_plan(key, plan)
 
         return {
             "success": True,
@@ -73,19 +94,12 @@ async def manage_todo(input_data: ManageTodoInput) -> dict[str, Any]:
         }
 
     elif action == "update":
-        existing = _ACTIVE_TODO_PLANS.get(company_id)
+        existing = remembered_plan(key)
         if not existing and not input_data.tasks:
             return {"success": False, "error": "No existing plan found to update"}
 
         if input_data.tasks:
-            tasks_list = [
-                {
-                    "id": t.id,
-                    "title": t.title,
-                    "status": t.status,
-                }
-                for t in input_data.tasks
-            ]
+            tasks_list = _steps(input_data.tasks)
             existing_title = input_data.plan_title or (existing["title"] if existing else "خطة العمل")
             plan = {
                 "title": existing_title,
@@ -93,7 +107,7 @@ async def manage_todo(input_data: ManageTodoInput) -> dict[str, Any]:
                 "total_tasks": len(tasks_list),
                 "completed_tasks": sum(1 for t in tasks_list if t["status"] == "DONE"),
             }
-            _ACTIVE_TODO_PLANS[company_id] = plan
+            remember_plan(key, plan)
             return {
                 "success": True,
                 "action": "update",
@@ -104,7 +118,7 @@ async def manage_todo(input_data: ManageTodoInput) -> dict[str, Any]:
         return {"success": True, "action": "update", "plan": existing}
 
     else:  # get
-        plan = _ACTIVE_TODO_PLANS.get(company_id)
+        plan = remembered_plan(key)
         if not plan:
             return {
                 "success": True,

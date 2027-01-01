@@ -104,6 +104,7 @@ class PipelineContext:
     history_compacted: bool = False
     history_dropped_count: int = 0
     offered_tool_count: int = 0
+    finish_checked: bool = False  # The one "finish the task" check of this turn was used (staff_execution)
     final_reply: str | None = None
     # Provenance of final_reply: "model" | "synthesized" (LLM rewrite) | "template".
     # "template" is never delivered — the API turns it into an error instead.

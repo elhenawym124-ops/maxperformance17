@@ -687,6 +687,14 @@ You are continuing an existing conversation on Facebook Messenger that was previ
                     fetch_recent_escalations_for_context,
                 )
 
+                from src.pipeline.staff_execution import open_plan_block, serves_staff, staff_execution_block
+
+                if serves_staff(ctx):
+                    static_sections.append(("staff_execution", f"\n{staff_execution_block(ctx.agent)}"))
+                    open_plan = await open_plan_block(ctx)
+                    if open_plan:
+                        dynamic_sections.append(("open_plan", open_plan))
+
                 static_sections.append(("platform_support_policy", f"\n{PLATFORM_SUPPORT_POLICY_BLOCK}"))
                 _agent_id = getattr(getattr(ctx, "agent", None), "id", None)
                 pending_updates = await fetch_pending_merchant_updates(

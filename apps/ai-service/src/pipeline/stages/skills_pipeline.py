@@ -14,6 +14,14 @@ from pydantic import ValidationError
 from src.guardrails.input import INPUT_GUARDRAILS
 from src.llm.client import LLMClient, ProviderResponse
 from src.pipeline.save_claim import claims_unsent_save, save_claim_followup
+from src.pipeline.staff_execution import (
+    CONTINUE_PAST_APPROVAL,
+    STAFF_FOLLOWUP_DIRECTIVE,
+    finish_followup,
+    refused_after_check,
+    serves_staff,
+    stops_early,
+)
 from src.pipeline.stopped_tool import _auto_flag_unbacked_enabled, hand_over_if_promised
 from src.pipeline.customer_reply_guards import hand_over_unbacked_followup_promise
 from src.tools.agent_budget import (
@@ -102,6 +110,19 @@ def _is_customer_or_preview(ctx: PipelineContext) -> bool:
         getattr(ctx, "channel", None),
         mem_ctx if isinstance(mem_ctx, dict) else None,
     )
+
+
+def _past_approval(ctx: PipelineContext) -> str:
+    return CONTINUE_PAST_APPROVAL if serves_staff(ctx) else ""
+
+
+def _should_finish(ctx: PipelineContext, reply: str | None, executed: list[dict[str, Any]]) -> bool:
+    """Ask a staff run once per turn to go on, when its reply stops before the task is done."""
+    if ctx.finish_checked or ctx.dry_run or not serves_staff(ctx) or not stops_early(reply, executed, ctx.message):
+        return False
+    ctx.finish_checked = True
+    logger.info("staff_reply_stops_early", company_id=ctx.company_id, executed=len(executed))
+    return True
 
 
 def _is_customer_preview(ctx: PipelineContext) -> bool:
@@ -201,6 +222,8 @@ def _is_customer_run(ctx: PipelineContext) -> bool:
 
 def _agent_open_mode(ctx: PipelineContext) -> bool:
     """True when this agent's config lets write tools run without approval."""
+    if getattr(ctx, "finish_checked", False):
+        return False  # the agent's own suggestion, see staff_execution
     agent = getattr(ctx, "agent", None)
     config = getattr(agent, "config", None) or {}
     if isinstance(config, dict):
@@ -288,6 +311,16 @@ async def _execute_one_tool(ctx: PipelineContext, registry: Any, tc: dict) -> di
     if not tool:
         logger.warning("unknown_tool_called", name=func_name)
         return {"tool": func_name, "status": "unknown"}
+
+    if getattr(ctx, "finish_checked", False) and refused_after_check(func_name, tool, arguments):
+        logger.info("unasked_write_refused", tool=func_name, company_id=ctx.company_id)
+        return {
+            "tool": func_name,
+            "status": "forbidden",
+            "_args_sig": args_sig,
+            "error": "The person did not ask for this action yet. Say in one short line what you would do and let them decide.",
+            "result": {"success": False, "error": "NEEDS_THE_PERSONS_WORD"},
+        }
 
     if await is_tool_blocked(ctx.company_id, func_name):
         logger.warning("tool_blocked_by_platform_switch", tool=func_name, company_id=ctx.company_id)
@@ -586,6 +619,8 @@ async def _execute_one_tool(ctx: PipelineContext, registry: Any, tc: dict) -> di
             "agent_role": str(getattr(getattr(ctx, "agent", None), "role", "") or "") or None,
             "held_tools": [spec["function"]["name"] for spec in getattr(ctx, "tool_specs", None) or []],
         }
+    if _canonical_name(func_name) == "manage_todo":
+        arguments = {**arguments, "conversation_id": str(ctx.conversation_id or ctx.thread_id or "")}
     if _canonical_name(func_name) == "update_agent_capabilities":
         # How long the agent keeps a tool is the owner's choice, and which conversation it is lent to is a fact.
         arguments = {k: v for k, v in arguments.items() if k not in ("duration", "thread_id")}
@@ -714,7 +749,7 @@ async def _execute_one_tool(ctx: PipelineContext, registry: Any, tc: dict) -> di
                 and not agency_decision.get("auto_execute")
             )
             agency_fallback_reason = agency_decision.get("fallback_reason")
-            if agency_decision.get("auto_execute"):
+            if agency_decision.get("auto_execute") and not getattr(ctx, "finish_checked", False):
                 logger.info(
                     "agency_action_auto_approved",
                     name=canonical_name,
@@ -801,7 +836,8 @@ async def _execute_one_tool(ctx: PipelineContext, registry: Any, tc: dict) -> di
                     "INSTRUCTION_UPDATE_PENDING_APPROVAL: No error occurred. Summarize the proposed change "
                     "in two concise lines in the user's language and ask them to approve and execute it via "
                     "the approval card. Never claim the update already applied or ask for manual editing."
-                ),
+                )
+                + _past_approval(ctx),
             }
             return {"tool": func_name, **awaiting, "result": awaiting}
 
@@ -826,7 +862,8 @@ async def _execute_one_tool(ctx: PipelineContext, registry: Any, tc: dict) -> di
                 "message": (
                     "TOOL_REQUEST_PENDING_APPROVAL: No error occurred. Tell the user in one or two lines, in their language, what you "
                     "need and why, and that you continue once they approve the card. You do not have it yet: never claim you used it."
-                ),
+                )
+                + _past_approval(ctx),
             }
             return {"tool": func_name, **awaiting, "result": awaiting}
 
@@ -1025,6 +1062,7 @@ async def _execute_one_tool(ctx: PipelineContext, registry: Any, tc: dict) -> di
                 "that the action is prepared and awaiting their approval, with a concise summary of what "
                 "will happen once approved. Never claim the action already executed, never apologize for "
                 "a failure, and never tell the user to contact support."
+                + _past_approval(ctx)
             ),
         }
         return {"tool": func_name, **awaiting, "result": awaiting}
@@ -1098,6 +1136,9 @@ async def _run_under_trust_policy(
     canonical = canonical_tool_name(func_name)
     # A preview never writes, and MCP actions cannot run through approvals at all.
     if _is_customer_preview(ctx) or getattr(ctx, "dry_run", False) or canonical.startswith("mcp_"):
+        return None
+    # Saved approvals cover what people ask for, not the agent's own suggestion (staff_execution).
+    if getattr(ctx, "finish_checked", False):
         return None
     # A customer who wants another size or colour has come through as a cancellation, so an order is
     # cancelled unattended only when a signed-in member of staff asked. The backend refuses it too, but
@@ -2124,9 +2165,20 @@ async def process_with_skills(ctx: PipelineContext) -> PipelineContext:
             messages = await _build_followup_messages(ctx, provider_response, [])
             messages[-1:] = save_claim_followup(provider_response.text, tools=tool_dicts)
             provider_response = await _raw_llm_call(ctx, messages, tools=tool_dicts, tool_choice="auto")
+        elif tool_dicts and _should_finish(ctx, provider_response.text, []):
+            messages = await _build_followup_messages(ctx, provider_response, [])
+            messages[-1:] = finish_followup(provider_response.text, [])
+            try:
+                again = await _raw_llm_call(ctx, messages, tools=tool_dicts, tool_choice="auto")
+                if (again.text or "").strip() or again.tool_calls:
+                    provider_response = again
+            except Exception as check_err:
+                # The reply was good enough to send before the check, so it still is.
+                logger.warning("finish_check_call_failed", error=str(check_err)[:200])
 
     # 5. Handle tool calls
     executed: list[dict] = []
+    checked_reply, checked_at = "", 0  # the reply the finish check questioned, and how many tools had run by then
     if provider_response.tool_calls:
         logger.info(
             "skills_pipeline_tool_calls",
@@ -2352,6 +2404,9 @@ async def process_with_skills(ctx: PipelineContext) -> PipelineContext:
                     save_checked = True
                     max_rounds += 2  # the save call, then the reply about it
                     followup_messages += save_claim_followup(final_response.text, tools=tool_dicts)
+                elif current_round < max_rounds and len(executed) < call_cap and _should_finish(ctx, final_response.text, executed):
+                    checked_reply, checked_at = final_response.text, len(executed)
+                    followup_messages += finish_followup(final_response.text, executed)
                 else:
                     break
             else:
@@ -2366,6 +2421,8 @@ async def process_with_skills(ctx: PipelineContext) -> PipelineContext:
                     })
                     final_response = await _raw_llm_call(ctx, followup_messages, tools=[], tool_choice="none")
 
+            if checked_reply and len(executed) == checked_at and not (final_response.text or "").strip():
+                final_response = ProviderResponse(text=checked_reply)
             if not final_response.text:
                 logger.warning("skills_pipeline_followup_empty_retrying")
                 text_messages = _strip_tool_messages(followup_messages, executed)
@@ -2379,7 +2436,8 @@ async def process_with_skills(ctx: PipelineContext) -> PipelineContext:
             ctx.llm_response = final_response.text or ""
         except Exception as e:
             logger.error("skills_pipeline_followup_failed", error=str(e), exc_info=True)
-            ctx.final_reply = await _synthesize_fallback_reply(ctx, executed)
+            keep = checked_reply if len(executed) == checked_at else ""
+            ctx.final_reply = keep or await _synthesize_fallback_reply(ctx, executed)
     elif provider_response.text:
         ctx.final_reply = provider_response.text
         ctx.llm_response = provider_response.text
@@ -3315,7 +3373,7 @@ async def _build_followup_messages(
     agent_instructions = get_agent_instructions(ctx.agent) if ctx.agent else ""
     # Reuse the exact enriched system prompt from _llm_call to preserve prefix cache
     system_prompt = ctx.system_prompt or agent_instructions or _generic_system_prompt()
-    followup_directive = _get_followup_directive(ctx.agent)
+    followup_directive = _get_followup_directive(ctx.agent, staff=serves_staff(ctx))
 
     pinned_prefix = getattr(ctx, "_turn_prefix_messages", None)
     if isinstance(pinned_prefix, list) and pinned_prefix:
@@ -3540,7 +3598,7 @@ Guidelines:
 5. Follow the language and tone set in your agent instructions."""
 
 
-def _get_followup_directive(agent: Any) -> str:
+def _get_followup_directive(agent: Any, *, staff: bool = False) -> str:
     """Return a domain-agnostic follow-up synthesis directive.
 
     Domain-specific rules (e.g. commerce bundle pricing, hotel booking rules,
@@ -3557,6 +3615,8 @@ def _get_followup_directive(agent: Any) -> str:
         if custom and isinstance(custom, str) and custom.strip():
             return custom.strip()
 
+    if staff:
+        return STAFF_FOLLOWUP_DIRECTIVE
     return (
         "Write a natural reply grounded strictly in the tool results above, "
         "following the language, dialect, tone, and domain rules defined in your agent instructions. "
