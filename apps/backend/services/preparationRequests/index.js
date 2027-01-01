@@ -76,7 +76,7 @@ const waitingOrderIds = async ({ prisma = getSharedPrismaClient(), companyId, or
 
 const sourceOf = (userId) => {
   const id = String(userId || '');
-  if (id === 'SYSTEM_WHATSAPP') return 'CUSTOMER';
+  if (id === 'SYSTEM_WHATSAPP' || id === 'SYSTEM_VOICE_CALL') return 'CUSTOMER';
   return !id || id.startsWith('SYSTEM') ? 'SYSTEM' : 'STAFF';
 };
 

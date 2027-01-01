@@ -535,27 +535,41 @@ async function handleVoiceToolCall({ companyId, orderId, guestOrderId, orderNumb
     }
 
     case 'order_cancel': {
-      let result = null;
-      if (targetInfo.orderId) {
-        result = await orderConfirmationService.cancelOrder(
-          companyId,
-          targetInfo.orderId,
-          parameters.reason || 'إلغاء بناء على رغبة العميل أثناء المكالمة الهاتفية'
-        );
-      } else if (targetInfo.guestOrderId) {
-        result = await prisma.guestOrder.update({
-          where: { id: targetInfo.guestOrderId },
-          data: { status: 'CANCELLED' },
-        });
+      // The same door as every other cancel: it refuses a parcel that has left, asks the
+      // warehouse once it has started, and cancels the waybill.
+      const orderService = require('../orderService');
+      const change = [
+        companyId,
+        'CANCELLED',
+        parameters.reason || 'إلغاء بناء على رغبة العميل أثناء المكالمة الهاتفية',
+        'SYSTEM_VOICE_CALL',
+        'مكالمة الذكاء الاصطناعي',
+        null,
+      ];
+      const options = { source: 'voice_bot' };
+      let result;
+      try {
+        result = targetInfo.orderId
+          ? await orderService.updateOrderStatus(targetInfo.orderId, ...change, false, options)
+          : await orderService.updateGuestOrderStatus(targetInfo.guestOrderId, ...change, options);
+      } catch (error) {
+        // The customer is on the line: the agent needs something to say, not a failed request.
+        console.error(`[VOICE-CALL] Could not cancel order ${targetInfo.orderNumber}:`, error.message);
+        return {
+          success: false,
+          error: error.statusCode && error.statusCode < 500 ? error.message : 'تعذر إلغاء الطلب الآن، وسيتواصل معك أحد الموظفين',
+        };
       }
 
       await voiceCallQueue.suppressForOrder(companyId, targetInfo.orderNumber);
 
+      const waiting = result?.workflowStatus === 'pending' || result?.status === 'PENDING_CANCELLATION';
       return {
         success: true,
-        orderStatus: 'CANCELLED',
-        message: 'تم إلغاء الطلب بناء على رغبة العميل',
-        details: result,
+        orderStatus: waiting ? 'PENDING_CANCELLATION' : 'CANCELLED',
+        message: waiting
+          ? 'تم تسجيل طلب الإلغاء، والطلب قيد التجهيز وسيُراجع قبل الإلغاء'
+          : 'تم إلغاء الطلب بناء على رغبة العميل',
       };
     }
 
