@@ -132,7 +132,8 @@ class TestMultiAgentConcurrency(unittest.TestCase):
 
         self.assertEqual(len(results), 15)
         self.assertEqual(len(set(results)), 15, "Advisory-locked order creation must generate strictly unique sequential numbers")
-        self.assertEqual(results, list(range(501, 516)), "Order numbers must be strictly sequential (501 to 515)")
+        # Threads may take the lock in any order; the numbers must still have no gap.
+        self.assertEqual(sorted(results), list(range(501, 516)), "Order numbers must be strictly sequential (501 to 515)")
 
 
 if __name__ == "__main__":
