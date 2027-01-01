@@ -1123,7 +1123,7 @@ CURATED_CAPABILITIES: list[dict] = [
         "app_slug": "treasury-expenses-pro",
         "risk_level": "read",
         "exposure_state": "active",
-        "roles": ["EXECUTIVE_ASSISTANT"],
+        "roles": ["EXECUTIVE_ASSISTANT", "AGENCY_MANAGER", "SUPER_ORCHESTRATOR"],
         "source": "curated",
     },
     {
@@ -1144,7 +1144,7 @@ CURATED_CAPABILITIES: list[dict] = [
         "app_slug": "treasury-expenses-pro",
         "risk_level": "read",
         "exposure_state": "active",
-        "roles": ["EXECUTIVE_ASSISTANT"],
+        "roles": ["EXECUTIVE_ASSISTANT", "AGENCY_MANAGER", "SUPER_ORCHESTRATOR"],
         "source": "curated",
     },
     {
@@ -1166,7 +1166,190 @@ CURATED_CAPABILITIES: list[dict] = [
         "app_slug": "treasury-expenses-pro",
         "risk_level": "read",
         "exposure_state": "active",
-        "roles": ["EXECUTIVE_ASSISTANT"],
+        "roles": ["EXECUTIVE_ASSISTANT", "AGENCY_MANAGER", "SUPER_ORCHESTRATOR"],
+        "source": "curated",
+    },
+    {
+        "name": "bridge_get_treasury_accounts",
+        "domain": "treasury",
+        "description_en": (
+            "List active company treasury accounts and vaults with their IDs, names, types (CASH/BANK/WALLET), "
+            "currencies, current balances, and totalBalance across all accounts. READ-ONLY."
+        ),
+        "usage_hint_ar": "استعراض أرصدة الخزائن والحسابات البنكية والمحافظ النشطة في الشركة (قراءة فقط)",
+        "endpoint": "/api/v1/treasury/accounts",
+        "http_method": "GET",
+        "input_schema": {
+            "type": "object",
+            "properties": {},
+        },
+        "permission_key": "treasury.view",
+        "app_slug": "treasury-expenses-pro",
+        "risk_level": "read",
+        "exposure_state": "active",
+        "roles": ["EXECUTIVE_ASSISTANT", "AGENCY_MANAGER", "SUPER_ORCHESTRATOR"],
+        "source": "curated",
+    },
+    {
+        "name": "bridge_get_treasury_ledger",
+        "domain": "treasury",
+        "description_en": (
+            "Read company treasury ledger transactions (deposits, withdrawals, expenses, transfers, agency collections and reversals) "
+            "with runningBalance, referenceType, referenceId, description, and date range filtering (startDate, endDate in YYYY-MM-DD). READ-ONLY."
+        ),
+        "usage_hint_ar": "قراءة دفتر حركات الخزينة والرصيد التراكمي مع الفلترة بالفترة الزمنية والمرجع والبحث باسم العميل (قراءة فقط)",
+        "endpoint": "/api/v1/treasury/ledger",
+        "http_method": "GET",
+        "input_schema": {
+            "type": "object",
+            "properties": {
+                "treasuryAccountId": {"type": "string", "description": "Filter by treasury account/vault ID"},
+                "type": {"type": "string", "description": "Transaction type (e.g. COLLECTION, EXPENSE, DEPOSIT, WITHDRAWAL, TRANSFER_IN, TRANSFER_OUT)"},
+                "referenceType": {"type": "string", "description": "Filter by source reference type (e.g. AGENCY_CLIENT_PAYMENT, AGENCY_PAYMENT_REVERSAL)"},
+                "referenceId": {"type": "string", "description": "Filter by source reference ID (e.g. paymentId)"},
+                "search": {"type": "string", "description": "Search description (e.g. client name) or referenceId"},
+                "startDate": {"type": "string", "description": "Filter on or after date (YYYY-MM-DD)"},
+                "endDate": {"type": "string", "description": "Filter on or before date (YYYY-MM-DD)"},
+                "sortOrder": {"type": "string", "description": "Sort order: desc (default) or asc"},
+                "page": {"type": "integer", "description": "Page number (default 1)"},
+                "limit": {"type": "integer", "description": "Max results per page (default 50)"},
+            },
+        },
+        "permission_key": "treasury.view",
+        "app_slug": "treasury-expenses-pro",
+        "risk_level": "read",
+        "exposure_state": "active",
+        "roles": ["EXECUTIVE_ASSISTANT", "AGENCY_MANAGER", "SUPER_ORCHESTRATOR"],
+        "source": "curated",
+    },
+    # ── Accounting & General Ledger ────────────────────────────────────
+    {
+        "name": "bridge_get_accounting_accounts",
+        "domain": "accounting",
+        "description_en": (
+            "List Chart of Accounts (COA) entries for the company with account codes, names, types (ASSET, LIABILITY, EQUITY, REVENUE, EXPENSE), "
+            "and postable flags. READ-ONLY."
+        ),
+        "usage_hint_ar": "استعراض شجرة الحسابات وأكوادها وأنواعها في النظام المحاسبي (قراءة فقط)",
+        "endpoint": "/api/v1/accounting/accounts",
+        "http_method": "GET",
+        "input_schema": {
+            "type": "object",
+            "properties": {
+                "type": {"type": "string", "description": "Filter by AccountType: ASSET, LIABILITY, EQUITY, REVENUE, EXPENSE"},
+                "isPostable": {"type": "boolean", "description": "Filter postable leaf accounts"},
+                "isActive": {"type": "boolean", "description": "Filter active accounts"},
+                "search": {"type": "string", "description": "Search by account code or name"},
+            },
+        },
+        "permission_key": "accounting.view",
+        "app_slug": "accounting",
+        "risk_level": "read",
+        "exposure_state": "active",
+        "roles": ["EXECUTIVE_ASSISTANT", "AGENCY_MANAGER", "SUPER_ORCHESTRATOR"],
+        "source": "curated",
+    },
+    {
+        "name": "bridge_get_accounting_entries",
+        "domain": "accounting",
+        "description_en": (
+            "List double-entry accounting journal entries with their debit/credit lines, status (DRAFT, POSTED, VOID), "
+            "sourceType, sourceId, reversalOfId, narration, and date range filtering (startDate, endDate in YYYY-MM-DD). READ-ONLY."
+        ),
+        "usage_hint_ar": "قراءة قيود دفتر اليومية المحاسبية وسطور المدين والدائن والقيود العكسية مع الفلترة بالفترة والمصدر (قراءة فقط)",
+        "endpoint": "/api/v1/accounting/entries",
+        "http_method": "GET",
+        "input_schema": {
+            "type": "object",
+            "properties": {
+                "status": {"type": "string", "description": "Entry status: DRAFT, POSTED, or VOID"},
+                "sourceType": {"type": "string", "description": "Source type (e.g. AGENCY_CLIENT_PAYMENT, ORDER, EXPENSE, MANUAL)"},
+                "sourceId": {"type": "string", "description": "Source document/payment ID"},
+                "startDate": {"type": "string", "description": "Filter entries on or after date (YYYY-MM-DD)"},
+                "endDate": {"type": "string", "description": "Filter entries on or before date (YYYY-MM-DD)"},
+                "search": {"type": "string", "description": "Search entryNumber or narration (e.g. client name)"},
+                "page": {"type": "integer", "description": "Page number (default 1)"},
+                "limit": {"type": "integer", "description": "Max entries per page (default 50)"},
+            },
+        },
+        "permission_key": "accounting.view",
+        "app_slug": "accounting",
+        "risk_level": "read",
+        "exposure_state": "active",
+        "roles": ["EXECUTIVE_ASSISTANT", "AGENCY_MANAGER", "SUPER_ORCHESTRATOR"],
+        "source": "curated",
+    },
+    {
+        "name": "bridge_get_accounting_entry_detail",
+        "domain": "accounting",
+        "description_en": (
+            "Get full details and debit/credit lines of a single accounting journal entry by its ID. READ-ONLY."
+        ),
+        "usage_hint_ar": "عرض تفاصيل قيد يومية واحد وسطوره المحاسبية بالمعرف (قراءة فقط)",
+        "endpoint": "/api/v1/accounting/entries/:id",
+        "http_method": "GET",
+        "path_params": ["id"],
+        "input_schema": {
+            "type": "object",
+            "properties": {
+                "id": {"type": "string", "description": "Journal entry ID"},
+            },
+            "required": ["id"],
+        },
+        "permission_key": "accounting.view",
+        "app_slug": "accounting",
+        "risk_level": "read",
+        "exposure_state": "active",
+        "roles": ["EXECUTIVE_ASSISTANT", "AGENCY_MANAGER", "SUPER_ORCHESTRATOR"],
+        "source": "curated",
+    },
+    {
+        "name": "bridge_get_accounting_ledger",
+        "domain": "accounting",
+        "description_en": (
+            "Get General Ledger statement for one accounting accountId with openingBalance, period movements, "
+            "runningBalance, and closingBalance for a date range (startDate, endDate in YYYY-MM-DD). READ-ONLY."
+        ),
+        "usage_hint_ar": "قراءة كشف حساب الأستاذ العام لحساب محاسبي معين خلال فترة زمنية مع الرصيد الافتتاحي والختامي (قراءة فقط)",
+        "endpoint": "/api/v1/accounting/reports/ledger",
+        "http_method": "GET",
+        "input_schema": {
+            "type": "object",
+            "properties": {
+                "accountId": {"type": "string", "description": "Accounting account ID (from bridge_get_accounting_accounts)"},
+                "startDate": {"type": "string", "description": "Period start date (YYYY-MM-DD)"},
+                "endDate": {"type": "string", "description": "Period end date (YYYY-MM-DD)"},
+            },
+            "required": ["accountId"],
+        },
+        "permission_key": "accounting.reports.view",
+        "app_slug": "accounting",
+        "risk_level": "read",
+        "exposure_state": "active",
+        "roles": ["EXECUTIVE_ASSISTANT", "AGENCY_MANAGER", "SUPER_ORCHESTRATOR"],
+        "source": "curated",
+    },
+    {
+        "name": "bridge_get_accounting_unposted",
+        "domain": "accounting",
+        "description_en": (
+            "List documents in the accounting auto-posting queue that are pending or failed GL posting, including error reasons. READ-ONLY."
+        ),
+        "usage_hint_ar": "فحص طابور القيود المحاسبية غير المرحّلة وأسباب تعذر الترحيل الآلي (قراءة فقط)",
+        "endpoint": "/api/v1/accounting/unposted",
+        "http_method": "GET",
+        "input_schema": {
+            "type": "object",
+            "properties": {
+                "status": {"type": "string", "description": "Queue status (e.g. PENDING, FAILED, POSTED)"},
+                "sourceType": {"type": "string", "description": "Source type filter (e.g. AGENCY_CLIENT_PAYMENT)"},
+            },
+        },
+        "permission_key": "accounting.view",
+        "app_slug": "accounting",
+        "risk_level": "read",
+        "exposure_state": "active",
+        "roles": ["EXECUTIVE_ASSISTANT", "AGENCY_MANAGER", "SUPER_ORCHESTRATOR"],
         "source": "curated",
     },
 ]

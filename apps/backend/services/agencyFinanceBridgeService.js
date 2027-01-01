@@ -802,12 +802,14 @@ async function getPaymentStatusMap(prisma, companyId) {
 }
 
 /** قائمة الترحيلات مع بيانات الدفعة + العميل (للواجهة). */
-async function listCollections(prisma, { companyId, settingsRaw, clientId = null, month = null, limit = 1000 }) {
+async function listCollections(prisma, { companyId, settingsRaw, clientId = null, month = null, startDate = null, endDate = null, limit = 1000 }) {
   const settings = parseSettings(settingsRaw);
   const agencyData = settings?.agencyData || {};
   const clients = Array.isArray(agencyData.clients) ? agencyData.clients : [];
   const archive = Array.isArray(agencyData.archive) ? agencyData.archive : [];
   const statusMap = await getPaymentStatusMap(prisma, companyId);
+  const startDay = startDate ? String(startDate).trim().slice(0, 10) : null;
+  const endDay = endDate ? String(endDate).trim().slice(0, 10) : null;
 
   // العملاء المؤرشفون لسه لهم فلوس في الخزينة — لازم يفضلوا ظاهرين في القائمة
   // وإلا الترحيل بيختفي من الشاشة والفلوس تفضل بلا مصدر مرئي.
@@ -821,6 +823,11 @@ async function listCollections(prisma, { companyId, settingsRaw, clientId = null
   const pushItem = (payment, client, archiveId = null) => {
     if (!payment || !payment.id) return;
     if (month && payment.month !== month) return;
+    if (startDay || endDay) {
+      const day = String(payment.date || payment.createdAt || '').slice(0, 10);
+      if (startDay && (!day || day < startDay)) return;
+      if (endDay && (!day || day > endDay)) return;
+    }
     const state = statusMap.get(String(payment.id)) || {};
     items.push({
       paymentId: payment.id,

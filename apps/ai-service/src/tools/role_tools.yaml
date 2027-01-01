@@ -74,9 +74,16 @@ roles:
     - hr_leaves_list
     - team_monitor_overview
     - employee_monitor_summary
+    - bridge_get_treasury_accounts
+    - bridge_get_treasury_ledger
     - bridge_get_treasury_expenses
     - bridge_get_treasury_expenses_stats
     - bridge_get_treasury_categories
+    - bridge_get_accounting_accounts
+    - bridge_get_accounting_entries
+    - bridge_get_accounting_entry_detail
+    - bridge_get_accounting_ledger
+    - bridge_get_accounting_unposted
     # Complete Store Bundle (17 Apps Coverage)
     - orders_bulk_status_update
     - order_set_preparation_hold
@@ -1045,6 +1052,7 @@ roles:
     - agency_client_report
     - agency_invoices_list
     - agency_collections
+    - agency_client_ledger
     - agency_activity_list
     - agency_client_create
     - agency_client_update
@@ -1082,6 +1090,16 @@ roles:
     - agency_partner_agent_ask
     - agency_vault_list
     - agency_vault_request
+    - bridge_get_treasury_accounts
+    - bridge_get_treasury_ledger
+    - bridge_get_treasury_expenses
+    - bridge_get_treasury_expenses_stats
+    - bridge_get_treasury_categories
+    - bridge_get_accounting_accounts
+    - bridge_get_accounting_entries
+    - bridge_get_accounting_entry_detail
+    - bridge_get_accounting_ledger
+    - bridge_get_accounting_unposted
     - scheduler_create_job
     - manage_todo
     - workspace_apps_list
@@ -1340,9 +1358,16 @@ roles:
     - hr_leaves_list
     - team_monitor_overview
     - employee_monitor_summary
+    - bridge_get_treasury_accounts
+    - bridge_get_treasury_ledger
     - bridge_get_treasury_expenses
     - bridge_get_treasury_expenses_stats
     - bridge_get_treasury_categories
+    - bridge_get_accounting_accounts
+    - bridge_get_accounting_entries
+    - bridge_get_accounting_entry_detail
+    - bridge_get_accounting_ledger
+    - bridge_get_accounting_unposted
     - affiliate_get_link
     - affiliates_list
     - affiliate_settings_read

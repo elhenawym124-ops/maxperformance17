@@ -79,6 +79,18 @@ class AgencyInvoicesListInput(BaseModel):
 
 
 class AgencyCollectionsInput(BaseModel):
+    client_id: str | None = Field(default=None, description="Optional agency client ID to filter collections")
+    month: str | None = Field(default=None, description="Optional month as YYYY-MM")
+    start_date: str | None = Field(default=None, description="Optional start date YYYY-MM-DD")
+    end_date: str | None = Field(default=None, description="Optional end date YYYY-MM-DD")
+    company_id: str | None = Field(default=None, description="Tenant ID (auto-injected)")
+
+
+class AgencyClientLedgerInput(BaseModel):
+    client_id: str = Field(description="Agency client ID (from agency_clients_list)")
+    start_date: str | None = Field(default=None, description="Optional start date filter (YYYY-MM-DD)")
+    end_date: str | None = Field(default=None, description="Optional end date filter (YYYY-MM-DD)")
+    limit: int = Field(default=50, ge=1, le=100, description="Max ledger entries to return")
     company_id: str | None = Field(default=None, description="Tenant ID (auto-injected)")
 
 
@@ -111,7 +123,31 @@ async def agency_invoices_list(input_data: AgencyInvoicesListInput) -> dict[str,
 
 
 async def agency_collections(input_data: AgencyCollectionsInput) -> dict[str, Any]:
-    return await _agency_get(input_data.company_id or "", "/finance/collections")
+    params: dict[str, Any] = {}
+    if input_data.client_id and input_data.client_id.strip():
+        params["clientId"] = input_data.client_id.strip()
+    if input_data.month and input_data.month.strip():
+        params["month"] = input_data.month.strip()
+    if input_data.start_date and input_data.start_date.strip():
+        params["startDate"] = input_data.start_date.strip()
+    if input_data.end_date and input_data.end_date.strip():
+        params["endDate"] = input_data.end_date.strip()
+    return await _agency_get(input_data.company_id or "", "/finance/collections", params or None)
+
+
+async def agency_client_ledger(input_data: AgencyClientLedgerInput) -> dict[str, Any]:
+    """Read one client's wallet ledger, reconcile expected vs recorded balance, and treasury collection postings."""
+    client_id = (input_data.client_id or "").strip()
+    if not client_id:
+        return {"success": False, "error": "CLIENT_ID_REQUIRED"}
+    params: dict[str, Any] = {"limit": input_data.limit}
+    if input_data.start_date and input_data.start_date.strip():
+        params["startDate"] = input_data.start_date.strip()
+    if input_data.end_date and input_data.end_date.strip():
+        params["endDate"] = input_data.end_date.strip()
+    return await _agency_get(
+        input_data.company_id or "", f"/clients/{client_id}/accounts", params
+    )
 
 
 async def agency_activity_list(input_data: AgencyActivityListInput) -> dict[str, Any]:
@@ -158,11 +194,27 @@ agency_invoices_list_tool = FunctionTool(
 
 agency_collections_tool = FunctionTool(
     name="agency_collections",
-    description="Outstanding collections: which client owes what, and for how long.",
+    description=(
+        "Outstanding collections and treasury posting status (POSTED, PENDING_CONFIRM, REVERSED, NONE); "
+        "optionally filter by client_id, month, start_date, and end_date."
+    ),
     func=agency_collections,
     input_model=AgencyCollectionsInput,
     format_result=_panel_formatter("التحصيل المستحق"),
     facts=ToolFacts("متابعة التحصيل", "read"),
+)
+
+agency_client_ledger_tool = FunctionTool(
+    name="agency_client_ledger",
+    description=(
+        "Read-only client financial wallet & ledger reconciliation: recorded wallet balance, chronological ledger entries "
+        "(fees, collections, ad funding, spend, expenses, refunds, reversals), expected vs ledger drift check, "
+        "expected breakdown by entry kind, and treasury posting statuses with optional date range filtering."
+    ),
+    func=agency_client_ledger,
+    input_model=AgencyClientLedgerInput,
+    format_result=_panel_formatter("دفتر حساب عميل الوكالة"),
+    facts=ToolFacts("دفتر حساب عميل الوكالة", "read"),
 )
 
 agency_activity_list_tool = FunctionTool(
@@ -1956,6 +2008,7 @@ __all_tools__ = [
     agency_client_report_tool,
     agency_invoices_list_tool,
     agency_collections_tool,
+    agency_client_ledger_tool,
     agency_activity_list_tool,
     agency_performance_record_tool,
     agency_payment_record_tool,
