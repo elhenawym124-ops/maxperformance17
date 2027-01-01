@@ -214,7 +214,13 @@ router.use((req, res, next) => {
 const canChangePayment = requireDbPermission(['orders.status.change', 'orders.edit']);
 
 const preparationRequests = require('../services/preparationRequests');
+const orderStockService = require('../services/orderStockService');
 router.use('/preparation/requests', require('./preparationRequestRoutes'));
+
+// Whoever may create, confirm or edit orders may change their contents. Looking at orders is not enough.
+const canEditOrders = requireDbPermission(['orders.edit', 'orders.status.change', 'orders.create']);
+const agentWorkspaceController = require('../controller/agentWorkspaceController');
+router.get('/products/:id/variants', agentWorkspaceController.getProductVariants);
 
 const requestActor = (req) => ({
   id: req.user?.id || null,
@@ -1769,6 +1775,7 @@ const permanentlyDeleteRegularOrder = async ({ orderIdentifier, companyId }) => 
       data: { orderId: null }
     });
 
+    await orderStockService.releaseBeforeDelete(tx, { orderId: order.id });
     await tx.order.delete({ where: { id: order.id } });
 
     // 🛡️ CRITICAL FIX: If this regular order has a twin row in guest_orders (e.g. from storefront checkout),
@@ -1866,6 +1873,7 @@ const permanentlyDeleteGuestOrder = async ({ orderIdentifier, companyId }) => {
           where: { orderId: { in: regularIds } },
           data: { orderId: null }
         });
+        for (const orderId of regularIds) await orderStockService.releaseBeforeDelete(tx, { orderId });
         await tx.order.deleteMany({
           where: { id: { in: regularIds } }
         });
@@ -10892,7 +10900,7 @@ router.post('/bulk/delete', verifyToken.authenticateToken, verifyToken.requireRo
 });
 
 
-router.put('/simple/:orderNumber', verifyToken.authenticateToken, async (req, res) => {
+router.put('/simple/:orderNumber', verifyToken.authenticateToken, canEditOrders, async (req, res) => {
   try {
     const { orderNumber } = req.params;
     const { shippingAddress, notes, customerName, customerPhone, alternativePhone, city, governorate, metadataPatch } = req.body;
@@ -11278,9 +11286,15 @@ router.handleCustomerRatingUpdate = handleCustomerRatingUpdate;
 router.handleCustomerRatingRecalculate = handleCustomerRatingRecalculate;
 
 // Update Order Items
-router.put('/simple/:orderNumber/items', verifyToken.authenticateToken, async (req, res) => {
+router.put('/simple/:orderNumber/items', verifyToken.authenticateToken, canEditOrders, async (req, res) => {
   try {
     const { orderNumber } = req.params;
+    if (!(await checkOrderEditPermission(req, orderNumber))) {
+      return res.status(403).json({
+        success: false,
+        message: 'ليس لديك صلاحية لتعديل أو تأكيد هذا الطلب لأنك لست من قام بتسجيله'
+      });
+    }
     const { items, total, subtotal, tax, shipping, discount, discountReason } = req.body;
     const merchant = isMerchantUser(req.user)
       ? await requireMerchantAccountForUser(req.user)

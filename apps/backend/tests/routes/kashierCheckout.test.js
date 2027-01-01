@@ -297,7 +297,7 @@ describe('POST /api/v1/payment/kashier/checkout', () => {
       where: { id: 'coupon-1' },
       data: { usageCount: { increment: 1 } },
     });
-    expect(mockPrisma.$transaction).toHaveBeenCalledTimes(1);
+    expect(mockPrisma.$transaction).toHaveBeenCalledWith(expect.any(Array));
   });
 
   test('FREE_SHIPPING coupon zeroes the shipping cost', async () => {
@@ -393,7 +393,7 @@ describe('POST /api/v1/payment/kashier/checkout', () => {
     expect(mockPrisma.order.create).toHaveBeenCalledWith(
       expect.objectContaining({ data: expect.objectContaining({ discount: 0, total: 550 }) })
     );
-    expect(mockPrisma.$transaction).not.toHaveBeenCalled();
+    expect(mockPrisma.$transaction).not.toHaveBeenCalledWith(expect.any(Array));
   });
 
   test('rejects requests where no item has a valid product', async () => {

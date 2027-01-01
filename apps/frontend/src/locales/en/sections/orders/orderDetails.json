@@ -211,5 +211,10 @@
   "titlePrefix": "Order Details",
   "whatsapp": "Platform WhatsApp",
   "confirmationSource": "Confirmation Source",
-  "confirmedByCustomerWhatsapp": "Customer (WhatsApp)"
+  "confirmedByCustomerWhatsapp": "Customer (WhatsApp)",
+  "variantColor": "Color",
+  "variantSize": "Size",
+  "variantLeft": "{{name}} · {{count}} left",
+  "variantSoldOut": "{{name}} · sold out",
+  "variantOther": "Other"
 }

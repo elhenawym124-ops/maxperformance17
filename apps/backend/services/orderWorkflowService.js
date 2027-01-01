@@ -384,6 +384,9 @@ class OrderWorkflowService {
             } catch (prepErr) {
                 console.warn(`[WORKFLOW] metadata sync failed for ${order.id}:`, prepErr.message);
             }
+            await require('./orderStockService').followStatus({
+                prisma: this.prisma, companyId, orderId: order.id, from: order.status, to: wfStored, userId
+            });
 
             const nextStatusCode = String(nextStatusDef.code || '').trim().toUpperCase();
             const nextStatusMapped = String(nextStatusDef.mapsToSystem || '').trim().toUpperCase();
@@ -562,6 +565,9 @@ class OrderWorkflowService {
             } catch (prepErr) {
                 console.warn(`[WORKFLOW] metadata sync failed for ${request.orderId}:`, prepErr.message);
             }
+            await require('./orderStockService').followStatus({
+                prisma: this.prisma, companyId, orderId: request.orderId, from: request.order.status, to: apprStored, userId
+            });
 
             // 🚚 Turbo Auto-Create shipment on approval according to trigger (ON_CONFIRM or ON_READY)
             const targetStatusCode = String(request.toStatus?.code || apprStored || '').trim().toUpperCase();

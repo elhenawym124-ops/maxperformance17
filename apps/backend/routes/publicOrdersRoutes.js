@@ -9,6 +9,7 @@ const jwt = require('jsonwebtoken');
 const socketService = require('../services/socketService');
 const orderService = require('../services/orderService');
 const WalletService = require('../services/walletService');
+const orderStockService = require('../services/orderStockService');
 const { getJwtSecret } = require('../utils/jwtSecret');
 const { ensureWithinPlanLimit } = require('../utils/planLimitPayloads');
 const { trackAffiliateReferral, linkOrderToAffiliate } = require('../middleware/affiliateTracking');
@@ -2592,48 +2593,12 @@ router.post('/', async (req, res) => {
         });
       }
 
-      // Update stock
-      for (const item of cartItems) {
-        // Update variant stock if variant is selected
-        if (item.variantId) {
-          const variant = await tx.productVariant.findUnique({
-            where: { id: item.variantId }
-          });
-
-          if (variant && variant.trackInventory !== false) {
-            await tx.productVariant.update({
-              where: { id: item.variantId },
-              data: {
-                stock: {
-                  decrement: item.quantity
-                }
-              }
-            });
-            console.log('✅ [CREATE-ORDER] Updated variant stock:', item.variantId, 'decremented by:', item.quantity);
-          }
-        }
-
-        // Update main product stock if tracking is enabled
-        if (!item.productId) {
-          throw new Error('Missing productId in cart item during stock update');
-        }
-
-        const product = await tx.product.findUnique({
-          where: { id: item.productId }
-        });
-
-        if (product && product.trackInventory !== false) {
-          await tx.product.update({
-            where: { id: item.productId },
-            data: {
-              stock: {
-                decrement: item.quantity
-              }
-            }
-          });
-          console.log('✅ [CREATE-ORDER] Updated product stock:', item.productId, 'decremented by:', item.quantity);
-        }
+      if (cartItems.some((item) => !item.productId)) {
+        throw new Error('Missing productId in cart item during stock update');
       }
+      await orderStockService.holdForNewOrder(tx, {
+        companyId: company.id, orderId: primaryOrderRecord.id, items: cartItems, dead: isDuplicateOrder,
+      });
 
       return { primaryOrder: primaryOrderRecord, guestOrder: newOrder };
     }, {
@@ -3074,6 +3039,9 @@ router.post('/', async (req, res) => {
                 status: 'CANCELLED',
                 notes: `${createdOrder.notes || ''}\nفشل توجيه طلب الدروب شيبنج: ${error.message}`.trim(),
               },
+            });
+            await orderStockService.followStatus({
+              prisma, companyId: company.id, orderId: createdOrder.id, from: createdOrder.status, to: 'CANCELLED',
             });
           } catch (statusError) {
             console.error('❌ [GUEST-ORDER] Failed to mark dropshipping order as cancelled:', statusError.message);
@@ -4566,6 +4534,7 @@ router.post('/:id/accept-offer', async (req, res) => {
     }
 
     // Also sync to primary order and create orderItem row if primary order exists
+    let syncedOrderId = null;
     try {
       const primaryOrder = primaryTargetOrder || await prisma.order.findFirst({
         where: {
@@ -4578,6 +4547,7 @@ router.post('/:id/accept-offer', async (req, res) => {
         }
       });
       if (primaryOrder) {
+        syncedOrderId = primaryOrder.id;
         const nextOrderTotal = Number((Number(primaryOrder.total || 0) + additionalTotal).toFixed(2));
         const nextOrderSubtotal = Number((Number(primaryOrder.subtotal || 0) + additionalTotal).toFixed(2));
         await prisma.order.update({
@@ -4632,7 +4602,12 @@ router.post('/:id/accept-offer', async (req, res) => {
 
     // Decrement stock if tracking enabled
     try {
-      if (variantId) {
+      const followed = syncedOrderId && await prisma.$transaction((tx) => (
+        orderStockService.followOrder(tx, { orderId: syncedOrderId })
+      ));
+      if (followed) {
+        // The order's own stock lines now include the offer.
+      } else if (variantId) {
         const variant = await prisma.productVariant.findUnique({ where: { id: variantId } });
         if (variant && variant.trackInventory !== false) {
           await prisma.productVariant.update({
@@ -4641,7 +4616,7 @@ router.post('/:id/accept-offer', async (req, res) => {
           });
         }
       }
-      if (productId) {
+      if (!followed && productId) {
         const prod = await prisma.product.findUnique({ where: { id: productId } });
         if (prod && prod.trackInventory !== false) {
           await prisma.product.update({

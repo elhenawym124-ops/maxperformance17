@@ -9,6 +9,7 @@ jest.mock('../../services/orderService', () => ({
 
 const { getSharedPrismaClient } = require('../../services/sharedDatabase');
 const agentWorkspaceController = require('../../controller/agentWorkspaceController');
+const workspaceOrderPrisma = require('../helpers/workspaceOrderPrisma');
 
 const createResponse = () => {
   const response = {
@@ -32,48 +33,11 @@ describe('agentWorkspaceController.updateOrderItems — variant tenant isolation
   });
 
   test('ignores a variantId belonging to another company', async () => {
-    const createdItems = [];
-    const tx = {
-      orderItem: {
-        deleteMany: jest.fn().mockResolvedValue({}),
-        create: jest.fn(({ data }) => {
-          createdItems.push(data);
-          return Promise.resolve({});
-        })
-      },
-      product: { findUnique: jest.fn().mockResolvedValue(null) },
-      productVariant: {
-        findUnique: jest.fn().mockResolvedValue({
-          id: 'v-foreign',
-          productId: 'prod-foreign',
-          product: { companyId: 'company-2' }
-        })
-      },
-      order: {
-        findFirst: jest.fn().mockResolvedValue({
-          id: 'order-1',
-          companyId: 'company-1',
-          orderNumber: 'ORD-X',
-          shippingAddress: ''
-        }),
-        update: jest.fn().mockResolvedValue({})
-      },
-      guestOrder: { findFirst: jest.fn().mockResolvedValue(null) }
-    };
-    getSharedPrismaClient.mockReturnValue({
-      order: {
-        findFirst: jest.fn().mockResolvedValue({
-          id: 'order-1',
-          companyId: 'company-1',
-          orderNumber: 'ORD-X',
-          shippingAddress: ''
-        })
-      },
-      orderAssignment: {
-        findFirst: jest.fn().mockResolvedValue({ guestOrderId: null, orderId: 'order-1' })
-      },
-      $transaction: jest.fn((cb) => cb(tx))
+    const { prisma, created: createdItems } = workspaceOrderPrisma({
+      products: [{ id: 'prod-local', companyId: 'company-1' }, { id: 'prod-foreign', companyId: 'company-2' }],
+      variants: [{ id: 'v-local', productId: 'prod-local' }, { id: 'v-foreign', productId: 'prod-foreign' }]
     });
+    getSharedPrismaClient.mockReturnValue(prisma);
 
     const res = createResponse();
     await agentWorkspaceController.updateOrderItems({
@@ -93,48 +57,11 @@ describe('agentWorkspaceController.updateOrderItems — variant tenant isolation
   });
 
   test('accepts a variantId of the same company', async () => {
-    const createdItems = [];
-    const tx = {
-      orderItem: {
-        deleteMany: jest.fn().mockResolvedValue({}),
-        create: jest.fn(({ data }) => {
-          createdItems.push(data);
-          return Promise.resolve({});
-        })
-      },
-      product: { findUnique: jest.fn().mockResolvedValue(null) },
-      productVariant: {
-        findUnique: jest.fn().mockResolvedValue({
-          id: 'v-local',
-          productId: 'prod-local',
-          product: { companyId: 'company-1' }
-        })
-      },
-      order: {
-        findFirst: jest.fn().mockResolvedValue({
-          id: 'order-1',
-          companyId: 'company-1',
-          orderNumber: 'ORD-X',
-          shippingAddress: ''
-        }),
-        update: jest.fn().mockResolvedValue({})
-      },
-      guestOrder: { findFirst: jest.fn().mockResolvedValue(null) }
-    };
-    getSharedPrismaClient.mockReturnValue({
-      order: {
-        findFirst: jest.fn().mockResolvedValue({
-          id: 'order-1',
-          companyId: 'company-1',
-          orderNumber: 'ORD-X',
-          shippingAddress: ''
-        })
-      },
-      orderAssignment: {
-        findFirst: jest.fn().mockResolvedValue({ guestOrderId: null, orderId: 'order-1' })
-      },
-      $transaction: jest.fn((cb) => cb(tx))
+    const { prisma, created: createdItems } = workspaceOrderPrisma({
+      products: [{ id: 'prod-local', companyId: 'company-1' }, { id: 'prod-foreign', companyId: 'company-2' }],
+      variants: [{ id: 'v-local', productId: 'prod-local' }, { id: 'v-foreign', productId: 'prod-foreign' }]
     });
+    getSharedPrismaClient.mockReturnValue(prisma);
 
     const res = createResponse();
     await agentWorkspaceController.updateOrderItems({

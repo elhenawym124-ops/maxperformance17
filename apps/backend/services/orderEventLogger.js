@@ -13,6 +13,7 @@ const ORDER_EVENT_ACTIONS = Object.freeze({
   ORDER_UPDATED: 'order.updated',
   INVOICE_PRINTED: 'order.invoice.printed',
   HANDED_OVER: 'order.handover.scanned',
+  STOCK_CHANGED: 'order.stock.changed',
 });
 
 const ACTION_DESCRIPTIONS = {
@@ -25,6 +26,7 @@ const ACTION_DESCRIPTIONS = {
   [ORDER_EVENT_ACTIONS.ORDER_UPDATED]: 'تحديث بيانات الطلب',
   [ORDER_EVENT_ACTIONS.INVOICE_PRINTED]: 'طباعة الفاتورة',
   [ORDER_EVENT_ACTIONS.HANDED_OVER]: 'مسح الطرد عند التسليم لشركة الشحن',
+  [ORDER_EVENT_ACTIONS.STOCK_CHANGED]: 'حركة مخزون للطلب',
 };
 
 const SYSTEM_ACTOR_TOKENS = new Set([

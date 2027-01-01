@@ -2,6 +2,8 @@
 
 const { getSharedPrismaClient } = require('./sharedDatabase');
 const { computeOrderItemsDiff } = require('../utils/orderDiffHelper');
+const { plain, pickVariant } = require('../utils/orderVariantText');
+const orderStockService = require('./orderStockService');
 
 const parseMetadata = (value) => {
   if (value && typeof value === 'object' && !Array.isArray(value)) return { ...value };
@@ -13,39 +15,52 @@ const parseMetadata = (value) => {
   }
 };
 
-/** The product and variant ids of a line, kept only when they exist in this company. */
-const resolveProduct = async (tx, companyId, item) => {
-  let productId = null;
-  let variantId = null;
+const colorOf = (item) => item.productColor || item.color || null;
+const sizeOf = (item) => {
+  const size = item.productSize ?? item.size;
+  return size != null && String(size).trim() ? String(size).trim() : null;
+};
+const lineKey = (productId, variantId, color, size) => [productId || '', variantId || '', plain(color), plain(size)].join('|');
 
-  if (item.productId) {
-    const product = await tx.product.findUnique({
-      where: { id: item.productId },
-      select: { id: true, companyId: true },
-    });
-    if (product?.companyId === companyId) {
-      productId = item.productId;
-    } else {
-      const variantAsProduct = await tx.productVariant.findUnique({
-        where: { id: item.productId },
-        include: { product: true },
-      });
-      if (variantAsProduct?.product?.companyId === companyId) {
-        productId = variantAsProduct.productId;
-        variantId = variantAsProduct.id;
-      }
-    }
-  }
+/**
+ * The product and variant of every line, kept only when they belong to this company. On a line that was
+ * changed, the color and size written on it decide which variant it is; a line nobody touched stays as it is.
+ */
+const resolveLines = async (prisma, companyId, oldItems, items) => {
+  const asked = (item) => item.variantId || item.metadata?.variantId || null;
+  const ids = [...new Set(items.flatMap((item) => [item.productId, asked(item)]).filter(Boolean).map(String))];
+  const named = ids.length
+    ? await prisma.productVariant.findMany({ where: { id: { in: ids }, product: { companyId } } })
+    : [];
+  const namedById = new Map(named.map((variant) => [variant.id, variant]));
+  const products = await prisma.product.findMany({
+    where: { companyId, id: { in: [...new Set([...ids, ...named.map((variant) => variant.productId)])] } },
+    select: { id: true, productVariants: true },
+  });
+  const byId = new Map(products.map((product) => [product.id, product]));
+  const untouched = new Set(oldItems.map((item) => lineKey(item.productId, item.variantId, item.productColor, item.productSize)));
 
-  const candidate = item.variantId || item.metadata?.variantId;
-  if (candidate && !variantId) {
-    const variant = await tx.productVariant.findUnique({ where: { id: candidate } });
-    if (variant) {
-      variantId = variant.id;
-      if (!productId && variant.productId) productId = variant.productId;
-    }
-  }
-  return { productId, variantId };
+  return items.map((item) => {
+    // Some screens send a variant id as the product id.
+    const asProduct = namedById.get(item.productId);
+    const variant = asProduct || namedById.get(asked(item)) || null;
+    const product = byId.get(item.productId) || byId.get(variant?.productId) || null;
+    const color = colorOf(item);
+    const size = sizeOf(item);
+    const line = { productId: product?.id || null, variantId: variant?.id || null, sku: item.productSku || item.sku || null, metadata: parseMetadata(item.metadata) };
+    if (!product || untouched.has(lineKey(line.productId, line.variantId, color, size))) return line;
+
+    const picked = pickVariant(product.productVariants, { variantId: line.variantId, color, size });
+    if (picked?.id !== line.variantId) line.sku = picked?.sku || (picked ? line.sku : null);
+    line.variantId = picked?.id || null;
+    // Other screens read the color and size from here as well.
+    line.metadata = {
+      ...line.metadata,
+      variantId: line.variantId,
+      attributeValues: { ...(color ? { اللون: color } : {}), ...(size ? { المقاس: size } : {}) },
+    };
+    return line;
+  });
 };
 
 /** Sends the new contents and amount to a waybill that already exists. Never throws. */
@@ -98,13 +113,15 @@ const updateRegularOrderItems = async ({
     diffs.push(`الخصم: ${oldDiscount} ← ${nextDiscount}${metadata.discountReason ? ` (${metadata.discountReason})` : ''}`);
   }
 
+  const lines = await resolveLines(prisma, companyId, oldItems, items);
+  const saved = [];
+
   await prisma.$transaction(async (tx) => {
     await tx.orderItem.deleteMany({ where: { orderId: order.id } });
 
-    for (const item of items) {
-      const { productId, variantId } = await resolveProduct(tx, companyId, item);
-      const size = item.productSize ?? item.size;
-      await tx.orderItem.create({
+    for (const [index, item] of items.entries()) {
+      const { productId, variantId, sku, metadata: itemMetadata } = lines[index];
+      saved.push(await tx.orderItem.create({
         data: {
           orderId: order.id,
           productId,
@@ -113,15 +130,16 @@ const updateRegularOrderItems = async ({
           price: item.price,
           total: item.total,
           productName: item.productName || item.name || null,
-          productColor: item.productColor || item.color || null,
-          productSize: size != null ? String(size) : null,
+          productColor: colorOf(item),
+          productSize: sizeOf(item),
           productImage: item.productImage || item.image || item.metadata?.image || null,
           productDetails: item.productDetails || item.details || null,
-          productSku: item.productSku || item.sku || null,
-          metadata: JSON.stringify(item.metadata || {}),
+          productSku: sku,
+          metadata: JSON.stringify(itemMetadata),
         },
-      });
+      }));
     }
+    await orderStockService.followOrder(tx, { orderId: order.id });
 
     await tx.order.update({
       where: { id: order.id },
@@ -180,7 +198,7 @@ const updateRegularOrderItems = async ({
   const waybill = updateWaybill && diffs.length > 0 && order.turboShipmentId
     ? await syncWaybill(prisma, companyId, order.id)
     : null;
-  return { diffs, waybill };
+  return { diffs, waybill, items: saved };
 };
 
 module.exports = { updateRegularOrderItems, syncWaybill };

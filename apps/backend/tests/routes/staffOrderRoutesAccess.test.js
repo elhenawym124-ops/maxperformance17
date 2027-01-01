@@ -174,6 +174,21 @@ describe('people outside the company team', () => {
   });
 });
 
+describe('changing what is in an order', () => {
+  const EDITS = ['PUT /api/v1/orders-new/simple/x1', 'PUT /api/v1/orders-new/simple/x1/items'];
+  const edits = async () => (await reachedBy(as.staff)).filter((route) => EDITS.includes(route)).sort();
+
+  test.each([['orders.edit'], ['orders.status.change'], ['orders.create']])('staff with %s can', async (permission) => {
+    permissions = ['orders.view', permission];
+    expect(await edits()).toEqual(EDITS);
+  });
+
+  test('staff who only look at orders cannot', async () => {
+    permissions = ['orders.view'];
+    expect(await edits()).toEqual([]);
+  });
+});
+
 describe('marking an order as paid', () => {
   test.each([['orders.status.change'], ['orders.edit']])('staff with %s can', async (permission) => {
     permissions = ['orders.view', permission];

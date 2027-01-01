@@ -467,20 +467,12 @@ router.post('/kashier/checkout', extractSubdomainMiddleware, requireCompany, asy
       await prisma.guestCart.delete({ where: { cartId } }).catch(() => {});
     }
 
-    // Decrement stock for valid products
-    for (const item of orderItemsData) {
-      if (item.productId) {
-        await prisma.product.update({
-          where: { id: item.productId },
-          data: { stock: { decrement: Number(item.quantity) || 1 } },
-        }).catch(() => {});
-      }
-      if (item.variantId) {
-        await prisma.productVariant.update({
-          where: { id: item.variantId },
-          data: { stock: { decrement: Number(item.quantity) || 1 } },
-        }).catch(() => {});
-      }
+    try {
+      await prisma.$transaction((tx) => require('../services/orderStockService').holdForNewOrder(tx, {
+        companyId, orderId: order.id, items: orderItemsData,
+      }));
+    } catch (stockErr) {
+      console.error('⚠️ [KASHIER-CHECKOUT] Failed to take stock:', stockErr.message);
     }
 
     res.json({

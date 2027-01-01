@@ -211,5 +211,10 @@
   "titlePrefix": "تفاصيل الطلب",
   "whatsapp": "واتساب المنصة",
   "confirmationSource": "مصدر التأكيد",
-  "confirmedByCustomerWhatsapp": "العميل (واتساب)"
+  "confirmedByCustomerWhatsapp": "العميل (واتساب)",
+  "variantColor": "اللون",
+  "variantSize": "المقاس",
+  "variantLeft": "{{name}} · متاح {{count}}",
+  "variantSoldOut": "{{name}} · خلص",
+  "variantOther": "غير كده"
 }

@@ -2,6 +2,7 @@ import React from "react";
 import { PlusIcon, MinusIcon, TrashIcon } from "@heroicons/react/24/outline";
 import { WorkspaceOrderItem } from "./types";
 import { getItemOptions } from "./workspaceItemVariantHelpers";
+import { sizeOptions, type PickableVariant } from "../components/order-items/variantOptions";
 
 export interface WorkspaceEditorItemRowProps {
   item: WorkspaceOrderItem;
@@ -34,7 +35,16 @@ export const WorkspaceEditorItemRow: React.FC<WorkspaceEditorItemRowProps> = ({
   setCustomColorMode,
   setCustomSizeMode,
 }) => {
-  const { colors, sizes } = getItemOptions(item, productVariantsMap);
+  const { colors, sizes, variants } = getItemOptions(item, productVariantsMap);
+  const left = new Map(
+    sizeOptions(variants as PickableVariant[], item.productColor).map((o) => [o.value, o.left]),
+  );
+  const sizeText = (size: string) => {
+    const count = left.get(size);
+    if (count == null) return size;
+    if (count > 0) return isArabic ? `${size} · متاح ${count}` : `${size} · ${count} left`;
+    return isArabic ? `${size} · خلص` : `${size} · sold out`;
+  };
   const isCustomColor =
     customColorMode[index] ||
     (colors.length > 0 && item.productColor && !colors.includes(item.productColor));
@@ -186,7 +196,7 @@ export const WorkspaceEditorItemRow: React.FC<WorkspaceEditorItemRowProps> = ({
                 <option value="">{isArabic ? "-- اختر المقاس --" : "-- Select --"}</option>
                 {sizes.map((s) => (
                   <option key={s} value={s}>
-                    {s}
+                    {sizeText(s)}
                   </option>
                 ))}
                 <option value="__CUSTOM__">{isArabic ? "مقاس آخر..." : "Other size..."}</option>

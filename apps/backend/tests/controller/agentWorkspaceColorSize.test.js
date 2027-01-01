@@ -9,6 +9,7 @@ jest.mock('../../services/orderService', () => ({
 
 const { getSharedPrismaClient } = require('../../services/sharedDatabase');
 const agentWorkspaceController = require('../../controller/agentWorkspaceController');
+const workspaceOrderPrisma = require('../helpers/workspaceOrderPrisma');
 
 const createResponse = () => {
   const response = {
@@ -32,75 +33,27 @@ describe('agentWorkspaceController.updateOrderItems — color and size editing',
   });
 
   test('successfully matches variant by new color and size, and updates notes & metadata', async () => {
-    const createdItems = [];
-    let updatedOrderData = null;
-
-    const tx = {
-      orderItem: {
-        deleteMany: jest.fn().mockResolvedValue({}),
-        create: jest.fn(({ data }) => {
-          createdItems.push(data);
-          return Promise.resolve({ id: 'item-new-1', ...data });
-        })
-      },
-      product: {
-        findUnique: jest.fn().mockResolvedValue({ id: 'prod-dash', companyId: 'company-1' })
-      },
-      productVariant: {
-        findUnique: jest.fn().mockResolvedValue(null),
-        findMany: jest.fn().mockResolvedValue([
-          {
-            id: 'var-black-37',
-            productId: 'prod-dash',
-            sku: 'SW210-BLACK-37',
-            name: 'ابيض بتطعيم اسود - 37',
-            metadata: JSON.stringify({ attributeValues: { 'اللون': 'ابيض بتطعيم اسود', 'المقاس': '37' } })
-          },
-          {
-            id: 'var-black-38',
-            productId: 'prod-dash',
-            sku: 'SW210-BLACK-38',
-            name: 'ابيض بتطعيم اسود - 38',
-            metadata: JSON.stringify({ attributeValues: { 'اللون': 'ابيض بتطعيم اسود', 'المقاس': '38' } })
-          }
-        ])
-      },
-      order: {
-        findFirst: jest.fn().mockResolvedValue({
-          id: 'order-1',
-          companyId: 'company-1',
-          orderNumber: 'ORD-972252-594',
-          shippingAddress: 'القاهرة',
-          notes: 'رقم هاتف بديل: 01005305944\nاختيار المنتج: اللون: ابيض بتطعيم اسود - المقاس: 37\nعرض خاص'
-        }),
-        update: jest.fn().mockImplementation(({ data }) => {
-          updatedOrderData = data;
-          return Promise.resolve({});
-        })
-      },
-      guestOrder: {
-        findFirst: jest.fn().mockResolvedValue(null)
-      }
-    };
-
-    getSharedPrismaClient.mockReturnValue({
-      order: {
-        findFirst: jest.fn().mockResolvedValue({
-          id: 'order-1',
-          companyId: 'company-1',
-          orderNumber: 'ORD-972252-594',
-          shippingAddress: 'القاهرة',
-          notes: 'رقم هاتف بديل: 01005305944\nاختيار المنتج: اللون: ابيض بتطعيم اسود - المقاس: 37\nعرض خاص'
-        })
-      },
-      guestOrder: {
-        findFirst: jest.fn().mockResolvedValue(null)
-      },
-      orderAssignment: {
-        findFirst: jest.fn().mockResolvedValue({ guestOrderId: null, orderId: 'order-1', isActive: true })
-      },
-      $transaction: jest.fn((cb) => cb(tx))
+    const { prisma, created: createdItems, updates } = workspaceOrderPrisma({
+      order: { notes: 'رقم هاتف بديل: 01000000000\nاختيار المنتج: اللون: ابيض بتطعيم اسود - المقاس: 37\nعرض خاص' },
+      products: [{ id: 'prod-dash', companyId: 'company-1' }],
+      variants: [
+        {
+          id: 'var-black-37',
+          productId: 'prod-dash',
+          sku: 'SW210-BLACK-37',
+          name: 'ابيض بتطعيم اسود - 37',
+          metadata: JSON.stringify({ attributeValues: { 'اللون': 'ابيض بتطعيم اسود', 'المقاس': '37' } })
+        },
+        {
+          id: 'var-black-38',
+          productId: 'prod-dash',
+          sku: 'SW210-BLACK-38',
+          name: 'ابيض بتطعيم اسود - 38',
+          metadata: JSON.stringify({ attributeValues: { 'اللون': 'ابيض بتطعيم اسود', 'المقاس': '38' } })
+        }
+      ]
     });
+    getSharedPrismaClient.mockReturnValue(prisma);
 
     const res = createResponse();
     await agentWorkspaceController.updateOrderItems({
@@ -138,7 +91,9 @@ describe('agentWorkspaceController.updateOrderItems — color and size editing',
     expect(meta.attributeValues['المقاس']).toBe('38');
 
     // Verify order notes was synced with new selection
-    expect(updatedOrderData.notes).toContain('المقاس: 38');
+    expect(updates.find((data) => data.notes).notes).toContain('المقاس: 38');
+    // Every edit leaves a line in the order's log, with who made it
+    expect(prisma.orderStatusHistory.create).toHaveBeenCalledTimes(1);
     expect(res.payload.data.items[0].productSize).toBe('38');
   });
 
@@ -178,63 +133,19 @@ describe('agentWorkspaceController.updateOrderItems — color and size editing',
   });
 
   test('clears variantId to null when custom color/size does not match any variant', async () => {
-    const createdItems = [];
-    const tx = {
-      orderItem: {
-        deleteMany: jest.fn().mockResolvedValue({}),
-        create: jest.fn(({ data }) => {
-          createdItems.push(data);
-          return Promise.resolve({ id: 'item-custom-1', ...data });
-        })
-      },
-      product: {
-        findUnique: jest.fn().mockResolvedValue({ id: 'prod-dash', companyId: 'company-1' })
-      },
-      productVariant: {
-        findUnique: jest.fn().mockResolvedValue(null),
-        findMany: jest.fn().mockResolvedValue([
-          {
-            id: 'var-black-37',
-            productId: 'prod-dash',
-            sku: 'SW210-BLACK-37',
-            name: 'ابيض بتطعيم اسود - 37',
-            metadata: JSON.stringify({ attributeValues: { 'اللون': 'ابيض بتطعيم اسود', 'المقاس': '37' } })
-          }
-        ])
-      },
-      order: {
-        findFirst: jest.fn().mockResolvedValue({
-          id: 'order-1',
-          companyId: 'company-1',
-          orderNumber: 'ORD-972252-594',
-          shippingAddress: 'القاهرة',
-          notes: ''
-        }),
-        update: jest.fn().mockResolvedValue({})
-      },
-      guestOrder: {
-        findFirst: jest.fn().mockResolvedValue(null)
-      }
-    };
-
-    getSharedPrismaClient.mockReturnValue({
-      order: {
-        findFirst: jest.fn().mockResolvedValue({
-          id: 'order-1',
-          companyId: 'company-1',
-          orderNumber: 'ORD-972252-594',
-          shippingAddress: 'القاهرة',
-          notes: ''
-        })
-      },
-      guestOrder: {
-        findFirst: jest.fn().mockResolvedValue(null)
-      },
-      orderAssignment: {
-        findFirst: jest.fn().mockResolvedValue({ guestOrderId: null, orderId: 'order-1', isActive: true })
-      },
-      $transaction: jest.fn((cb) => cb(tx))
+    const { prisma, created: createdItems } = workspaceOrderPrisma({
+      products: [{ id: 'prod-dash', companyId: 'company-1' }],
+      variants: [
+        {
+          id: 'var-black-37',
+          productId: 'prod-dash',
+          sku: 'SW210-BLACK-37',
+          name: 'ابيض بتطعيم اسود - 37',
+          metadata: JSON.stringify({ attributeValues: { 'اللون': 'ابيض بتطعيم اسود', 'المقاس': '37' } })
+        }
+      ]
     });
+    getSharedPrismaClient.mockReturnValue(prisma);
 
     const res = createResponse();
     await agentWorkspaceController.updateOrderItems({

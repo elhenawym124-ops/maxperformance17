@@ -2923,6 +2923,10 @@ class OrderService {
             });
           }
 
+          await require('./orderStockService').followStatus({
+            prisma: this.getPrisma(), companyId: order.companyId, orderId: order.id, from: order.status, to: status, userId, userName,
+          });
+
           // 🚚 عند إلغاء/عجز نهائي/حذف طلب قبل استلام شركة الشحن للبوليصة (مثل ON_CONFIRM turbo_sent) —
           // علّم صف الشحنة المحلي كـ CANCELLED حتى لا يظهر كـ "قيد التنفيذ" في تقارير أداء شركات الشحن.
           if (['CANCELLED', 'TRASH', 'DUPLICATE_ORDER', 'SHORTAGE_FAILED', 'NOT_SHIPPED'].includes(status)) {
@@ -3300,7 +3304,8 @@ class OrderService {
         try {
           const prisma = this.getPrisma();
           const twinWhere = { companyId: guestOrder.companyId, orderNumber: guestOrder.orderNumber };
-          const twin = status === 'CONFIRMED' ? await prisma.order.findFirst({ where: twinWhere }) : null;
+          const sameOrder = await prisma.order.findFirst({ where: twinWhere });
+          const twin = status === 'CONFIRMED' ? sameOrder : null;
           await prisma.order.updateMany({
             where: twinWhere,
             data: {
@@ -3317,6 +3322,11 @@ class OrderService {
               updatedAt: new Date()
             }
           });
+          if (sameOrder) {
+            await require('./orderStockService').followStatus({
+              prisma, companyId: sameOrder.companyId, orderId: sameOrder.id, from: sameOrder.status, to: status, userId, userName,
+            });
+          }
         } catch (syncErr) {
           console.warn(`⚠️ [ORDER-SERVICE] Failed to sync status to twin regular order for #${guestOrder.orderNumber}:`, syncErr.message);
         }

@@ -231,6 +231,9 @@ async function mirrorStatus({ model, orderId, companyId, newStatus }) {
               });
             });
           });
+          await require('./orderStockService').followStatus({
+            prisma, companyId: peer.companyId, orderId: peer.id, from: peer.status, to: orderStatus,
+          });
           mirrored++;
         } else if (peerModel === 'GuestOrder') {
           const guestStatus = String(newStatus).slice(0, 40);

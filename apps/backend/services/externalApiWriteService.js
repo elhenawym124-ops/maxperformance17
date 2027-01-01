@@ -9,6 +9,7 @@
 
 const crypto = require('crypto');
 const orderWebhookService = require('./orderWebhookService');
+const { isDeadOrder } = require('./preparationRequests/policy');
 
 const VALID_ORDER_STATUSES = new Set([
   'PENDING', 'CONFIRMED', 'SCHEDULED', 'READY_FOR_PROCESSING', 'PROCESSING',
@@ -437,19 +438,7 @@ async function createOrder(prisma, { companyId, actorKeyId = null, body = {} }) 
       }
     }
 
-    for (const item of normalizedItems) {
-      if (item.productId) {
-        const prod = productMap.get(item.productId);
-        if (prod?.trackInventory) {
-          await tx.product.update({
-            where: { id: prod.id },
-            data: { stock: { decrement: item.quantity } },
-          });
-        }
-      }
-    }
-
-    return tx.order.create({
+    const order = await tx.order.create({
       data: {
         companyId,
         customerId,
@@ -489,6 +478,10 @@ async function createOrder(prisma, { companyId, actorKeyId = null, body = {} }) 
       },
       include: { orderItems: true },
     });
+    await require('./orderStockService').holdForNewOrder(tx, {
+      companyId, orderId: order.id, items: normalizedItems, dead: isDeadOrder(order),
+    });
+    return order;
   };
 
   const created = typeof prisma.$transaction === 'function'

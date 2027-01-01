@@ -1497,6 +1497,7 @@ router.delete('/:id', verifyToken.requireRole(['OWNER', 'COMPANY_ADMIN', 'MANAGE
     }
 
     // حذف عناصر الطلب أولاً
+    await require('../services/orderStockService').releaseBeforeDelete(enhancedOrderService.getPrisma(), { orderId: order.id });
     await enhancedOrderService.getPrisma().orderItem.deleteMany({
       where: {
         orderId: id

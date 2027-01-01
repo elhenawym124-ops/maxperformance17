@@ -1,6 +1,8 @@
 const { getSharedPrismaClient } = require('../services/sharedDatabase');
 const orderService = require('../services/orderService');
 const { effectiveOrderStatusSql } = require('../utils/orderEffectiveStatus');
+const { updateRegularOrderItems } = require('../services/orderItemsUpdateService');
+const { variantColorSize } = require('../utils/orderVariantText');
 
 /**
  * Agent Workspace Controller
@@ -1817,24 +1819,20 @@ const updateOrderItems = async (req, res) => {
       const regularOrder = await prisma.order.findFirst({ where: { id, companyId } });
       if (!regularOrder) return res.status(404).json({ success: false, error: 'الطلب غير موجود' });
 
+      const itemsInput = {
+        items: items.map((item) => {
+          const quantity = Math.max(1, parseInt(item.quantity, 10) || 1);
+          const price = Math.max(0, parseFloat(item.price) || 0);
+          return { ...item, metadata: parseJsonSafe(item.metadata, {}), quantity, price, total: quantity * price };
+        }),
+        subtotal: calculatedSubtotal,
+        shipping: parsedShipping,
+        discount: parsedDiscount,
+        total: calculatedTotal
+      };
+      const actor = { id: userId, name: `${req.user?.firstName || ''} ${req.user?.lastName || ''}`.trim() || null };
       const gate = await require('../services/preparationRequests').gateEdit({
-        prisma,
-        companyId,
-        order: regularOrder,
-        part: {
-          items: {
-            items: items.map((item) => {
-              const quantity = Math.max(1, parseInt(item.quantity, 10) || 1);
-              const price = Math.max(0, parseFloat(item.price) || 0);
-              return { ...item, quantity, price, total: quantity * price };
-            }),
-            subtotal: calculatedSubtotal,
-            shipping: parsedShipping,
-            discount: parsedDiscount,
-            total: calculatedTotal
-          }
-        },
-        actor: { id: userId, name: `${req.user?.firstName || ''} ${req.user?.lastName || ''}`.trim() || null }
+        prisma, companyId, order: regularOrder, part: { items: itemsInput }, actor
       });
       if (gate.request) {
         return res.json({
@@ -1844,222 +1842,56 @@ const updateOrderItems = async (req, res) => {
         });
       }
 
-      let savedOrderItems = [];
+      if (!gate.direct) {
+        const { assertOrderStatusEditable } = require('../utils/orderStatusLock');
+        await assertOrderStatusEditable(prisma, companyId, regularOrder.customStatusCode || regularOrder.status);
+      }
+
+      const { items: savedItems } = await updateRegularOrderItems({
+        prisma, companyId, order: regularOrder, input: itemsInput, actor
+      });
+      const savedOrderItems = savedItems.map((item) => ({
+        ...item,
+        name: item.productName,
+        sku: item.productSku,
+        price: Number(item.price),
+        total: Number(item.total)
+      }));
       let updatedNotes = notes;
 
-      await prisma.$transaction(async (tx) => {
-        await tx.orderItem.deleteMany({ where: { orderId: regularOrder.id } });
+      // تحديث ملاحظات الطلب بذكاء إذا كانت تتضمن اختيار المنتج القديم
+      if (updatedNotes === undefined && regularOrder.notes) {
+        const lines = regularOrder.notes.split('\n');
+        const hasProductSelectionLine = lines.some((l) => l.includes('اختيار المنتج:') || (l.includes('اللون:') && l.includes('المقاس:')));
+        if (hasProductSelectionLine) {
+          const newSelectionLines = savedOrderItems
+            .map((it) => {
+              const details = [];
+              if (it.productColor) details.push(`اللون: ${it.productColor}`);
+              if (it.productSize) details.push(`المقاس: ${it.productSize}`);
+              const detailsText = details.length > 0 ? (it.productName ? ` - ${details.join(' - ')}` : details.join(' - ')) : '';
+              return `اختيار المنتج: ${it.productName || ''}${detailsText}`;
+            })
+            .filter(Boolean);
 
-        for (const item of items) {
-          let validProductId = null;
-          let validVariantId = null;
-
-          if (item.productId) {
-            try {
-              const prod = await tx.product.findUnique({
-                where: { id: item.productId },
-                select: { id: true, companyId: true }
-              });
-              if (prod && prod.companyId === companyId) {
-                validProductId = prod.id;
-              } else {
-                const varAsProd = await tx.productVariant.findUnique({
-                  where: { id: item.productId },
-                  include: { product: true }
-                });
-                if (varAsProd && varAsProd.product?.companyId === companyId) {
-                  validProductId = varAsProd.productId;
-                  validVariantId = varAsProd.id;
-                }
-              }
-            } catch (_err) {
-              // ignore lookup errors
-            }
-          }
-
-          const candidateVariantId = item.variantId || item.metadata?.variantId;
-          if (candidateVariantId && !validVariantId) {
-            try {
-              const v = await tx.productVariant.findUnique({
-                where: { id: candidateVariantId },
-                include: { product: { select: { companyId: true } } }
-              });
-              if (v && v.product?.companyId === companyId) {
-                validVariantId = v.id;
-                if (!validProductId && v.productId) validProductId = v.productId;
-              }
-            } catch (_err) {
-              // ignore lookup errors
-            }
-          }
-
-          const resolvedColor = item.productColor ? String(item.productColor).trim() : (item.color ? String(item.color).trim() : null);
-          const resolvedSize = item.productSize != null && String(item.productSize).trim() !== ''
-            ? String(item.productSize).trim()
-            : (item.size != null && String(item.size).trim() !== '' ? String(item.size).trim() : null);
-
-          // مطابقة المتغير التابع للمنتج بناءً على اللون والمقاس الجديد
-          if (validProductId && (resolvedColor || resolvedSize)) {
-            try {
-              const allVariants = await tx.productVariant.findMany({
-                where: { productId: validProductId, isActive: true }
-              });
-
-              const normColor = normalizeTextMatch(resolvedColor);
-              const normSize = normalizeTextMatch(resolvedSize);
-
-              const matched = allVariants.find((v) => {
-                let meta = {};
-                try {
-                  meta = typeof v.metadata === 'string' ? JSON.parse(v.metadata) : (v.metadata || {});
-                } catch {}
-                const attrs = meta.attributeValues || {};
-                const vColor = extractAttributeValue(attrs, COLOR_ATTR_ALIASES) || v.color;
-                const vSize = extractAttributeValue(attrs, SIZE_ATTR_ALIASES) || (v.size != null ? String(v.size) : null);
-
-                const normVColor = normalizeTextMatch(vColor);
-                const normVSize = normalizeTextMatch(vSize);
-                const variantNameTokens = (v.name || '').split(/[\s\-_/]+/).map(normalizeTextMatch);
-
-                const colorMatch = !normColor || (normVColor && normVColor === normColor) || variantNameTokens.includes(normColor);
-                const sizeMatch = !normSize || (normVSize && normVSize === normSize) || variantNameTokens.includes(normSize);
-
-                return colorMatch && sizeMatch;
-              });
-
-              if (matched) {
-                validVariantId = matched.id;
-                if (!item.productSku || item.productSku === item.sku) {
-                  item.productSku = matched.sku;
-                }
-                const firstImg = safeFirstImage(matched.images);
-                if (firstImg && !item.productImage) {
-                  item.productImage = firstImg;
-                }
-              } else {
-                validVariantId = null;
-              }
-            } catch (_lookupErr) {
-              // ignore variant matching lookup errors
-            }
-          }
-
-          const itemQty = Math.max(1, parseInt(item.quantity, 10) || 1);
-          const itemPrice = Math.max(0, parseFloat(item.price) || 0);
-          const itemTotal = itemQty * itemPrice;
-
-          let itemMetadata = {};
-          if (typeof item.metadata === 'string') {
-            try { itemMetadata = JSON.parse(item.metadata); } catch {}
-          } else if (item.metadata && typeof item.metadata === 'object') {
-            itemMetadata = { ...item.metadata };
-          }
-          if (!itemMetadata.attributeValues) itemMetadata.attributeValues = {};
-          if (resolvedColor) {
-            itemMetadata.attributeValues['اللون'] = resolvedColor;
-            itemMetadata.attributeValues['Color'] = resolvedColor;
-          }
-          if (resolvedSize) {
-            itemMetadata.attributeValues['المقاس'] = resolvedSize;
-            itemMetadata.attributeValues['Size'] = resolvedSize;
-          }
-
-          const createdItem = await tx.orderItem.create({
-            data: {
-              orderId: regularOrder.id,
-              productId: validProductId,
-              variantId: validVariantId,
-              quantity: itemQty,
-              price: itemPrice,
-              total: itemTotal,
-              productName: item.productName || item.name || null,
-              productColor: resolvedColor,
-              productSize: resolvedSize,
-              productImage: item.productImage || item.image || null,
-              productSku: item.productSku || item.sku || null,
-              metadata: JSON.stringify(itemMetadata)
-            }
-          });
-
-          savedOrderItems.push({
-            id: createdItem.id,
-            productId: validProductId,
-            variantId: validVariantId,
-            productName: item.productName || item.name || null,
-            name: item.productName || item.name || null,
-            quantity: itemQty,
-            price: itemPrice,
-            total: itemTotal,
-            productColor: resolvedColor,
-            productSize: resolvedSize,
-            productImage: item.productImage || item.image || null,
-            productSku: item.productSku || item.sku || null,
-            sku: item.productSku || item.sku || null,
-            metadata: JSON.stringify(itemMetadata)
-          });
-        }
-
-        // تحديث ملاحظات الطلب بذكاء إذا كانت تتضمن اختيار المنتج القديم
-        if (updatedNotes === undefined && regularOrder.notes) {
-          const lines = regularOrder.notes.split('\n');
-          const hasProductSelectionLine = lines.some((l) => l.includes('اختيار المنتج:') || (l.includes('اللون:') && l.includes('المقاس:')));
-          if (hasProductSelectionLine) {
-            const newSelectionLines = savedOrderItems
-              .map((it) => {
-                const details = [];
-                if (it.productColor) details.push(`اللون: ${it.productColor}`);
-                if (it.productSize) details.push(`المقاس: ${it.productSize}`);
-                const detailsText = details.length > 0 ? (it.productName ? ` - ${details.join(' - ')}` : details.join(' - ')) : '';
-                return `اختيار المنتج: ${it.productName || ''}${detailsText}`;
-              })
-              .filter(Boolean);
-
-            const nonSelectionLines = lines.filter((l) => !l.includes('اختيار المنتج:') && !(l.includes('اللون:') && l.includes('المقاس:')));
-            const firstIdx = lines.findIndex((l) => l.includes('اختيار المنتج:') || (l.includes('اللون:') && l.includes('المقاس:')));
-            if (firstIdx >= 0) {
-              const before = lines.slice(0, firstIdx).filter((l) => !l.includes('اختيار المنتج:') && !(l.includes('اللون:') && l.includes('المقاس:')));
-              const after = lines.slice(firstIdx + 1).filter((l) => !l.includes('اختيار المنتج:') && !(l.includes('اللون:') && l.includes('المقاس:')));
-              updatedNotes = [...before, ...newSelectionLines, ...after].join('\n');
-            } else {
-              updatedNotes = [...newSelectionLines, ...nonSelectionLines].join('\n');
-            }
+          const nonSelectionLines = lines.filter((l) => !l.includes('اختيار المنتج:') && !(l.includes('اللون:') && l.includes('المقاس:')));
+          const firstIdx = lines.findIndex((l) => l.includes('اختيار المنتج:') || (l.includes('اللون:') && l.includes('المقاس:')));
+          if (firstIdx >= 0) {
+            const before = lines.slice(0, firstIdx).filter((l) => !l.includes('اختيار المنتج:') && !(l.includes('اللون:') && l.includes('المقاس:')));
+            const after = lines.slice(firstIdx + 1).filter((l) => !l.includes('اختيار المنتج:') && !(l.includes('اللون:') && l.includes('المقاس:')));
+            updatedNotes = [...before, ...newSelectionLines, ...after].join('\n');
+          } else {
+            updatedNotes = [...newSelectionLines, ...nonSelectionLines].join('\n');
           }
         }
+      }
 
-        const orderUpdateData = {
-          subtotal: calculatedSubtotal,
-          shipping: parsedShipping,
-          discount: parsedDiscount,
-          total: calculatedTotal,
-          updatedAt: new Date()
-        };
-        if (updatedNotes !== undefined) orderUpdateData.notes = updatedNotes;
-
-        await tx.order.update({
-          where: { id: regularOrder.id },
-          data: orderUpdateData
+      if (updatedNotes !== undefined) {
+        await prisma.order.update({ where: { id: regularOrder.id }, data: { notes: updatedNotes } });
+        await prisma.guestOrder.updateMany({
+          where: { orderNumber: regularOrder.orderNumber, companyId }, data: { notes: updatedNotes }
         });
-
-        const twinGuest = await tx.guestOrder.findFirst({
-          where: { orderNumber: regularOrder.orderNumber, companyId }
-        });
-        if (twinGuest) {
-          const guestUpdateData = {
-            items: JSON.stringify(savedOrderItems),
-            total: calculatedSubtotal,
-            shippingCost: parsedShipping,
-            discountAmount: parsedDiscount,
-            finalTotal: calculatedTotal,
-            updatedAt: new Date()
-          };
-          if (updatedNotes !== undefined) guestUpdateData.notes = updatedNotes;
-
-          await tx.guestOrder.update({
-            where: { id: twinGuest.id },
-            data: guestUpdateData
-          });
-        }
-      });
+      }
 
       return res.json({
         success: true,
@@ -2277,14 +2109,16 @@ const getProductVariants = async (req, res) => {
         meta = v.metadata;
       }
       const attrs = meta.attributeValues || {};
-      const variantColor = extractAttributeValue(attrs, COLOR_ATTR_ALIASES) || v.color || null;
-      const variantSize = extractAttributeValue(attrs, SIZE_ATTR_ALIASES) || (v.size != null ? String(v.size) : null);
+      const shared = variantColorSize(v);
+      const variantColor = extractAttributeValue(attrs, COLOR_ATTR_ALIASES) || v.color || shared.color;
+      const variantSize = extractAttributeValue(attrs, SIZE_ATTR_ALIASES) || (v.size != null ? String(v.size) : null) || shared.size;
       return {
         id: v.id,
         name: v.name,
         sku: v.sku,
         price: parseFloat(v.price || product.price || 0),
         stock: v.stock,
+        trackInventory: v.trackInventory !== false,
         color: variantColor,
         size: variantSize,
         image: safeFirstImage(v.images),
@@ -2325,49 +2159,46 @@ const updateOrderCustomer = async (req, res) => {
       const regular = await prisma.order.findFirst({ where: { id, companyId } });
       if (!regular) return res.status(404).json({ success: false, error: 'الطلب غير موجود' });
 
-      const updateData = {};
-      if (customerName !== undefined) updateData.customerName = customerName;
-      if (customerPhone !== undefined) updateData.customerPhone = customerPhone;
-      if (governorate !== undefined) updateData.governorate = governorate;
-      if (city !== undefined) updateData.city = city;
-      if (notes !== undefined) updateData.notes = notes;
-
-      let regularAddrObj = {};
-      try {
-        regularAddrObj = JSON.parse(regular.shippingAddress || '{}') || {};
-      } catch {
-        regularAddrObj = { address: regular.shippingAddress || '' };
-      }
-      if (shippingAddress !== undefined) regularAddrObj.address = shippingAddress;
-      if (governorate !== undefined) regularAddrObj.governorate = governorate;
-      if (city !== undefined) regularAddrObj.city = city;
-      if (secondaryPhone !== undefined) regularAddrObj.phone2 = secondaryPhone;
-
-      updateData.shippingAddress = JSON.stringify(regularAddrObj);
-      updateData.updatedAt = new Date();
-
-      // الطلب وتوأمه الضيف ذرية — لا انقسام بيانات عميل بينهما عند فشل النصف
-      const twinGuest = await prisma.guestOrder.findFirst({
-        where: { orderNumber: regular.orderNumber, companyId }
+      const actor = { id: userId, name: `${req.user?.firstName || ''} ${req.user?.lastName || ''}`.trim() || null };
+      const address = {
+        ...(shippingAddress !== undefined ? { address: shippingAddress } : {}),
+        ...(secondaryPhone !== undefined ? { phone2: secondaryPhone } : {})
+      };
+      const input = {
+        ...(customerName !== undefined ? { customerName } : {}),
+        // An old number that fails today's check must not block saving the rest.
+        ...(customerPhone !== undefined && customerPhone !== regular.customerPhone ? { customerPhone } : {}),
+        ...(governorate !== undefined ? { governorate } : {}),
+        ...(city !== undefined ? { city } : {}),
+        ...(notes !== undefined ? { notes } : {}),
+        ...(Object.keys(address).length ? { shippingAddress: address } : {})
+      };
+      const result = await require('../services/orderDetailsUpdateService').updateOrderDetails({
+        orderIdentifier: regular.id, companyId, input, actor
       });
-      await prisma.$transaction(async (tx) => {
-        await tx.order.update({
-          where: { id: regular.id },
-          data: updateData
+      if (result.preparationRequest) {
+        const { id: requestId, type: requestType, status } = result.preparationRequest;
+        return res.json({
+          success: true,
+          message: 'التعديل وصل للتجهيز، والأوردر واقف لحد ما يردوا',
+          data: { preparationRequest: { id: requestId, type: requestType, status } }
         });
-        if (twinGuest) {
-          await tx.guestOrder.update({
-            where: { id: twinGuest.id },
-            data: {
-              guestName: customerName || twinGuest.guestName,
-              guestPhone: customerPhone || twinGuest.guestPhone,
-              shippingAddress: updateData.shippingAddress || twinGuest.shippingAddress,
-              notes: notes !== undefined ? notes : twinGuest.notes,
-              updatedAt: new Date()
-            }
-          });
+      }
+      await prisma.guestOrder.updateMany({
+        where: { orderNumber: regular.orderNumber, companyId },
+        data: {
+          ...(customerName ? { guestName: customerName } : {}),
+          ...(customerPhone ? { guestPhone: customerPhone } : {}),
+          ...(notes !== undefined ? { notes } : {}),
+          shippingAddress: JSON.stringify(result.shippingAddress),
+          updatedAt: new Date()
         }
       });
+      if (result.diffDetails?.length) {
+        await require('../services/preparationRequests').logHistory(
+          prisma, regular, `تعديل بيانات الطلب:\n• ${result.diffDetails.join('\n• ')}`, actor
+        );
+      }
 
       return res.json({ success: true, message: 'تم تحديث بيانات العميل بنجاح' });
     } else if (type === 'CART') {
