@@ -106,7 +106,11 @@ async function cancelShipmentForSwitch(prisma, { companyId, shipment, reason }) 
       error: `الشحنة الحالية في مرحلة «${statusLabelAr(status)}» ولا يمكن تحويلها لشركة أخرى.`,
     };
   }
+  return cancelAtProvider(prisma, { companyId, shipment, reason });
+}
 
+/** The carrier part alone, for callers with their own idea of which shipments may be cancelled. */
+async function cancelAtProvider(prisma, { companyId, shipment, reason }) {
   let carrier = shipment.shippingCompany || null;
   if (!carrier && shipment.shippingCompanyId) {
     carrier = await prisma.shippingCompany.findFirst({ where: { id: shipment.shippingCompanyId, companyId } });
@@ -142,6 +146,7 @@ async function cancelShipmentForSwitch(prisma, { companyId, shipment, reason }) 
       const service = await turboServiceForShipped(prisma, { companyId, apiKey, TurboService, shipment, order });
       const result = await service.cancelShipment(shipment.trackingNumber || shipment.externalShipmentId, reason || 'تحويل الطلب لشركة شحن أخرى');
       if (result && result.success === false) {
+        if (result.code) return { ok: false, code: result.code, error: result.message };
         return { ok: false, code: 'PROVIDER_CANCEL_FAILED', error: `رفضت ${carrierName} إلغاء الشحنة: ${result.message || result.error || result.error_msg || ''}` };
       }
       return { ok: true, mode: 'provider' };
@@ -703,6 +708,7 @@ async function bulkDispatchOrders({ companyId, orderRefs = [], shippingCompanyId
 
 module.exports = {
   bulkDispatchOrders,
+  cancelAtProvider,
   cancelShipmentForSwitch,
   BLOCKED_ORDER_STATUSES,
   SWITCHABLE_SHIPMENT_STATUSES,

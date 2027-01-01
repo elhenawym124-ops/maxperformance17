@@ -32,7 +32,7 @@ describe('TurboService.cancelShipment', () => {
 
     expect(axios.post).toHaveBeenNthCalledWith(
       1,
-      'https://backoffice.turbo-eg.com/external-api/delete-order',
+      'https://platform.turbo.info/external-api/delete-order',
       expect.objectContaining({
         search_key: 'CODE-123',
       }),
@@ -40,7 +40,7 @@ describe('TurboService.cancelShipment', () => {
     );
     expect(axios.post).toHaveBeenNthCalledWith(
       2,
-      'https://backoffice.turbo-eg.com/external-api/delete-order',
+      'https://platform.turbo.info/external-api/delete-order',
       expect.objectContaining({
         search_key: 'BAR-999',
       }),
@@ -67,7 +67,7 @@ describe('TurboService.cancelShipment', () => {
     await turboService.cancelShipment('00012345');
 
     expect(axios.post).toHaveBeenCalledWith(
-      'https://backoffice.turbo-eg.com/external-api/delete-order',
+      'https://platform.turbo.info/external-api/delete-order',
       expect.objectContaining({
         search_key: '00012345',
       }),
@@ -75,34 +75,36 @@ describe('TurboService.cancelShipment', () => {
     );
   });
 
-  test('treats repeated not-found responses as an idempotent local cancellation', async () => {
-    axios.post
-      .mockResolvedValueOnce({
-        data: {
-          success: 0,
-          error_msg: 'Shipments not found',
-        },
-      })
-      .mockResolvedValueOnce({
-        data: {
-          success: 0,
-          error_msg: 'Shipments not found',
-        },
-      });
-
+  const notFound = { data: { success: 0, error_msg: 'Shipments not found' } };
+  const cancel = async (keys, search) => {
+    axios.post.mockImplementation(async (url) => {
+      if (url.endsWith('/delete-order')) return notFound;
+      if (search instanceof Error) throw search;
+      return { data: search };
+    });
     const turboService = new TurboService('api-key', 'company-1');
     jest.spyOn(turboService, 'getMainClientCode').mockResolvedValue(37321);
+    return turboService.cancelShipment(keys);
+  };
+  const found = (status_code, status) => ({ success: 'true', result: [{ code: '37406238', status_code, status }] });
 
-    const result = await turboService.cancelShipment(['37406238', 'ORD-941086-907']);
+  test('says confirmed only when Turbo deleted the waybill', async () => {
+    axios.post.mockResolvedValue({ data: { success: 'true', message: 'Deleted Successfully' } });
+    const turboService = new TurboService('api-key', 'company-1');
+    jest.spyOn(turboService, 'getMainClientCode').mockResolvedValue(37321);
+    expect(await turboService.cancelShipment('37406238')).toMatchObject({ success: true, confirmed: true });
+  });
 
-    expect(result).toMatchObject({
-      success: true,
-      shipmentId: '37406238',
-      status: 'cancelled',
-      data: {
-        providerStatus: 'not_found',
-        resolvedLocally: true,
-      },
-    });
+  test('a waybill Turbo cannot delete but still shows as waiting was deleted before', async () => {
+    expect(await cancel(['37406238', 'ORD-1'], found('1', 'قيد الإنتظار'))).toMatchObject({ success: true, confirmed: true, alreadyDeleted: true });
+  });
+
+  test('does not call a parcel that left with Turbo cancelled', async () => {
+    expect(await cancel('37406238', found('3', 'قيد التنفيذ بالفرع'))).toMatchObject({ success: false, code: 'WAYBILL_MOVED' });
+  });
+
+  test('does not call a waybill nobody can find cancelled, nor one it could not ask about', async () => {
+    expect(await cancel('37406238', { success: 'false', message: 'Shipments not found' })).toMatchObject({ success: false, code: 'WAYBILL_NOT_FOUND' });
+    expect(await cancel('37406238', new Error('timeout'))).toMatchObject({ success: false, code: 'WAYBILL_NOT_FOUND' });
   });
 });

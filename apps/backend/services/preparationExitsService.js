@@ -194,7 +194,8 @@ const fetchSearchRows = (prisma, companyId, queueCodes, q) => {
            OR c."lastName" ILIKE $3 OR (c."firstName" ILIKE $5 AND c."lastName" ILIKE $6))
          UNION
          SELECT o."id", o."createdAt" FROM "shipments" s JOIN "orders" o ON o."id" = s."orderId"
-         WHERE s."companyId" = $1 AND o."companyId" = $1 AND s."trackingNumber" ILIKE $3
+         WHERE s."companyId" = $1 AND o."companyId" = $1 AND (s."trackingNumber" ILIKE $3
+           OR substring(s."metadata" from '"deletedCodes":\\[([^]]*)\\]') ILIKE $3)
        ) f ORDER BY f."createdAt" DESC LIMIT ${MAX_SEARCH_ROWS}`
     )}
     SELECT ${ORDER_COLUMNS}, ${MOVE_COLUMNS}

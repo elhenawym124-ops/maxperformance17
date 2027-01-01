@@ -1069,7 +1069,18 @@ router.post('/:id/cancel', verifyToken.authenticateToken, blockCourierMobileToke
       const company = await prisma.company.findUnique({ where: { id: companyId } });
       const turboApiKey = shipment.shippingCompany?.apiKey || company?.turboApiKey;
       const turboService = await turboServiceForShipped(prisma, { companyId, apiKey: turboApiKey, shipment, order: shipment.order });
-      await turboService.cancelShipment(shipment.trackingNumber, reason || 'Cancelled by admin');
+      const result = await turboService.cancelShipment(shipment.trackingNumber, reason || 'Cancelled by admin');
+      if (!result?.confirmed) {
+        return res.status(409).json({ success: false, code: result?.code || 'NOT_CONFIRMED', error: result?.message || 'تربو ما أكدش إلغاء الشحنة' });
+      }
+      const { recordWaybillDeleted } = require('../services/shipping/waybillCancel');
+      await recordWaybillDeleted(prisma, {
+        companyId,
+        shipment,
+        reason: reason || null,
+        actor: { id: req.user?.id || null, name: req.user?.name || null },
+      });
+      return res.json({ success: true, data: { id: shipment.id, status: 'CANCELLED' }, message: 'تربو أكد إلغاء الشحنة' });
     } else if ((providerKey === 'QP_EXPRESS' || shipment.carrierType === 'QP_EXPRESS') && shipment.trackingNumber) {
       const qpService = new QpExpressService({}, companyId);
       await qpService.cancelShipment(shipment.trackingNumber);

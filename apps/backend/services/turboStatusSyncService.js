@@ -18,6 +18,7 @@ const { recordShipmentEvent } = require('./shipping/shipmentEventService');
 const { sanitizeTurboTrackingNumber, isPhoneLikeTrackingValue } = require('./shipping/shipmentDispatchLock');
 const { isSupersededAccountEvent, unmarkedOrderCarrierIds } = require('./turbo/turboAccounts');
 const { parseTurboMetadata } = require('../utils/turbo/turboMetadata');
+const { isDeletedWaybillEvent } = require('./shipping/waybillCancel');
 
 function getTurboCodes(payload = {}) {
   return [
@@ -584,6 +585,11 @@ async function syncTurboStatusToOrder({
   if (await isSupersededAccountEvent(prisma, existingOrder, getTurboCodes(payload))) {
     console.log(`ℹ️ [TURBO-SYNC] ${existingOrder.orderNumber}: ignoring a status of its cancelled parcel on another Turbo account`);
     return { success: true, skipped: true, reason: 'SUPERSEDED_ACCOUNT_SHIPMENT', turboStatus: null, orderStatus: null };
+  }
+
+  if (await isDeletedWaybillEvent(prisma, existingOrder, getTurboCodes(payload), canonicalTurboStatus)) {
+    console.log(`ℹ️ [TURBO-SYNC] ${existingOrder.orderNumber}: ignoring "${canonicalTurboStatus}" for a waybill Turbo already deleted`);
+    return { success: true, skipped: true, reason: 'DELETED_WAYBILL', turboStatus: null, orderStatus: null };
   }
 
   let turboMetaObj = {};

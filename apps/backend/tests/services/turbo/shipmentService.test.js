@@ -263,15 +263,15 @@ describe('ShipmentService', () => {
       expect(axios.post).toHaveBeenCalledTimes(2);
     });
 
-    test('marks as cancelled locally when all keys return not found', async () => {
+    test('never says cancelled when no key is found and the search does not know it either', async () => {
       axios.post.mockResolvedValue({
         data: { success: 0, error_msg: 'Shipments not found' },
       });
 
       const result = await service.cancelShipment(['KEY-1', 'KEY-2']);
 
-      expect(result.success).toBe(true);
-      expect(result.data.resolvedLocally).toBe(true);
+      expect(result.success).toBe(false);
+      expect(result.code).toBe('WAYBILL_NOT_FOUND');
       expect(result.data.providerStatus).toBe('not_found');
     });
 

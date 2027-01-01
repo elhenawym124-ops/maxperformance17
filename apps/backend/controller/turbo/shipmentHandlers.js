@@ -6,6 +6,7 @@ const { findOrderByNumber, parseTurboMetadata, buildTurboShipmentSearchKeys, bui
 const { serializeTurboMetadata } = require('../../utils/turbo/turboMetadata');
 const { resolveAndApplyTurboLocation } = require('../../services/turbo/turboAiAreaResolver');
 const { syncTurboShipmentRecord } = require('../../services/shipping/shipmentDispatchLock');
+const { recordWaybillDeleted } = require('../../services/shipping/waybillCancel');
 const {
   findDefaultTurboCarrier,
   openTurboService,
@@ -673,17 +674,27 @@ const cancelShipment = async (req, res) => {
     if (!order.company?.turboApiKey) return res.status(400).json({ success: false, error: 'Turbo API key is not configured for this company' });
     const turboService = await turboServiceForShipped(prisma, { companyId, apiKey: order.company.turboApiKey, order });
     const result = await turboService.cancelShipment(shipmentSearchKeys, reason);
+    if (result.success === false) {
+      return res.status(409).json({ success: false, code: result.code, error: result.message, message: result.message });
+    }
     if (order.tableType === 'GuestOrder') {
       await safeQuery(() => prisma.guestOrder.updateMany({ where: { orderNumber: order.orderNumber, companyId }, data: { turboShipmentStatus: 'cancelled', turboMetadata: serializeTurboMetadata(order.turboMetadata, result.data) } }), 3);
       if (order.orderNumber) {
         await safeQuery(() => prisma.order.updateMany({ where: { orderNumber: order.orderNumber, companyId }, data: { turboShipmentStatus: 'cancelled', turboMetadata: serializeTurboMetadata(order.turboMetadata, result.data) } }), 3).catch(() => {});
       }
     }
-    else if (order.orderNumber) {
-      await safeQuery(() => prisma.order.updateMany({ where: { orderNumber: order.orderNumber, companyId }, data: { turboShipmentStatus: 'cancelled', turboMetadata: serializeTurboMetadata(order.turboMetadata, result.data) } }), 3);
-      await safeQuery(() => prisma.guestOrder.updateMany({ where: { orderNumber: order.orderNumber, companyId }, data: { turboShipmentStatus: 'cancelled', turboMetadata: serializeTurboMetadata(order.turboMetadata, result.data) } }), 3).catch(() => {});
+    else {
+      const shipment = await prisma.shipment.findFirst({
+        where: { companyId, orderId: order.id, OR: [{ trackingNumber: { in: shipmentSearchKeys } }, { externalShipmentId: { in: shipmentSearchKeys } }] },
+        orderBy: { createdAt: 'desc' },
+      });
+      await recordWaybillDeleted(prisma, {
+        companyId,
+        shipment: shipment || { orderId: order.id, trackingNumber: order.turboTrackingNumber, externalShipmentId: order.turboShipmentId },
+        reason: reason || null,
+        actor: { id: req.user?.id || null, name: req.user?.name || null },
+      });
     }
-    else if (order.id) { await safeQuery(() => prisma.order.update({ where: { id: order.id }, data: { turboShipmentStatus: 'cancelled', turboMetadata: serializeTurboMetadata(order.turboMetadata, result.data) } }), 3); }
     res.json({ success: true, data: result });
   } catch (error) {
     console.error('❌ [TURBO-CONTROLLER] Error cancelling shipment:', error);

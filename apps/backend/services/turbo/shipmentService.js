@@ -479,7 +479,7 @@ class ShipmentService {
             const err = new Error(result.error_msg || result.message || 'Unknown error from Turbo API');
             err.response = { status: 400, data: result }; throw err;
           }
-          return { success: true, shipmentId: searchKey, status: 'cancelled', message: result.message || 'Shipment cancelled successfully', data: result };
+          return { success: true, confirmed: true, shipmentId: searchKey, status: 'cancelled', message: result.message || 'Shipment cancelled successfully', data: result };
         } catch (error) {
           lastError = error;
           const { getTurboErrorMessage, isShipmentNotFoundError } = require('../../utils/turbo/errorHandler');
@@ -491,12 +491,37 @@ class ShipmentService {
 
       const { getTurboErrorMessage, isShipmentNotFoundError } = require('../../utils/turbo/errorHandler');
       if (lastError && isShipmentNotFoundError(getTurboErrorMessage(lastError))) {
-        return { success: true, shipmentId: shipmentSearchKeys[0], status: 'cancelled', message: 'Shipment was not found in Turbo and has been marked as cancelled locally', data: { success: true, providerStatus: 'not_found', resolvedLocally: true, message: 'Shipments not found', searchKeys: shipmentSearchKeys } };
+        return await this._explainNotFound(shipmentSearchKeys[0], { apiKey, headers, mainClientCode });
       }
       throw lastError || new Error('Failed to cancel shipment');
     } catch (error) {
       handleError(error, 'Cancel Shipment');
     }
+  }
+
+  /**
+   * Turbo answers "not found" for a waybill it already deleted, for one that left with a driver and
+   * for one it never had. Its search still knows the first two: waiting there and not deletable
+   * means deleted before (seen on a real waybill, 2027-01-01).
+   */
+  async _explainNotFound(searchKey, { apiKey, headers, mainClientCode }) {
+    const { normalizeTurboStatus } = require('../../utils/statusNormalizer');
+    let found = null;
+    try {
+      const response = await axios.post(`${this._client.baseUrl}/search-order`, { authentication_key: apiKey, main_client_code: mainClientCode || 37321, search_key: searchKey }, { headers, timeout: this._client.timeout });
+      const result = response.data?.result || response.data?.data;
+      found = (Array.isArray(result) ? result[0] : result) || null;
+    } catch (_) {
+      // Unknown stays unknown: the caller must not say "cancelled".
+    }
+    const base = { shipmentId: searchKey, data: { providerStatus: 'not_found', searchStatus: found?.status || null } };
+    if (!found?.status_code) {
+      return { ...base, success: false, code: 'WAYBILL_NOT_FOUND', message: 'تربو مش لاقي البوليصة دي، فمفيش تأكيد إنها اتلغت. راجعها في لوحة تربو، ولو مش موجودة افصلها من الطلب.' };
+    }
+    if (['turbo_sent', 'turbo_saved', 'cancelled'].includes(normalizeTurboStatus(found.status_code))) {
+      return { ...base, success: true, confirmed: true, alreadyDeleted: true, status: 'cancelled', message: 'Shipment was already deleted at Turbo' };
+    }
+    return { ...base, success: false, code: 'WAYBILL_MOVED', message: `الشحنة خرجت مع تربو («${found.status}») ومينفعش تتلغي.` };
   }
 
   async updateShipment(shipmentId, orderData) {

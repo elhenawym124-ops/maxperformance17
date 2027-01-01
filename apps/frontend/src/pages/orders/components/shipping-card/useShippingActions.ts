@@ -304,7 +304,7 @@ export function useShippingActions({
           return;
         }
       } else if (order?.turboTrackingNumber) {
-        const res: any = await apiClient.post(`/turbo/cancel-shipment/${order.id}`, {
+        const res: any = await apiClient.post(`/turbo/orders/${order.id}/cancel`, {
           reason: cancelReason,
         });
         if (res.data?.success) {
