@@ -8,6 +8,7 @@ const router = express.Router();
 const whatsappNotificationController = require('../controller/whatsappNotificationController');
 const verifyToken = require("../utils/verifyToken");
 const { checkAppAccess } = require('../middleware/checkAppAccess');
+const { requireDbPermission } = require('../middleware/rbacMiddleware');
 
 router.use(verifyToken.authenticateToken);
 router.use(checkAppAccess('whatsapp-business'));
@@ -74,7 +75,12 @@ router.get('/template-health', verifyToken.authenticateToken, whatsappNotificati
 
 // جلب إحصائيات الإشعارات
 router.get('/template-stats', verifyToken.authenticateToken, whatsappNotificationController.getTemplateStats);
-router.get('/template-costs', verifyToken.authenticateToken, whatsappNotificationController.getTemplateCosts);
+router.get(
+  '/template-costs',
+  verifyToken.authenticateToken,
+  requireDbPermission('whatsapp.analytics.view'),
+  whatsappNotificationController.getTemplateCosts
+);
 router.get('/stats', verifyToken.authenticateToken, whatsappNotificationController.getNotificationStats);
 
 // 🚨 PRODUCTION-FIX (notifications-fix-plan §5.3): إحصائيات طابور الإشعارات

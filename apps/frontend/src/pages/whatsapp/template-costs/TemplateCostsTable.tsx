@@ -2,76 +2,30 @@ import React from "react";
 
 import { Badge } from "@/components/ui/badge";
 
-export interface TemplateCostRow {
-  id: string;
-  name: string;
-  localName: string | null;
-  language: string | null;
-  category: string | null;
-  status: string | null;
-  sent: number;
-  delivered: number;
-  cost: number;
-  costPerDelivered: number | null;
-}
+import {
+  categoryLabel,
+  formatCost,
+  formatCount,
+  templateLabel,
+  templateMeta,
+  type TemplateCostRow,
+} from "./display";
 
 interface TemplateCostsTableProps {
   templates: TemplateCostRow[];
   currency: string;
+  emptyMessage?: string;
 }
 
-const CATEGORY_LABELS: Record<string, string> = {
-  MARKETING: "تسويقي",
-  UTILITY: "خدمي",
-  AUTHENTICATION: "مصادقة",
-};
-
-const STATUS_LABELS: Record<string, string> = {
-  APPROVED: "معتمد",
-  PENDING: "قيد المراجعة",
-  REJECTED: "مرفوض",
-  PAUSED: "موقوف",
-  DISABLED: "معطّل",
-  LIMIT_EXCEEDED: "تجاوز الحد",
-  IN_APPEAL: "قيد الاستئناف",
-  DELETED: "محذوف",
-};
-
-export function formatCost(value: number) {
-  return (Number(value) || 0).toLocaleString("en-US", {
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 4,
-  });
-}
-
-export function formatCount(value: number) {
-  return (Number(value) || 0).toLocaleString("en-US");
-}
-
-function templateLabel(row: TemplateCostRow) {
-  return row.localName || row.name;
-}
-
-function templateMeta(row: TemplateCostRow) {
-  return [
-    row.localName ? row.name : null,
-    row.language,
-    row.status ? STATUS_LABELS[row.status] || row.status : null,
-  ]
-    .filter(Boolean)
-    .join(" · ");
-}
-
-function categoryLabel(category: string | null) {
-  if (!category) return "—";
-  return CATEGORY_LABELS[category] || category;
-}
-
-export const TemplateCostsTable: React.FC<TemplateCostsTableProps> = ({ templates, currency }) => {
+export const TemplateCostsTable: React.FC<TemplateCostsTableProps> = ({
+  templates,
+  currency,
+  emptyMessage,
+}) => {
   if (templates.length === 0) {
     return (
       <div className="border-t border-border/70 px-4 py-12 text-center text-sm text-muted-foreground">
-        لا توجد قوالب Meta لعرضها.
+        {emptyMessage || "لا توجد قوالب Meta لعرضها."}
       </div>
     );
   }

@@ -848,6 +848,8 @@ async function getTemplateStats(req, res) {
 async function getTemplateCosts(req, res) {
   try {
     const data = await WhatsAppTemplateAnalyticsService.getTemplateCosts(req.user.companyId, {
+      sessionId: req.query.sessionId,
+      days: req.query.days,
       startDate: req.query.startDate,
       endDate: req.query.endDate,
     });

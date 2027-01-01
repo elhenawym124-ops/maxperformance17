@@ -291,6 +291,7 @@ model Company {
   whatsapp_notification_queue     WhatsAppNotificationQueue[]
   whatsapp_notification_settings  WhatsAppNotificationSettings?
   whatsapp_notification_templates WhatsAppNotificationTemplate[]
+  whatsapp_template_cost_snapshots WhatsAppTemplateCostSnapshot[]
   whatsAppQuickReplies            WhatsAppQuickReply[]
   whatsAppSessions                WhatsAppSession[]
   whatsAppSettings                WhatsAppSettings?

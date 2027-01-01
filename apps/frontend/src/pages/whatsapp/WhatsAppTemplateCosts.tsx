@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
-import { AlertCircle, RefreshCw, Wallet } from "lucide-react";
+import { AlertCircle, AlertTriangle, RefreshCw, Wallet } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -7,25 +7,14 @@ import { apiClient } from "@/services/apiClient";
 import { cn } from "@/lib/utils";
 
 import { WhatsAppPageShell } from "./components/WhatsAppPageShell";
+import { TemplateCostsFilters } from "./template-costs/TemplateCostsFilters";
+import { TemplateCostsTable } from "./template-costs/TemplateCostsTable";
 import {
-  TemplateCostsTable,
   formatCost,
   formatCount,
-  type TemplateCostRow,
-} from "./template-costs/TemplateCostsTable";
-
-interface TemplateCostsResponse {
-  success: boolean;
-  range: { startDate: string; endDate: string; days: number };
-  currency: string | null;
-  summary: {
-    totalCost: number;
-    totalDelivered: number;
-    totalSent: number;
-    templateCount: number;
-  };
-  templates: TemplateCostRow[];
-}
+  type TemplateCostsAccount,
+  type TemplateCostsResponse,
+} from "./template-costs/display";
 
 const PRESETS = [
   { key: "7", label: "7 أيام", days: 7 },
@@ -35,25 +24,11 @@ const PRESETS = [
 
 type PresetKey = (typeof PRESETS)[number]["key"] | "custom";
 
-function toIsoLocal(date: Date) {
-  const year = date.getFullYear();
-  const month = String(date.getMonth() + 1).padStart(2, "0");
-  const day = String(date.getDate()).padStart(2, "0");
-  return `${year}-${month}-${day}`;
-}
-
-function rangeForDays(days: number) {
-  const end = new Date();
-  end.setHours(12, 0, 0, 0);
-  const start = new Date(end);
-  start.setDate(start.getDate() - (days - 1));
-  return { start: toIsoLocal(start), end: toIsoLocal(end) };
-}
-
-function inclusiveDays(start: string, end: string) {
-  const startTime = Date.parse(`${start}T00:00:00.000Z`);
-  const endTime = Date.parse(`${end}T00:00:00.000Z`);
-  return Math.floor((endTime - startTime) / 86400000) + 1;
+interface LoadQuery {
+  sessionId?: string;
+  days?: number;
+  startDate?: string;
+  endDate?: string;
 }
 
 function apiErrorMessage(error: unknown) {
@@ -62,71 +37,107 @@ function apiErrorMessage(error: unknown) {
 }
 
 const WhatsAppTemplateCosts: React.FC = () => {
-  const initialRange = useMemo(() => rangeForDays(30), []);
-  const [today] = useState(() => toIsoLocal(new Date()));
-  const [earliest] = useState(() => rangeForDays(90).start);
-  const [startDate, setStartDate] = useState(initialRange.start);
-  const [endDate, setEndDate] = useState(initialRange.end);
+  const [accounts, setAccounts] = useState<TemplateCostsAccount[]>([]);
+  const [selectedSessionId, setSelectedSessionId] = useState("");
+  const [startDate, setStartDate] = useState("");
+  const [endDate, setEndDate] = useState("");
+  const [limits, setLimits] = useState<{ earliestDate: string; latestDate: string } | null>(null);
+  const [timezone, setTimezone] = useState<string | null>(null);
   const [preset, setPreset] = useState<PresetKey>("30");
   const [data, setData] = useState<TemplateCostsResponse | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [search, setSearch] = useState("");
+  const [category, setCategory] = useState("ALL");
+  const [hideZero, setHideZero] = useState(false);
 
-  const loadCosts = useCallback(
-    async (start: string, end: string) => {
-      if (!start || !end) {
-        setError("اختر تاريخ البداية وتاريخ النهاية.");
-        return;
-      }
-      if (start > end) {
-        setError("تاريخ النهاية يجب أن يكون بعد تاريخ البداية.");
-        return;
-      }
-      if (end > today) {
-        setError("لا يمكن اختيار تاريخ في المستقبل.");
-        return;
-      }
-      if (start < earliest || inclusiveDays(start, end) > 90) {
-        setError("Meta متاحة لآخر 90 يومًا فقط.");
-        return;
-      }
+  const loadCosts = useCallback(async (query: LoadQuery) => {
+    const params: { sessionId?: string; days?: number; startDate?: string; endDate?: string } = {};
+    if (query.sessionId) params.sessionId = query.sessionId;
+    if (query.days) {
+      params.days = query.days;
+    } else if (query.startDate && query.endDate) {
+      params.startDate = query.startDate;
+      params.endDate = query.endDate;
+    } else {
+      setError("اختر تاريخ البداية وتاريخ النهاية.");
+      return;
+    }
 
-      setError("");
-      setLoading(true);
-      setData(null);
-      try {
-        const response = await apiClient.get("/whatsapp-notifications/template-costs", {
-          params: { startDate: start, endDate: end },
-        });
-        setData(response.data as TemplateCostsResponse);
-      } catch (requestError) {
-        setError(apiErrorMessage(requestError));
-      } finally {
-        setLoading(false);
-      }
-    },
-    [earliest, today],
-  );
+    setError("");
+    setLoading(true);
+    setData(null);
+    try {
+      const response = await apiClient.get("/whatsapp-notifications/template-costs", { params });
+      const payload = response.data as TemplateCostsResponse;
+      setData(payload);
+      setAccounts(payload.accounts || []);
+      setSelectedSessionId(payload.selectedAccountId || "");
+      setStartDate(payload.range.startDate);
+      setEndDate(payload.range.endDate);
+      setLimits(payload.limits || null);
+      setTimezone(payload.timezone || null);
+    } catch (requestError) {
+      setError(apiErrorMessage(requestError));
+    } finally {
+      setLoading(false);
+    }
+  }, []);
 
   useEffect(() => {
-    void loadCosts(initialRange.start, initialRange.end);
-  }, [initialRange, loadCosts]);
+    void loadCosts({ days: 30 });
+  }, [loadCosts]);
 
   const applyPreset = (key: PresetKey, days: number) => {
-    const next = rangeForDays(days);
-    setStartDate(next.start);
-    setEndDate(next.end);
     setPreset(key);
-    void loadCosts(next.start, next.end);
+    void loadCosts({ days, sessionId: selectedSessionId || undefined });
   };
 
   const submitRange = (event: React.FormEvent) => {
     event.preventDefault();
-    void loadCosts(startDate, endDate);
+    if (!startDate || !endDate) {
+      setError("اختر تاريخ البداية وتاريخ النهاية.");
+      return;
+    }
+    if (startDate > endDate) {
+      setError("تاريخ النهاية يجب أن يكون بعد تاريخ البداية.");
+      return;
+    }
+    setPreset("custom");
+    void loadCosts({ startDate, endDate, sessionId: selectedSessionId || undefined });
   };
 
-  const currency = data?.currency || "";
+  const handleAccountChange = (nextSessionId: string) => {
+    setSelectedSessionId(nextSessionId);
+    if (preset === "custom") {
+      if (startDate && endDate) void loadCosts({ sessionId: nextSessionId, startDate, endDate });
+      return;
+    }
+    const currentPreset = PRESETS.find((option) => option.key === preset);
+    void loadCosts({ sessionId: nextSessionId, days: currentPreset?.days || 30 });
+  };
+
   const templates = data?.templates || [];
+  const currency = data?.currency || "";
+  const visibleTemplates = useMemo(() => {
+    const needle = search.trim().toLowerCase();
+    return templates.filter((row) => {
+      if (category !== "ALL" && row.category !== category) return false;
+      if (hideZero && row.cost <= 0) return false;
+      if (!needle) return true;
+      return [row.localName, row.name, row.language]
+        .filter(Boolean)
+        .join(" ")
+        .toLowerCase()
+        .includes(needle);
+    });
+  }, [templates, search, category, hideZero]);
+  const visibleSummary = useMemo(() => ({
+    totalCost: visibleTemplates.reduce((sum, row) => sum + row.cost, 0),
+    totalDelivered: visibleTemplates.reduce((sum, row) => sum + row.delivered, 0),
+    templateCount: visibleTemplates.length,
+  }), [visibleTemplates]);
+  const filtersActive = Boolean(search.trim()) || category !== "ALL" || hideZero;
 
   return (
     <WhatsAppPageShell
@@ -141,10 +152,30 @@ const WhatsAppTemplateCosts: React.FC = () => {
       >
         <form
           onSubmit={submitRange}
-          className="flex flex-col gap-3 px-3 py-3 sm:px-5 sm:py-4 lg:flex-row lg:items-end lg:justify-between"
+          className="flex flex-wrap items-end gap-3 px-3 py-3 sm:px-5 sm:py-4"
         >
-          <div className="flex min-w-0 flex-col gap-2 sm:flex-row sm:items-end sm:gap-3">
-            <div className="grid grid-cols-2 gap-2 sm:flex sm:items-end">
+          <div className="flex min-w-0 flex-1 flex-wrap items-end gap-3">
+            {accounts.length > 1 ? (
+              <label className="flex min-w-[180px] flex-col gap-1 text-[11px] font-medium text-muted-foreground">
+                حساب واتساب
+                <select
+                  aria-label="حساب واتساب"
+                  data-testid="template-costs-account"
+                  value={selectedSessionId}
+                  disabled={loading}
+                  onChange={(event) => handleAccountChange(event.target.value)}
+                  className="h-9 w-full min-w-[180px] rounded-lg border border-border bg-background px-2.5 text-base text-foreground outline-none focus-visible:ring-2 focus-visible:ring-primary/40 disabled:opacity-60 sm:text-xs"
+                >
+                  {accounts.map((account) => (
+                    <option key={account.id} value={account.id}>
+                      {account.name}
+                      {account.phoneNumber && account.phoneNumber !== account.name ? ` — ${account.phoneNumber}` : ""}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            ) : null}
+            <div className="grid grid-cols-1 gap-2 min-[480px]:grid-cols-2 sm:flex sm:items-end">
               <label className="flex min-w-0 flex-col gap-1 text-[11px] font-medium text-muted-foreground">
                 من
                 <input
@@ -153,13 +184,14 @@ const WhatsAppTemplateCosts: React.FC = () => {
                   data-testid="template-costs-start"
                   dir="ltr"
                   value={startDate}
-                  min={earliest}
-                  max={today}
+                  disabled={loading}
+                  min={limits?.earliestDate}
+                  max={limits?.latestDate}
                   onChange={(event) => {
                     setStartDate(event.target.value);
                     setPreset("custom");
                   }}
-                  className="h-9 w-full min-w-0 rounded-lg border border-border bg-background px-2.5 font-mono text-base tabular-nums text-foreground outline-none focus-visible:ring-2 focus-visible:ring-primary/40 sm:w-36 sm:text-xs"
+                  className="h-9 w-full min-w-0 rounded-lg border border-border bg-background px-2.5 font-mono text-base tabular-nums text-foreground outline-none focus-visible:ring-2 focus-visible:ring-primary/40 disabled:opacity-60 sm:w-36 sm:text-xs"
                 />
               </label>
               <label className="flex min-w-0 flex-col gap-1 text-[11px] font-medium text-muted-foreground">
@@ -170,13 +202,14 @@ const WhatsAppTemplateCosts: React.FC = () => {
                   data-testid="template-costs-end"
                   dir="ltr"
                   value={endDate}
-                  min={earliest}
-                  max={today}
+                  disabled={loading}
+                  min={limits?.earliestDate}
+                  max={limits?.latestDate}
                   onChange={(event) => {
                     setEndDate(event.target.value);
                     setPreset("custom");
                   }}
-                  className="h-9 w-full min-w-0 rounded-lg border border-border bg-background px-2.5 font-mono text-base tabular-nums text-foreground outline-none focus-visible:ring-2 focus-visible:ring-primary/40 sm:w-36 sm:text-xs"
+                  className="h-9 w-full min-w-0 rounded-lg border border-border bg-background px-2.5 font-mono text-base tabular-nums text-foreground outline-none focus-visible:ring-2 focus-visible:ring-primary/40 disabled:opacity-60 sm:w-36 sm:text-xs"
                 />
               </label>
             </div>
@@ -186,6 +219,7 @@ const WhatsAppTemplateCosts: React.FC = () => {
                   key={option.key}
                   type="button"
                   size="sm"
+                  disabled={loading}
                   variant={preset === option.key ? "default" : "outline"}
                   className="h-9 shrink-0 rounded-lg px-3 text-xs"
                   onClick={() => applyPreset(option.key, option.days)}
@@ -217,6 +251,17 @@ const WhatsAppTemplateCosts: React.FC = () => {
           </div>
         )}
 
+        {data?.warnings?.length ? (
+          <div className="space-y-1 border-t border-warning/30 bg-warning/10 px-3 py-3 text-xs text-warning sm:px-5">
+            {data.warnings.map((warning) => (
+              <div key={warning} className="flex items-start gap-2">
+                <AlertTriangle className="mt-0.5 size-4 shrink-0" />
+                <span>{warning}</span>
+              </div>
+            ))}
+          </div>
+        ) : null}
+
         {loading && (
           <div
             data-testid="template-costs-loading"
@@ -240,25 +285,45 @@ const WhatsAppTemplateCosts: React.FC = () => {
               <div className="col-span-2 sm:col-span-1">
                 <p className="text-[11px] font-medium text-muted-foreground">إجمالي التكلفة</p>
                 <p className="mt-1 font-mono text-2xl font-semibold tabular-nums text-foreground" data-testid="template-costs-total">
-                  {formatCost(data.summary.totalCost)}
+                  {formatCost(visibleSummary.totalCost)}
                   {currency ? <span className="ms-1.5 text-xs font-medium text-muted-foreground">{currency}</span> : null}
                 </p>
               </div>
               <div>
                 <p className="text-[11px] font-medium text-muted-foreground">الرسائل المسلّمة</p>
                 <p className="mt-1 font-mono text-lg font-semibold tabular-nums text-foreground">
-                  {formatCount(data.summary.totalDelivered)}
+                  {formatCount(visibleSummary.totalDelivered)}
                 </p>
               </div>
               <div>
                 <p className="text-[11px] font-medium text-muted-foreground">القوالب</p>
                 <p className="mt-1 font-mono text-lg font-semibold tabular-nums text-foreground">
-                  {formatCount(data.summary.templateCount)}
+                  {formatCount(visibleSummary.templateCount)}
                 </p>
               </div>
             </div>
 
-            <TemplateCostsTable templates={templates} currency={currency} />
+            <TemplateCostsFilters
+              search={search}
+              onSearchChange={setSearch}
+              category={category}
+              onCategoryChange={setCategory}
+              hideZero={hideZero}
+              onHideZeroChange={setHideZero}
+              visibleCount={visibleTemplates.length}
+              totalCount={templates.length}
+              timezone={timezone}
+              currency={currency}
+              templates={visibleTemplates}
+              startDate={data.range.startDate}
+              endDate={data.range.endDate}
+            />
+
+            <TemplateCostsTable
+              templates={visibleTemplates}
+              currency={currency}
+              emptyMessage={filtersActive ? "لا توجد قوالب مطابقة للفلاتر." : undefined}
+            />
           </>
         )}
       </div>
