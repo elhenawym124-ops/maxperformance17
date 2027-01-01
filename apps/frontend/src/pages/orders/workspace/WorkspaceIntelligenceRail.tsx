@@ -57,12 +57,7 @@ export const WorkspaceIntelligenceRail: React.FC<WorkspaceIntelligenceRailProps>
 
   const filteredOrders = useMemo(() => {
     if (orderFilter === "delivered") {
-      return pastOrders.filter(
-        (o) =>
-          o.category === "DELIVERED" ||
-          (o.status || "").toLowerCase().includes("deliver") ||
-          (o.status || "").includes("مستلم"),
-      );
+      return pastOrders.filter((o) => o.category === "DELIVERED");
     }
     if (orderFilter === "failed") {
       return pastOrders.filter(

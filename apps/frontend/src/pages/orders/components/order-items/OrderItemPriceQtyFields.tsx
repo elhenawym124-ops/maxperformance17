@@ -68,7 +68,7 @@ export const OrderItemPriceQtyFields: React.FC<OrderItemPriceQtyFieldsProps> = (
             )}
           </div>
         ) : (
-          <p className="text-xs sm:text-base font-bold text-foreground font-mono tabular-nums">
+          <p className="text-xs sm:text-base font-bold text-foreground tabular-nums">
             {formatPrice(item.price || 0)}
           </p>
         )}
@@ -136,7 +136,7 @@ export const OrderItemPriceQtyFields: React.FC<OrderItemPriceQtyFieldsProps> = (
         <label className="block text-[10px] sm:text-xs font-medium sm:font-semibold text-muted-foreground mb-0.5 sm:mb-1.5">
           الإجمالي
         </label>
-        <p className="text-xs sm:text-lg font-bold text-primary dark:text-primary font-mono tabular-nums">
+        <p className="text-xs sm:text-base font-bold text-primary dark:text-primary tabular-nums">
           {formatPrice(itemTotal)}
         </p>
       </div>

@@ -2,7 +2,7 @@
 import React from "react";
 import { TruckIcon, CheckBadgeIcon } from "@heroicons/react/24/outline";
 import { ShippingCompany } from "./shippingCardTypes";
-import { useCurrency } from "../../../../hooks/useCurrency";
+import { useOrderMoney } from "../../hooks/useOrderMoney";
 
 export interface CustomCourierShipmentCardProps {
   customCompanies?: ShippingCompany[];
@@ -24,7 +24,7 @@ export const CustomCourierShipmentCard: React.FC<CustomCourierShipmentCardProps>
     onCreateShipment,
     orderTotal,
   }) => {
-    const { formatPrice } = useCurrency();
+    const { formatPrice } = useOrderMoney();
     const effectiveCompany =
       selectedCompany ||
       customCompanies.find((c) => c.id === selectedCompanyId) ||
@@ -60,7 +60,7 @@ export const CustomCourierShipmentCard: React.FC<CustomCourierShipmentCardProps>
           {orderTotal !== undefined && (
             <div className="flex items-center justify-between text-xs py-1.5 px-3 bg-background dark:bg-muted rounded-lg border border-border/50">
               <span className="text-muted-foreground">مبلغ التحصيل (COD):</span>
-              <span className="font-bold text-foreground dark:text-white font-mono tabular-nums">
+              <span className="font-bold text-foreground dark:text-white tabular-nums">
                 {formatPrice(orderTotal)}
               </span>
             </div>

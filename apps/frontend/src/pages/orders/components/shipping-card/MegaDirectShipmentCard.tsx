@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { TruckIcon, PaperAirplaneIcon, ExclamationTriangleIcon } from "@heroicons/react/24/outline";
 import { useCompanyApi } from "../../../../services/companyApi";
-import { useCurrency } from "../../../../hooks/useCurrency";
+import { useOrderMoney } from "../../hooks/useOrderMoney";
 
 interface MegaShipmentPreview {
   sectorId: string | number | null;
@@ -27,7 +27,7 @@ export interface MegaDirectShipmentCardProps {
 export const MegaDirectShipmentCard: React.FC<MegaDirectShipmentCardProps> = React.memo(
   ({ orderId, loading, onMegaDirectShipment }) => {
   const apiClient = useCompanyApi();
-    const { formatPrice } = useCurrency();
+    const { formatPrice } = useOrderMoney();
     const [preview, setPreview] = useState<MegaShipmentPreview | null>(null);
     const [requestError, setRequestError] = useState<string | null>(null);
     const [previewLoading, setPreviewLoading] = useState(false);
@@ -100,14 +100,14 @@ export const MegaDirectShipmentCard: React.FC<MegaDirectShipmentCardProps> = Rea
           </div>
           <div className="flex items-center justify-between gap-3 py-1.5">
             <dt className="text-muted-foreground">مبلغ التحصيل</dt>
-            <dd className="font-mono tabular-nums font-semibold text-foreground">
+            <dd className="tabular-nums font-semibold text-foreground">
               {/* Never fall back to the order total: it ignores deposits and online payments. */}
               {preview ? formatPrice(preview.codAmount) : pending ? "…" : "—"}
             </dd>
           </div>
           <div className="flex items-center justify-between gap-3 py-1.5">
             <dt className="text-muted-foreground">تكلفة الشحن على ميجا</dt>
-            <dd className="font-mono tabular-nums font-semibold text-foreground">
+            <dd className="tabular-nums font-semibold text-foreground">
               {pending ? "…" : deliveryCost !== null ? formatPrice(deliveryCost) : "—"}
             </dd>
           </div>

@@ -682,9 +682,9 @@ router.post('/create', verifyToken.authenticateToken, blockCourierMobileToken, a
       });
     }
 
-    // Check if shipment already exists
+    // A cancelled shipment stays in the history and the order gets a new one (same as bulk-dispatch)
     let shipment = await prisma.shipment.findFirst({
-      where: { orderId: order.id, companyId },
+      where: { orderId: order.id, companyId, status: { notIn: ['CANCELLED'] } },
       include: { shippingCompany: true, order: true },
     });
 

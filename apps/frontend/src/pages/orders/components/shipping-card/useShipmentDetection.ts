@@ -2,16 +2,26 @@
 import { useMemo } from "react";
 import { ShippingAutoError } from "./shippingCardTypes";
 
+/** Shipped by hand: nothing at a carrier's system, so a waybill number is optional. */
+const isManualShipment = (shipment: any) =>
+  shipment?.carrierType === "MANUAL" &&
+  (!shipment.shippingCompany || shipment.shippingCompany.integrationMode === "MANUAL");
+
 export function useShipmentDetection(order: any) {
-  const shipment = order?.shipment || (Array.isArray(order?.shipments) && order.shipments[0]) || null;
+  const latestShipment = order?.shipment || (Array.isArray(order?.shipments) && order.shipments[0]) || null;
+  const isCancelledManual = isManualShipment(latestShipment) && latestShipment.status === "CANCELLED";
+  const shipment = isCancelledManual ? null : latestShipment;
   const existingTracking =
     shipment?.trackingNumber ||
-    order?.trackingNumber ||
+    // The order copies the number of its last shipment, cancelled or not
+    (isCancelledManual && order?.trackingNumber === latestShipment.trackingNumber ? null : order?.trackingNumber) ||
     order?.turboTrackingNumber ||
     order?.megaTrackingNumber ||
     order?.metadata?.trackingNumber ||
     shipment?.externalShipmentId ||
     null;
+
+  const isManualWithoutNumber = !existingTracking && isManualShipment(shipment);
 
   const shipmentMeta = useMemo(() => {
     const meta = shipment?.metadata || order?.metadata;
@@ -132,6 +142,7 @@ export function useShipmentDetection(order: any) {
   return {
     shipment,
     existingTracking,
+    isManualWithoutNumber,
     shipmentMeta,
     liveStatus,
     shippingAutoError,

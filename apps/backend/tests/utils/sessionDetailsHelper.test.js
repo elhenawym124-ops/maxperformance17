@@ -148,6 +148,63 @@ describe('utils/ipGeoLookup & sessionDetailsHelper', () => {
     assert.strictEqual(history.stats.deliverySuccessRate, 100);
   });
 
+  test('an order still out for delivery, or that failed delivery, is not counted as delivered', async () => {
+    const { getCustomerOrderHistory } = require('../../utils/sessionDetailsHelper');
+    const order = (n, status) => ({ id: n, orderNumber: n, createdAt: new Date('2026-12-20'), status, total: 100, orderItems: [] });
+    const history = await getCustomerOrderHistory({
+      order: { findMany: async () => [order('1', 'DELIVERED'), order('2', 'OUT_FOR_DELIVERY'), order('3', 'PARTIALLY_DELIVERED')] },
+      guestOrder: { findMany: async () => [order('4', 'FAILED_DELIVERY')] },
+    }, 'comp-1', { phone: '01000777356' });
+
+    assert.strictEqual(history.stats.deliveredCount, 2);
+    assert.strictEqual(history.stats.totalDeliveredSpent, 200);
+    assert.strictEqual(history.stats.inProgressCount, 1);
+    assert.strictEqual(history.stats.returnedCount, 1);
+    assert.strictEqual(history.stats.deliverySuccessRate, 67);
+    assert.strictEqual(history.orders.find((o) => o.orderNumber === '2').category, 'IN_PROGRESS');
+  });
+
+  test('orders of the same phone under another customer record are found, once, and never by email', async () => {
+    const { getCustomerOrderHistory, getCustomerFirstOrderInfo } = require('../../utils/sessionDetailsHelper');
+    const wheres = [];
+    const current = { id: 'a', orderNumber: 'NEW', createdAt: new Date('2026-12-20'), status: 'PENDING', total: 100, customerPhone: '01000777356', orderItems: [] };
+    const earlier = { id: 'b', orderNumber: 'OLD', createdAt: new Date('2026-10-01'), status: 'RETURNED', total: 250, customerPhone: '+201000777356', orderItems: [] };
+    const prisma = {
+      customer: { findFirst: async () => ({ phone: '01000777356', email: 'shared@store.test' }) },
+      order: { findMany: async ({ where }) => { wheres.push(where); return where.customerId ? [current] : [current, earlier]; } },
+      guestOrder: { findMany: async () => [] },
+    };
+    const who = { customerId: 'cust-1', phone: '01000777356', email: 'shared@store.test', currentOrderNumber: 'NEW' };
+
+    const history = await getCustomerOrderHistory(prisma, 'comp-1', who);
+    assert.deepStrictEqual(history.orders.map((o) => o.orderNumber), ['NEW', 'OLD']);
+    assert.strictEqual(history.stats.returnedCount, 1);
+
+    const first = await getCustomerFirstOrderInfo(prisma, 'comp-1', who);
+    assert.strictEqual(first.isFirstOrder, false);
+    assert.strictEqual(first.totalOrdersCount, 2);
+
+    const byPhone = wheres.filter((w) => !w.customerId);
+    assert.strictEqual(byPhone.length, 2);
+    for (const where of wheres) {
+      assert.strictEqual(where.companyId, 'comp-1');
+      assert.strictEqual(where.customerEmail, undefined);
+    }
+    assert.ok(byPhone[0].customerPhone.in.includes('+201000777356'));
+    assert.ok(byPhone[0].customerPhone.in.includes('01000777356'));
+  });
+
+  test('a failed read says so instead of looking like a new customer', async () => {
+    const { getCustomerOrderHistory, getCustomerFirstOrderInfo } = require('../../utils/sessionDetailsHelper');
+    const fail = { findMany: async () => { throw new Error('db down'); } };
+    const prisma = { order: fail, guestOrder: fail };
+
+    const history = await getCustomerOrderHistory(prisma, 'comp-1', { phone: '01000777356' });
+    assert.strictEqual(history.unavailable, true);
+    const first = await getCustomerFirstOrderInfo(prisma, 'comp-1', { phone: '01000777356' });
+    assert.strictEqual(first.isFirstOrder, false);
+  });
+
   test('getCustomerOrderHistory strictly scopes by customerId and companyId to prevent shared email pollution (Task 791436c4)', async () => {
     const { getCustomerOrderHistory } = require('../../utils/sessionDetailsHelper');
     const companyId = 'company-swan';

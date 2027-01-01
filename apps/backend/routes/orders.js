@@ -9516,43 +9516,6 @@ router.get('/simple/:orderNumber', verifyToken.authenticateToken, async (req, re
       }
     }
 
-    // Extract customer shipping address location (governorate & city)
-    let shippingGov = formattedOrder.governorate || null;
-    let shippingCity = formattedOrder.city || null;
-    let rawShipping = formattedOrder.shippingAddress;
-    if (typeof rawShipping === 'string') {
-      try {
-        rawShipping = JSON.parse(rawShipping);
-        if (typeof rawShipping === 'string') {
-          rawShipping = JSON.parse(rawShipping);
-        }
-      } catch {}
-    }
-    if (rawShipping && typeof rawShipping === 'object') {
-      if (!shippingGov) shippingGov = rawShipping.governorate || rawShipping.government || null;
-      if (!shippingCity) shippingCity = rawShipping.city || null;
-    }
-
-    if (orderSessionDetails) {
-      if (!orderSessionDetails.ipGovernorate && shippingGov) {
-        orderSessionDetails.ipGovernorate = shippingGov;
-      }
-      if (!orderSessionDetails.ipCity && shippingCity) {
-        orderSessionDetails.ipCity = shippingCity;
-      }
-    } else if (shippingGov || shippingCity) {
-      orderSessionDetails = {
-        ip: null,
-        ipGovernorate: shippingGov || null,
-        ipCity: shippingCity || null,
-        ipCountry: 'EG',
-        pagesVisited: [],
-        durationSeconds: 0,
-        sessionCount: 1,
-        firstSeenAt: formattedOrder.createdAt,
-      };
-    }
-
     const [firstOrderInfo, customerHistory] = await Promise.all([
       getCustomerFirstOrderInfo(getSharedPrismaClient(), companyId, {
         phone: formattedOrder.customerPhone,
@@ -9575,7 +9538,7 @@ router.get('/simple/:orderNumber', verifyToken.authenticateToken, async (req, re
     formattedOrder.customerHistory = customerHistory;
 
     // 🏷️ توحيد حسبة تقييم العميل في صفحة تفاصيل الطلب مع جدول الطلبات بناءً على الشحنات المنتهية فعلياً
-    const histStats = customerHistory?.stats;
+    const histStats = customerHistory?.unavailable ? null : customerHistory?.stats;
     if (histStats) {
       const isDuplicate =
         String(formattedOrder.status || '').toUpperCase() === 'DUPLICATE_ORDER' ||

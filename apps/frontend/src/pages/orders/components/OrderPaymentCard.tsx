@@ -14,6 +14,7 @@ import {
 import { toast } from "sonner";
 import { OrderDetailsType } from "../types";
 import { useDateFormat } from "../../../hooks/useDateFormat";
+import { formatOrderMoney } from "../utils/orderMoney";
 
 interface OrderPaymentCardProps {
   order: OrderDetailsType;
@@ -131,8 +132,8 @@ export const OrderPaymentCard: React.FC<OrderPaymentCardProps> = ({
         {/* Amount */}
         <div className="flex items-center justify-between gap-2">
           <span className="text-muted-foreground">المبلغ المطلوب</span>
-          <span className="font-mono text-sm font-semibold tabular-nums text-foreground">
-            {Number(order.total || 0).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} {order.currency || "EGP"}
+          <span className="text-sm font-semibold tabular-nums text-foreground">
+            {formatOrderMoney(order.total || 0, order.currency || undefined)}
           </span>
         </div>
       </div>

@@ -19,6 +19,7 @@ import { CustomerBlockModal } from "./customer-card/CustomerBlockModal";
 import { CustomerContactSection } from "./customer-card/CustomerContactSection";
 import { CustomerAddressSection } from "./customer-card/CustomerAddressSection";
 import { CustomerNotesSection } from "./customer-card/CustomerNotesSection";
+import { formatOrdersCount } from "../utils/orderMoney";
 
 export type { CustomerInfoCardCustomFieldConfig, CustomerInfoCardProps };
 
@@ -106,7 +107,7 @@ const CustomerInfoCard: React.FC<CustomerInfoCardProps> = ({
               variant="badge"
               size="sm"
             />
-            {order.customerHistory?.stats && (
+            {order.customerHistory?.stats && !order.customerHistory.unavailable && (
               <button
                 type="button"
                 onClick={() => {
@@ -125,11 +126,8 @@ const CustomerInfoCard: React.FC<CustomerInfoCardProps> = ({
                 className="inline-flex items-center gap-1 rounded-md border border-primary/25 bg-primary/10 px-2 py-0.5 text-[11px] font-semibold text-foreground hover:bg-primary/15 transition active:scale-97 cursor-pointer"
               >
                 <ShoppingBagIcon className="w-3.5 h-3.5 text-primary shrink-0" />
-                <span className="font-mono tabular-nums">
-                  {order.customerHistory.stats.totalOrders}
-                </span>
-                <span>
-                  {order.customerHistory.stats.totalOrders === 1 ? "طلب" : "طلبات"}
+                <span className="tabular-nums">
+                  {formatOrdersCount(order.customerHistory.stats.totalOrders)}
                 </span>
                 {order.customerHistory.stats.deliverySuccessRate !== null && (
                   <span className="font-mono tabular-nums text-primary dark:brightness-125">

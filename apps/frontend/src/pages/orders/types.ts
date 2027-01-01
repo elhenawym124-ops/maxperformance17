@@ -380,6 +380,8 @@ export interface CustomerOrderHistoryStats {
 }
 
 export interface CustomerOrderHistoryData {
+  /** The server could not read the history; the zeros in stats mean nothing then. */
+  unavailable?: boolean;
   stats: CustomerOrderHistoryStats;
   orders: CustomerOrderHistoryItem[];
   customerSummary?: {

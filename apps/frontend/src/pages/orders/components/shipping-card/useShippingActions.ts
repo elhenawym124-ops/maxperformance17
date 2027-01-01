@@ -215,7 +215,7 @@ export function useShippingActions({
         toast.error(res.data?.error || "تعذر إنشاء الشحنة");
       }
     } catch (err: any) {
-      toast.error(err?.response?.data?.error || "حدث خطأ أثناء إنشاء الشحنة");
+      toast.error(err?.response?.data?.error || err?.response?.data?.message || "حدث خطأ أثناء إنشاء الشحنة");
     } finally {
       setLoading(false);
     }

@@ -49,7 +49,7 @@ export const CustomerHistoryItemCard: React.FC<CustomerHistoryItemCardProps> = (
           </Link>
 
           {ord.isCurrentOrder && (
-            <span className="px-1.5 py-0.5 rounded text-[10px] font-semibold bg-primary/10 text-primary">
+            <span className="px-1.5 py-0.5 rounded text-[11px] font-semibold bg-primary/10 text-primary">
               الطلب الحالي
             </span>
           )}
@@ -64,7 +64,7 @@ export const CustomerHistoryItemCard: React.FC<CustomerHistoryItemCardProps> = (
           </span>
         </div>
 
-        <span className="text-xs font-bold font-mono tabular-nums text-foreground shrink-0">
+        <span className="text-xs font-bold tabular-nums text-foreground shrink-0">
           {formatPrice(ord.total)}
         </span>
       </div>
@@ -72,11 +72,11 @@ export const CustomerHistoryItemCard: React.FC<CustomerHistoryItemCardProps> = (
       {/* Date & Items Row */}
       <div className="flex items-center justify-between gap-2 mt-2 text-[11px] text-muted-foreground">
         <div className="flex items-center gap-1.5 min-w-0">
-          <span className="font-mono tabular-nums">
-            {ord.createdAt ? formatDate(ord.createdAt) : "…"}
+          <span className="tabular-nums">
+            {ord.createdAt ? formatDate(ord.createdAt) : "-"}
           </span>
           {ord.createdAt && (
-            <span className="text-muted-foreground/80 text-[10px]">
+            <span className="text-muted-foreground/80 text-[11px]">
               ({formatRelativeDays(ord.createdAt)})
             </span>
           )}
@@ -130,14 +130,14 @@ export const CustomerHistoryItemCard: React.FC<CustomerHistoryItemCardProps> = (
                     {it.name}
                   </span>
                   {(it.color || it.size) && (
-                    <span className="text-[10px] text-muted-foreground block truncate">
+                    <span className="text-[11px] text-muted-foreground block truncate">
                       {[it.color, it.size].filter(Boolean).join(" / ")}
                     </span>
                   )}
                 </div>
               </div>
 
-              <div className="text-right shrink-0 font-mono tabular-nums text-muted-foreground text-[11px]">
+              <div className="text-end shrink-0 tabular-nums text-muted-foreground text-[11px]">
                 <span>{it.quantity} × </span>
                 <span className="font-semibold text-foreground">
                   {formatPrice(it.price)}

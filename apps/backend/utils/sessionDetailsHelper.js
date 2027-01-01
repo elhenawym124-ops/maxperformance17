@@ -99,21 +99,23 @@ async function getCustomerFirstOrderInfo(prisma, companyId, { phone, email, cust
   }
 
   try {
-    const [regularOrders, guestOrders] = await Promise.all([
-      regularWhere
-        ? prisma.order.findMany({
-            where: regularWhere,
-            select: {
-              id: true,
-              orderNumber: true,
-              createdAt: true,
-              status: true,
-              total: true,
-              customerPhone: true,
-            },
-            orderBy: { createdAt: 'asc' },
-          })
-        : Promise.resolve([]),
+    const readRegular = (where) =>
+      prisma.order.findMany({
+        where,
+        select: {
+          id: true,
+          orderNumber: true,
+          createdAt: true,
+          status: true,
+          total: true,
+          customerPhone: true,
+        },
+        orderBy: { createdAt: 'asc' },
+      });
+    const samePhoneWhere = customerId ? samePhoneOrdersWhere(companyId, phone) : null;
+    const [samePhoneOrders, ownOrders, guestOrders] = await Promise.all([
+      samePhoneWhere ? readRegular(samePhoneWhere) : Promise.resolve([]),
+      regularWhere ? readRegular(regularWhere) : Promise.resolve([]),
       guestWhere
         ? prisma.guestOrder.findMany({
             where: guestWhere,
@@ -130,6 +132,7 @@ async function getCustomerFirstOrderInfo(prisma, companyId, { phone, email, cust
         : Promise.resolve([]),
     ]);
 
+    const regularOrders = [...ownOrders, ...samePhoneOrders];
     const regularOrderNumbers = new Set();
     const validRegular = [];
     const seenRegularKeys = new Set();
@@ -198,7 +201,7 @@ async function getCustomerFirstOrderInfo(prisma, companyId, { phone, email, cust
     };
   } catch (err) {
     console.error('⚠️ [CUSTOMER-ORDER-INFO] Error fetching customer first order info:', err.message);
-    return { isFirstOrder: true, firstOrderNumber: null, firstOrderAt: null, totalOrdersCount: 0 };
+    return { isFirstOrder: false, firstOrderNumber: null, firstOrderAt: null, totalOrdersCount: 0 };
   }
 }
 
@@ -213,10 +216,27 @@ function extractPhoneDigits(phone) {
 }
 
 /**
+ * Orders with the same phone under another customer record: one person can have a Messenger record
+ * without a phone and a store record with it. Exact spellings only, so the (companyId, customerPhone)
+ * index is used. The phone alone decides, never the email: a store email is shared by many customers.
+ */
+function samePhoneOrdersWhere(companyId, phone) {
+  const raw = phone ? String(phone).trim() : '';
+  const canonical = toCanonicalE164(raw);
+  if (!canonical) return null;
+  const spellings = new Set([raw, canonical, canonical.slice(1)]);
+  if (canonical.startsWith('+20')) spellings.add(`0${canonical.slice(3)}`);
+  return { companyId, customerPhone: { in: [...spellings] } };
+}
+
+/**
  * Categorizes an order status into unified metrics for customer evaluation.
  */
 function categorizeOrderStatus(statusStr) {
   const s = String(statusStr || '').toUpperCase().trim();
+  // These contain "DELIVER" without having been delivered, so they are decided first.
+  if (['OUT_FOR_DELIVERY', 'READY_FOR_DELIVERY'].includes(s)) return 'IN_PROGRESS';
+  if (['FAILED_DELIVERY', 'DELIVERY_FAILED', 'UNDELIVERED', 'NOT_DELIVERED'].includes(s)) return 'RETURNED';
   if (
     ['DELIVERED', 'COMPLETED', 'SHIPPED_DELIVERED', 'DELIVERED_CASH_COLLECTED'].includes(s) ||
     s.includes('DELIVER') ||
@@ -234,14 +254,14 @@ function categorizeOrderStatus(statusStr) {
     return 'CANCELLED';
   }
   if (
-    ['RETURNED', 'PARTIALLY_RETURNED', 'REFUNDED', 'PARTIALLY_REFUNDED', 'LOST', 'FAILED_DELIVERY'].includes(s) ||
+    ['RETURNED', 'PARTIALLY_RETURNED', 'REFUNDED', 'PARTIALLY_REFUNDED', 'LOST'].includes(s) ||
     s.includes('RETURN') ||
     s.includes('مرتجع')
   ) {
     return 'RETURNED';
   }
   if (
-    ['SHIPPED', 'OUT_FOR_DELIVERY', 'READY_TO_SHIP', 'IN_TRANSIT', 'PROCESSING', 'CONFIRMED', 'SCHEDULED', 'READY_FOR_PROCESSING', 'PENDING_PREPARATION', 'PREPARING', 'READY'].includes(s)
+    ['SHIPPED', 'READY_TO_SHIP', 'IN_TRANSIT', 'PROCESSING', 'CONFIRMED', 'SCHEDULED', 'READY_FOR_PROCESSING', 'PENDING_PREPARATION', 'PREPARING', 'READY'].includes(s)
   ) {
     return 'IN_PROGRESS';
   }
@@ -377,49 +397,51 @@ async function getCustomerOrderHistory(prisma, companyId, {
     }
 
     // Query both regular and guest orders in parallel
-    const [regularOrders, guestOrders] = await Promise.all([
-      regularWhere
-        ? prisma.order.findMany({
-            where: regularWhere,
+    const readRegular = (where) =>
+      prisma.order.findMany({
+        where,
+        select: {
+          id: true,
+          orderNumber: true,
+          createdAt: true,
+          status: true,
+          customStatusCode: true,
+          paymentStatus: true,
+          paymentMethod: true,
+          total: true,
+          subtotal: true,
+          shipping: true,
+          currency: true,
+          customerName: true,
+          customerPhone: true,
+          orderItems: {
             select: {
               id: true,
-              orderNumber: true,
-              createdAt: true,
-              status: true,
-              customStatusCode: true,
-              paymentStatus: true,
-              paymentMethod: true,
+              productName: true,
+              productColor: true,
+              productSize: true,
+              productImage: true,
+              price: true,
+              quantity: true,
               total: true,
-              subtotal: true,
-              shipping: true,
-              currency: true,
-              customerName: true,
-              customerPhone: true,
-              orderItems: {
+              product: {
                 select: {
                   id: true,
-                  productName: true,
-                  productColor: true,
-                  productSize: true,
-                  productImage: true,
-                  price: true,
-                  quantity: true,
-                  total: true,
-                  product: {
-                    select: {
-                      id: true,
-                      name: true,
-                      mainImage: true,
-                      images: true,
-                    },
-                  },
+                  name: true,
+                  mainImage: true,
+                  images: true,
                 },
               },
             },
-            orderBy: { createdAt: 'desc' },
-            take: 60,
-          })
-        : [],
+          },
+        },
+        orderBy: { createdAt: 'desc' },
+        take: 60,
+      });
+    const samePhoneWhere = customerId ? samePhoneOrdersWhere(companyId, resolvedPhone) : null;
+    const [samePhoneOrders, ownOrders, guestOrders] = await Promise.all([
+      samePhoneWhere ? readRegular(samePhoneWhere) : [],
+      regularWhere ? readRegular(regularWhere) : [],
       guestOrConditions.length > 0
         ? prisma.guestOrder.findMany({
             where: {
@@ -452,7 +474,7 @@ async function getCustomerOrderHistory(prisma, companyId, {
     const regularOrderNumbers = new Set();
     const seenRegularKeys = new Set();
 
-    for (const rOrder of regularOrders) {
+    for (const rOrder of [...ownOrders, ...samePhoneOrders]) {
       const orderKey = rOrder.orderNumber || rOrder.id;
       if (orderKey && seenRegularKeys.has(orderKey)) continue;
       if (orderKey) seenRegularKeys.add(orderKey);
@@ -661,7 +683,8 @@ async function getCustomerOrderHistory(prisma, companyId, {
     };
   } catch (err) {
     console.error('⚠️ [CUSTOMER-ORDER-HISTORY] Error fetching customer history:', err.message);
-    return emptyResult;
+    // Not the same as "no earlier orders": the page must not call this customer new.
+    return { ...emptyResult, unavailable: true };
   }
 }
 

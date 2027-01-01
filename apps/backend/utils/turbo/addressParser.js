@@ -21,8 +21,8 @@ function stripTechnicalCodesFromAddress(addressText) {
   // 3. Strip standalone ID:Area (e.g. "4219:رسلان" or "3958:ترسا هرم")
   cleaned = cleaned.replace(/^(?:ف|في|فى|عند)\s+/i, "").replace(/\b\d+:[^\s,]+/gi, ' ');
 
-  // 4. Strip trailing standalone state/gov numeric ID at the very end (e.g. ", 2" or ", 1")
-  cleaned = cleaned.replace(/^(?:ف|في|فى|عند)\s+/i, "").replace(/,\s*\d+\s*$/g, '');
+  // A last number after a comma stays: the area's own ID went with its code above, so this is a flat number.
+  cleaned = cleaned.replace(/^(?:ف|في|فى|عند)\s+/i, "");
 
   return cleaned
     .replace(/^[,\s\-\:\.\t،\-–\/]+|[,\s\-\:\.\t،\-–\/]+$/g, '')

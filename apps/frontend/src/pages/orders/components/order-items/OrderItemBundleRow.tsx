@@ -1,6 +1,6 @@
 import React from "react";
 import { PhotoIcon } from "@heroicons/react/24/outline";
-import { useCurrency } from "../../../../hooks/useCurrency";
+import { useOrderMoney } from "../../hooks/useOrderMoney";
 import { OrderItem } from "../types";
 import {
   QuantityOfferGroup,
@@ -19,7 +19,7 @@ interface OrderItemBundleRowProps {
 export const OrderItemBundleRow: React.FC<OrderItemBundleRowProps> = ({
   group,
 }) => {
-  const { formatPrice } = useCurrency();
+  const { formatPrice } = useOrderMoney();
 
   const renderVariantBadges = (
     item: OrderItem,
@@ -71,7 +71,7 @@ export const OrderItemBundleRow: React.FC<OrderItemBundleRowProps> = ({
               <span>•</span>
               <span>
                 إجمالي العرض:{" "}
-                <span className="font-bold text-warning font-mono tabular-nums">
+                <span className="font-bold text-warning tabular-nums">
                   {formatPrice(group.total)}
                 </span>
               </span>
@@ -139,7 +139,7 @@ export const OrderItemBundleRow: React.FC<OrderItemBundleRowProps> = ({
                         <div className="text-xs text-muted-foreground">
                           الإجمالي
                         </div>
-                        <div className="text-sm font-bold text-primary font-mono tabular-nums">
+                        <div className="text-sm font-bold text-primary tabular-nums">
                           {formatPrice(lineTotal)}
                         </div>
                         <div className="mt-1 text-xs text-muted-foreground font-mono tabular-nums">

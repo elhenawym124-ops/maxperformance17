@@ -5,7 +5,7 @@ import {
   PhotoIcon,
   GiftIcon,
 } from "@heroicons/react/24/outline";
-import { useCurrency } from "../../../../hooks/useCurrency";
+import { useOrderMoney } from "../../hooks/useOrderMoney";
 import type { OrderItem } from "../types";
 import { isPostPurchaseOfferItem } from "../../../../utils/postPurchaseOfferBadge";
 import {
@@ -46,7 +46,7 @@ export const OrderItemSingleRow: React.FC<OrderItemSingleRowProps> = ({
   decrementQuantity,
   handleDeleteClick,
 }) => {
-  const { formatPrice } = useCurrency();
+  const { formatPrice } = useOrderMoney();
   const itemMetadata = getOrderItemMetadata(item);
   const productImage = getProductImage(item);
   const stockInfo = getStockInfo(item);
@@ -86,7 +86,7 @@ export const OrderItemSingleRow: React.FC<OrderItemSingleRowProps> = ({
                     <GiftIcon className="w-3.5 h-3.5 text-warning dark:text-warning" />
                     <span>عرض بعد الشراء</span>
                     {item.originalPrice && Number(item.originalPrice) > Number(item.price) && (
-                      <span className="font-normal text-[11px] opacity-80 font-mono tabular-nums">
+                      <span className="font-normal text-[11px] opacity-80 tabular-nums">
                         (سعر العرض {item.price} بدلاً من {item.originalPrice})
                       </span>
                     )}

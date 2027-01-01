@@ -7,7 +7,7 @@ import { ShippingTrackingView } from "../ShippingTrackingView";
 
 vi.mock("../../../../../hooks/useCurrency", () => ({
   useCurrency: () => ({
-    formatPrice: (amount: number) => `${amount} EGP`,
+    currency: "EGP",
   }),
 }));
 
@@ -46,7 +46,7 @@ describe("ShippingTrackingView", () => {
 
     expect(screen.getByText("Bosta Express")).toBeInTheDocument();
     expect(screen.getByText("TRK-98765")).toBeInTheDocument();
-    expect(screen.getByText("450 EGP")).toBeInTheDocument();
+    expect(screen.getByText("450 ج.م")).toBeInTheDocument();
     expect(screen.getByText("Bosta API")).toBeInTheDocument();
     expect(screen.getByText("أحمد محمود")).toBeInTheDocument();
     expect(screen.getByText("رفض الاستلام")).toBeInTheDocument();

@@ -1,6 +1,6 @@
 import React from "react";
 import { TruckIcon, PaperAirplaneIcon } from "@heroicons/react/24/outline";
-import { useCurrency } from "../../../../hooks/useCurrency";
+import { useOrderMoney } from "../../hooks/useOrderMoney";
 import type { ShippingCompany } from "./shippingCardTypes";
 import { AccountSelect } from "./AccountSelect";
 
@@ -22,7 +22,7 @@ export const TurboDirectShipmentCard: React.FC<TurboDirectShipmentCardProps> = R
     selectedAccountId,
     onSelectAccount,
   }) => {
-    const { formatPrice } = useCurrency();
+    const { formatPrice } = useOrderMoney();
 
     return (
       <div
@@ -56,7 +56,7 @@ export const TurboDirectShipmentCard: React.FC<TurboDirectShipmentCardProps> = R
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <p className="text-xs text-muted-foreground">
             قيمة التحصيل:{" "}
-            <span className="font-mono font-semibold tabular-nums text-foreground">
+            <span className="font-semibold tabular-nums text-foreground">
               {formatPrice(orderTotal)}
             </span>
           </p>

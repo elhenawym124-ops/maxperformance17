@@ -23,6 +23,15 @@ const SHIPMENT_STATUS_LABELS: Record<string, string> = {
   READY_FOR_PICKUP: "جاهزة للاستلام",
 };
 
+/** "out_for_delivery" and "خرج للتسليم" name the delivery too, but nothing was delivered yet. */
+export function isDeliveredShipmentStatus(status: unknown): boolean {
+  const raw = String(status ?? "").trim();
+  if (/[\u0600-\u06FF]/.test(raw)) {
+    return raw.includes("تسليم") && !/خرج|خارج|جاري|قيد|فشل|تعذر|محاولة|لم |للمندوب|للكابتن/.test(raw);
+  }
+  return /^(partially[\s_-]*)?delivered/i.test(raw);
+}
+
 export function localizeShipmentStatus(status: unknown): string {
   const raw = String(status ?? "").trim();
   if (!raw) return "قيد الانتظار";

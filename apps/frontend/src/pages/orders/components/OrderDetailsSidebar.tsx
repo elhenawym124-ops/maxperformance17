@@ -168,7 +168,7 @@ export const OrderDetailsSidebar: React.FC<OrderDetailsSidebarProps> = ({
         <MobileCollapsibleCard
           id="customer-order-history-card"
           expandEventName="expand-customer-history"
-          title={`سجل وتاريخ طلبات العميل${
+          title={`سجل طلبات العميل${
             order.customerHistory?.stats?.totalOrders
               ? ` (${order.customerHistory.stats.totalOrders})`
               : ""

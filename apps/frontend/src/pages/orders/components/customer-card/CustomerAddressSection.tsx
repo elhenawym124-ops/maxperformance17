@@ -193,7 +193,6 @@ export const CustomerAddressSection: React.FC<CustomerAddressSectionProps> = ({
       .replace(/,\s*\d+:[^,]+,\s*\d+/g, "")
       .replace(/\b\d+:[^,]+,\s*\d+\b/g, "")
       .replace(/\b\d+:[^\s,]+/g, "")
-      .replace(/,\s*\d+\s*$/g, "")
       .replace(/^[,\s\-\:\.\t،\-–\/]+|[,\s\-\:\.\t،\-–\/]+$/g, "")
       .replace(/[،\s]*,[،\s]*,/g, ",")
       .replace(/\s+/g, " ")

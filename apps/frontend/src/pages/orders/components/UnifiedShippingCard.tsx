@@ -7,7 +7,8 @@ import { ShippingErrorBanner } from "./shipping-card/ShippingErrorBanner";
 import { ShippingTrackingView } from "./shipping-card/ShippingTrackingView";
 import { ShippingCarrierSelector } from "./shipping-card/ShippingCarrierSelector";
 import { ShippingCancelModal } from "./shipping-card/ShippingCancelModal";
-import { localizeShipmentStatus } from "./shipping-card/shippingStatusLabels";
+import { ManualShipmentSummary } from "./shipping-card/ManualShipmentSummary";
+import { isDeliveredShipmentStatus, localizeShipmentStatus } from "./shipping-card/shippingStatusLabels";
 import { useSetAreaCarrier } from "../../../components/ui/areaCarrier";
 
 export type { UnifiedShippingCardProps };
@@ -42,6 +43,7 @@ const UnifiedShippingCard: React.FC<UnifiedShippingCardProps> = ({
     setCancelReason,
     shipment,
     existingTracking,
+    isManualWithoutNumber,
     shipmentMeta,
     liveStatus,
     shippingAutoError,
@@ -87,10 +89,8 @@ const UnifiedShippingCard: React.FC<UnifiedShippingCardProps> = ({
     displayedStatus.includes("ارتجاع") ||
     shipmentStatus === "returned_to_company" ||
     shipmentStatus === "5";
-  const isDeliveredStatus =
-    statusText.toLowerCase().includes("deliver") ||
-    displayedStatus.includes("تسليم") ||
-    shipmentStatus === "delivered";
+  const isDeliveredStatus = isDeliveredShipmentStatus(shipmentStatus);
+  const hasShipment = Boolean(existingTracking) || isManualWithoutNumber;
   const suggestedCarrierName = !existingTracking ? order?.suggestedCarrierName || null : null;
 
   return (
@@ -115,7 +115,7 @@ const UnifiedShippingCard: React.FC<UnifiedShippingCardProps> = ({
           </div>
         </div>
 
-        {existingTracking && (
+        {hasShipment && (
           <span
             data-testid="shipment-status-badge"
             className={`inline-flex shrink-0 items-center rounded-md border px-2 py-0.5 text-[11px] font-semibold ${
@@ -153,6 +153,12 @@ const UnifiedShippingCard: React.FC<UnifiedShippingCardProps> = ({
           onPrintQpWaybill={handlePrintQpWaybill}
           onShowCancelModal={() => setShowCancelModal(true)}
           onCopyTracking={copyTracking}
+        />
+      ) : isManualWithoutNumber ? (
+        <ManualShipmentSummary
+          carrierName={shipment?.shippingCompany?.name}
+          notes={shipmentMeta?.notes}
+          onCancel={() => setShowCancelModal(true)}
         />
       ) : (
         /* Case 2: Order NOT shipped yet - Select courier and dispatch */

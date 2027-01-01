@@ -1,7 +1,7 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import React from "react";
 import { ClipboardDocumentIcon } from "@heroicons/react/24/outline";
-import { useCurrency } from "../../../../hooks/useCurrency";
+import { useOrderMoney } from "../../hooks/useOrderMoney";
 
 export interface ShippingTrackingHeaderProps {
   order: any;
@@ -24,7 +24,7 @@ export const ShippingTrackingHeader: React.FC<ShippingTrackingHeaderProps> = ({
   isMega = false,
   onCopyTracking,
 }) => {
-  const { formatPrice } = useCurrency();
+  const { formatPrice } = useOrderMoney();
   const providerTag = isQpExpress
     ? "QP API"
     : isBosta
@@ -72,7 +72,7 @@ export const ShippingTrackingHeader: React.FC<ShippingTrackingHeaderProps> = ({
 
       <div className="min-w-0">
         <p className="text-[11px] text-muted-foreground">قيمة التحصيل (COD)</p>
-        <p className="mt-1 font-mono text-sm font-semibold tabular-nums text-foreground">
+        <p className="mt-1 text-sm font-semibold tabular-nums text-foreground">
           {formatPrice(order?.total || 0)}
         </p>
       </div>

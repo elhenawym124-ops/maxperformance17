@@ -47,7 +47,7 @@ export const OrderSessionDetailsCard: React.FC<OrderSessionDetailsCardProps> = (
   const isManualOrder =
     sourceType === "manual" ||
     orderSource === "MANUAL" ||
-    (!sessionDetails && !rawIp);
+    (!sessionDetails && !sourceType && !orderSource);
 
   const { finalLocationDisplay, hasValidIpLocation, isLocationFromShipping } = useMemo(() => {
     const normalizedGov = formatLocationPart(governorate);

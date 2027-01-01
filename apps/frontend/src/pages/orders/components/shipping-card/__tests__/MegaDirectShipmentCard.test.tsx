@@ -7,7 +7,7 @@ import { render, screen, fireEvent, cleanup, waitFor } from "@testing-library/re
 const get = vi.fn();
 vi.mock("../../../../../services/apiClient", () => ({ apiClient: { get: (...args: unknown[]) => get(...args) } }));
 vi.mock("../../../../../hooks/useCurrency", () => ({
-  useCurrency: () => ({ formatPrice: (amount: number) => `${amount} EGP` }),
+  useCurrency: () => ({ currency: "EGP" }),
 }));
 
 import { MegaDirectShipmentCard } from "../MegaDirectShipmentCard";
@@ -39,9 +39,9 @@ describe("MegaDirectShipmentCard", () => {
 
     await waitFor(() => expect(screen.getByText("الهرم — الجيزة")).toBeInTheDocument());
     expect(get.mock.calls[0][0]).toBe("/mega/orders/ORD-1/preview");
-    expect(screen.getByText("450 EGP")).toBeInTheDocument();
-    expect(screen.queryByText("600 EGP")).not.toBeInTheDocument();
-    expect(screen.getByText("65 EGP")).toBeInTheDocument();
+    expect(screen.getByText("450 ج.م")).toBeInTheDocument();
+    expect(screen.queryByText("600 ج.م")).not.toBeInTheDocument();
+    expect(screen.getByText("65 ج.م")).toBeInTheDocument();
     expect(screen.queryByText("قطاع افتراضي")).not.toBeInTheDocument();
 
     fireEvent.click(screen.getByText("إرسال وتوليد البوليصة"));
@@ -60,7 +60,7 @@ describe("MegaDirectShipmentCard", () => {
     render(<MegaDirectShipmentCard orderId="ORD-3" orderTotal={100} loading={false} onMegaDirectShipment={vi.fn()} />);
     await waitFor(() => expect(screen.getByRole("alert")).toHaveTextContent("غير مكتملة"));
     // Unknown collectable amount: never show the order total in its place.
-    expect(screen.queryByText("100 EGP")).not.toBeInTheDocument();
+    expect(screen.queryByText("100 ج.م")).not.toBeInTheDocument();
     cleanup();
 
     get.mockRejectedValueOnce({ response: { status: 404, data: { error: "Not Found" } } });
@@ -88,8 +88,8 @@ describe("MegaDirectShipmentCard", () => {
     render(<MegaDirectShipmentCard orderId="ORD-5" orderTotal={600} loading={false} onMegaDirectShipment={vi.fn()} />);
 
     await waitFor(() => expect(screen.getByText("استبدال")).toBeInTheDocument());
-    expect(screen.getByText("30 EGP")).toBeInTheDocument();
-    expect(screen.queryByText("65 EGP")).not.toBeInTheDocument();
+    expect(screen.getByText("30 ج.م")).toBeInTheDocument();
+    expect(screen.queryByText("65 ج.م")).not.toBeInTheDocument();
   });
 
   it("never falls back to the normal delivery cost when an exchange has no replacement cost", async () => {
@@ -111,8 +111,8 @@ describe("MegaDirectShipmentCard", () => {
     render(<MegaDirectShipmentCard orderId="ORD-6" orderTotal={600} loading={false} onMegaDirectShipment={vi.fn()} />);
 
     await waitFor(() => expect(screen.getByText("استبدال")).toBeInTheDocument());
-    expect(screen.queryByText("65 EGP")).not.toBeInTheDocument();
-    expect(screen.queryByText("30 EGP")).not.toBeInTheDocument();
+    expect(screen.queryByText("65 ج.م")).not.toBeInTheDocument();
+    expect(screen.queryByText("30 ج.م")).not.toBeInTheDocument();
   });
 
   it("has no exchange pill and keeps the normal delivery cost for a normal order", async () => {
@@ -133,9 +133,9 @@ describe("MegaDirectShipmentCard", () => {
     });
     render(<MegaDirectShipmentCard orderId="ORD-7" orderTotal={600} loading={false} onMegaDirectShipment={vi.fn()} />);
 
-    await waitFor(() => expect(screen.getByText("65 EGP")).toBeInTheDocument());
+    await waitFor(() => expect(screen.getByText("65 ج.م")).toBeInTheDocument());
     expect(screen.queryByText("استبدال")).not.toBeInTheDocument();
-    expect(screen.queryByText("30 EGP")).not.toBeInTheDocument();
+    expect(screen.queryByText("30 ج.م")).not.toBeInTheDocument();
   });
 });
 

@@ -18,9 +18,10 @@ vi.mock("../../../services/apiClient", () => ({
   },
 }));
 
-vi.mock("../../../utils/tokenManager", () => ({
-  getAccessToken: () => "mock-token",
-}));
+vi.mock("../../../utils/tokenManager", () => {
+  const tokenManager = { getAccessToken: () => "mock-token" };
+  return { default: tokenManager, tokenManager };
+});
 
 afterEach(() => {
   cleanup();

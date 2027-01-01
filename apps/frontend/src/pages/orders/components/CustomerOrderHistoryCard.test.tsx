@@ -114,7 +114,7 @@ describe("CustomerOrderHistoryCard Component", () => {
       </MemoryRouter>
     );
 
-    expect(screen.getByText("سجل وتاريخ طلبات العميل")).toBeInTheDocument();
+    expect(screen.getByText("سجل طلبات العميل")).toBeInTheDocument();
     expect(screen.getByText(/3 طلبات/)).toBeInTheDocument();
 
     // Check KPI strip values
@@ -193,7 +193,33 @@ describe("CustomerOrderHistoryCard Component", () => {
       </MemoryRouter>
     );
 
-    expect(screen.getByText(/الطلب الأول لهذا العميل/)).toBeInTheDocument();
+    expect(screen.getByText("الطلب الأول لهذا العميل")).toBeInTheDocument();
+    expect(screen.queryByText("نسبة الاستلام")).not.toBeInTheDocument();
+  });
+
+  it.each([null, { ...mockHistoryData, orders: [], unavailable: true }])(
+    "does not call the customer new when the history could not be read",
+    (history) => {
+      render(
+        <MemoryRouter>
+          <CustomerOrderHistoryCard orderNumber="ORD-CURRENT" initialHistory={history} />
+        </MemoryRouter>
+      );
+      expect(screen.getByText("تعذر تحميل سجل العميل")).toBeInTheDocument();
+      expect(screen.getByRole("button", { name: "إعادة المحاولة" })).toBeInTheDocument();
+      expect(screen.queryByText(/الطلب الأول|عميل جديد/)).not.toBeInTheDocument();
+    },
+  );
+
+  it("does not list an order still out for delivery among the delivered ones", () => {
+    const onTheWay = { ...mockHistoryData.orders[1], id: "ord-4", orderNumber: "ORD-ON-WAY", status: "out_for_delivery", category: "IN_PROGRESS" as const };
+    render(
+      <MemoryRouter>
+        <CustomerOrderHistoryCard orderNumber="ORD-CURRENT" initialHistory={{ ...mockHistoryData, orders: [...mockHistoryData.orders, onTheWay] }} />
+      </MemoryRouter>
+    );
+    fireEvent.click(screen.getByRole("button", { name: /المستلمة/ }));
+    expect(screen.queryByText("#ORD-ON-WAY")).not.toBeInTheDocument();
   });
 
   it("calls customer-history endpoint when clicking refresh", async () => {

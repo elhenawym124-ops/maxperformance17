@@ -287,4 +287,23 @@ describe('Unified Shipments Routes (/api/v1/shipments)', () => {
       expect(mockPrisma.shipment.update).not.toHaveBeenCalled();
     });
   });
+
+  describe('POST /api/v1/shipments/create after a cancelled shipment', () => {
+    it('gives the order a new shipment and keeps the cancelled one', async () => {
+      mockPrisma.shipment.findFirst.mockImplementation(async ({ where }) =>
+        where.status?.notIn?.includes('CANCELLED') ? null : { id: 'old', status: 'CANCELLED', trackingNumber: 'A-1' });
+      mockPrisma.order.findFirst.mockResolvedValue({ id: 'o-1', orderNumber: 'ORD-1', shipping: 50 });
+      mockPrisma.shipment.create.mockImplementation(async ({ data }) => ({ id: 'new', ...data }));
+
+      const res = await request(app)
+        .post('/api/v1/shipments/create')
+        .send({ orderId: 'o-1', shippingCompanyId: null, trackingNumber: 'A-2', manualDeliveryNotes: 'المندوب أحمد' });
+
+      expect(res.body.success).toBe(true);
+      expect(mockPrisma.shipment.update).not.toHaveBeenCalled();
+      expect(mockPrisma.shipment.create.mock.calls[0][0].data).toEqual(
+        expect.objectContaining({ orderId: 'o-1', status: 'PENDING', trackingNumber: 'A-2', metadata: JSON.stringify({ notes: 'المندوب أحمد' }) }),
+      );
+    });
+  });
 });
