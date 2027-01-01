@@ -116,14 +116,15 @@ export function deriveOrderCountsAndPieces(
         (statusDist["returned"] || 0);
 
   // 4. In Transit
-  const carrierInTransit = Array.isArray(stats?.shippingPerformance)
-    ? stats.shippingPerformance.reduce(
+  const shippingPerformance = stats?.shippingPerformance;
+  const carrierInTransit = Array.isArray(shippingPerformance)
+    ? shippingPerformance.reduce(
         (total, carrier) => total + (Number(carrier.inTransitOrders) || 0),
         0,
       )
     : 0;
   let inTransitOrders =
-    Array.isArray(stats?.shippingPerformance) && stats.shippingPerformance.length > 0
+    Array.isArray(shippingPerformance) && shippingPerformance.length > 0
       ? carrierInTransit
       : (statusDist["SHIPPED"] || 0) +
         (statusDist["OUT_FOR_DELIVERY"] || 0) +
