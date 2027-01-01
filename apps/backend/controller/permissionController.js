@@ -1,4 +1,5 @@
 const permissionService = require('../services/permissionService');
+const { refuseRoleChange } = require('../services/roleAssignmentGuard');
 
 exports.listPermissions = async (req, res) => {
   try {
@@ -35,6 +36,7 @@ exports.createRole = async (req, res) => {
     if (error.message.includes('already exists')) {
       return res.status(409).json({ success: false, error: error.message });
     }
+    if (error.statusCode) return res.status(error.statusCode).json({ success: false, error: error.message });
     console.error('[PermissionController] createRole error:', error.message);
     res.status(500).json({ success: false, error: 'Failed to create role' });
   }
@@ -47,12 +49,13 @@ exports.updateRole = async (req, res) => {
     if (!name) {
       return res.status(400).json({ success: false, error: 'Role name is required' });
     }
-    const role = await permissionService.updateCustomRole(companyId, roleId, { name, description, permissionKeys: permissions || [] }, req.user.id);
+    const role = await permissionService.updateCustomRole(companyId, roleId, { name, description, permissionKeys: permissions || [] }, req.user.id, { platform: req.user.role === 'SUPER_ADMIN' });
     res.json({ success: true, data: role });
   } catch (error) {
     if (error.message === 'Custom role not found') {
       return res.status(404).json({ success: false, error: error.message });
     }
+    if (error.statusCode) return res.status(error.statusCode).json({ success: false, error: error.message });
     console.error('[PermissionController] updateRole error:', error.message);
     res.status(500).json({ success: false, error: 'Failed to update role' });
   }
@@ -79,6 +82,8 @@ exports.setUserRole = async (req, res) => {
     if (!roleId) {
       return res.status(400).json({ success: false, error: 'Role ID is required' });
     }
+    const refused = await refuseRoleChange({ actor: req.user, companyId, targetUserId: userId, roleId });
+    if (refused) return res.status(refused.status).json({ success: false, error: refused.message, code: refused.code });
     await permissionService.setUserRole(userId, companyId, roleId, req.user.id);
     res.json({ success: true, message: 'تم تعيين الدور بنجاح' });
   } catch (error) {
@@ -102,6 +107,15 @@ exports.setUserRoles = async (req, res) => {
     if (!resolvedPrimaryId) {
       return res.status(400).json({ success: false, error: 'Primary role ID is required' });
     }
+
+    const refused = await refuseRoleChange({
+      actor: req.user,
+      companyId,
+      targetUserId: userId,
+      roleId: resolvedPrimaryId,
+      additional: resolvedAdditionalIds,
+    });
+    if (refused) return res.status(refused.status).json({ success: false, error: refused.message, code: refused.code });
 
     const result = await permissionService.setUserRoles(
       userId,

@@ -9,6 +9,8 @@ const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
 const crypto = require('crypto');
 const { getJwtSecret } = require('../utils/jwtSecret');
+const { isPlatformRole } = require('../utils/merchantAccountScope');
+const { refuseRoleChange } = require('../services/roleAssignmentGuard');
 const { startSession } = require('../utils/sessionCookie');
 
 /**
@@ -103,6 +105,9 @@ const createEmployeeInvitation = async (req, res) => {
         });
       }
     }
+
+    const refused = await refuseRoleChange({ actor: req.user, companyId, role });
+    if (refused) return res.status(refused.status).json({ success: false, message: refused.message, code: refused.code });
 
     // توليد رمز أمان فريد مشفر
     const token = crypto.randomBytes(32).toString('hex');
@@ -593,7 +598,7 @@ const acceptEmployeeInvitation = async (req, res) => {
             firstName: cleanFirstName,
             lastName: cleanLastName,
             phone: phone ? phone.trim() : null,
-            role: invitation.role || 'AGENT',
+            role: isPlatformRole(invitation.role) ? 'AGENT' : invitation.role || 'AGENT',
             companyId: invitation.companyId,
             timezone: invitation.company?.timezone || 'Africa/Cairo',
             isActive: true,

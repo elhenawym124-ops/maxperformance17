@@ -1,5 +1,5 @@
 const { getSharedPrismaClient } = require('./sharedDatabase');
-const { MERCHANT_ROLE, roleInCompany } = require('../utils/merchantAccountScope');
+const { MERCHANT_ROLE, isPlatformRole, roleInCompany } = require('../utils/merchantAccountScope');
 
 // ── In-Memory Permission Cache (60s TTL) with Instant Invalidation ──
 const PERMISSION_CACHE_TTL_MS = 60 * 1000;
@@ -121,6 +121,11 @@ const getCompanyRoleByKey = async (companyId, key) => {
 };
 
 const createCustomRole = async (companyId, { key, name, description, permissionKeys, isActive }, actorId) => {
+  // The key is what the access checks read: a company's own role may not carry a built-in or platform one.
+  const wanted = String(key || '').trim().toUpperCase();
+  if (isPlatformRole(wanted) || VALID_ROLE_ENUMS.includes(wanted)) {
+    throw Object.assign(new Error('هذا الاسم محجوز للأدوار الأساسية'), { statusCode: 400 });
+  }
   const existing = await getSharedPrismaClient().role.findUnique({
     where: { key_companyId: { key, companyId } },
   });
@@ -161,7 +166,7 @@ const createCustomRole = async (companyId, { key, name, description, permissionK
   return role;
 };
 
-const updateCustomRole = async (companyId, roleId, { name, description, permissionKeys, isActive }, actorId) => {
+const updateCustomRole = async (companyId, roleId, { name, description, permissionKeys, isActive }, actorId, { platform = false } = {}) => {
   const role = await getSharedPrismaClient().role.findFirst({
     where: {
       id: roleId,
@@ -173,6 +178,10 @@ const updateCustomRole = async (companyId, roleId, { name, description, permissi
     },
   });
   if (!role) throw new Error('Role not found');
+  // Built-in roles are one row for every company on the platform.
+  if (role.companyId !== companyId && !platform) {
+    throw Object.assign(new Error('الأدوار الأساسية مشتركة بين كل الشركات ولا تُعدّل. أنشئ دورًا خاصًا بشركتك.'), { statusCode: 403 });
+  }
 
   const permissions = await getSharedPrismaClient().permission.findMany({
     where: { key: { in: permissionKeys }, isActive: true },
@@ -778,6 +787,7 @@ module.exports = {
   syncAdditionalUserRoles,
   resolveCompanyRoles,
   getAdditionalRoleKeys,
+  isRoleAccessibleInCompany,
   getUserPermissions,
   hasPermission,
   canViewCompanyFinancials,

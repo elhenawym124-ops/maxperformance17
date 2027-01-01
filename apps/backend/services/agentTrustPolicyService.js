@@ -86,10 +86,13 @@ const CEILING_REQUIRED_TOOLS = new Set([
   'agency_payment_record',
 ]);
 
-// Moving money without saying how much: a refund with no amount is the whole order.
+// Moving money without saying how much: a refund with no amount is the whole order, and publishing an
+// ad draft names only the draft. A money ceiling cannot be checked, so a person decides.
 const VALUE_REQUIRED_TOOLS = new Set([
   'order_refund',
+  'returns_request_review',
   'facebook_ad_update_budget',
+  'facebook_ad_publish_draft',
   'product_update_price',
   'discount_create',
   'agency_payment_record',
@@ -498,9 +501,10 @@ async function deletePolicy(companyId, id) {
   return count > 0;
 }
 
-/** The largest monetary EGP value the call would apply, also inside lists such as budget_updates. */
+/** The monetary EGP value the call would apply; a list such as budget_updates applies all of its entries. */
 function extractMonetaryAmount(args) {
   if (!args || typeof args !== 'object') return 0;
+  if (Array.isArray(args)) return args.reduce((sum, entry) => sum + extractMonetaryAmount(entry), 0);
   return Math.max(0, ...Object.entries(args).map(([key, value]) => {
     if (value && typeof value === 'object') return extractMonetaryAmount(value);
     const num = MONETARY_KEYS.has(toSnakeCase(key)) ? Number(value) : 0;
@@ -594,10 +598,11 @@ async function evaluatePolicy(
 
     // 2. Wildcard ("full permissions") safety guards:
     //    - NEVER on customer channels.
-    //    - When actor role is known, NEVER allow non-approver staff to inherit owner full permissions.
+    //    - Only for someone who may approve, or for a run the owner scheduled, which has no person in it.
+    //      Anyone the caller could not name waits for a person.
     if (isWildcard) {
       if (normChannel === 'customer') continue;
-      if (normRole && !isApproverRole(normRole)) continue;
+      if (!isApproverRole(normRole) && !(normChannel === 'scheduled' && !normRole)) continue;
     }
 
     // 2.5 Browser domain allowlist guard (fail closed when allowedDomains is configured on the policy).
@@ -624,14 +629,12 @@ async function evaluatePolicy(
     }
 
     // 4. Monetary per-action ceiling check.
-    if (hasMaxValue) {
-      if (monetaryVal > Number(policy.maxValue)) continue;
-      if (monetaryVal === 0 && percentVal === 0 && VALUE_REQUIRED_TOOLS.has(normTool)) continue;
-    }
-
-    // 5. Daily count + cumulative daily spend cap check (prevents salami split attacks).
     const hasDailyLimit = policy.dailyLimit !== null && policy.dailyLimit !== undefined && Number(policy.dailyLimit) > 0;
     const hasDailyAmount = policy.dailyAmountLimit !== null && policy.dailyAmountLimit !== undefined && Number(policy.dailyAmountLimit) > 0;
+    if (hasMaxValue && monetaryVal > Number(policy.maxValue)) continue;
+    if ((hasMaxValue || hasDailyAmount) && monetaryVal === 0 && percentVal === 0 && VALUE_REQUIRED_TOOLS.has(normTool)) continue;
+
+    // 5. Daily count + cumulative daily spend cap check (prevents salami split attacks).
 
     if (hasDailyLimit || hasDailyAmount) {
       const [usageRow] = await prisma.$queryRawUnsafe(
@@ -719,6 +722,7 @@ async function listAutoApprovedToday(companyId, limit = 40) {
 }
 
 module.exports = {
+  CONSUMER_ROLES,
   FULL_PERMISSIONS_TOOL,
   APPROVER_ROLES,
   SENSITIVE_TOOLS,

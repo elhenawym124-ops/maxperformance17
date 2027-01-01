@@ -175,3 +175,15 @@ test('enforces allowedDomains (fail-closed) and expiresInMinutes for desktop_bro
     ).allowed,
   ).toBe(false);
 });
+
+test('a daily money ceiling alone does not let an unknown amount through', async () => {
+  expect(await allowed('order_refund', { order_number: '100' }, null, { dailyAmountLimit: 500 })).toBe(false);
+  expect(await allowed('order_refund', { order_number: '100', amount: 400 }, null, { dailyAmountLimit: 500 })).toBe(true);
+  expect(await allowed('facebook_ad_publish_draft', { draft_id: 'd' }, 1500)).toBe(false);
+});
+
+test('a list of budgets counts all of its entries', async () => {
+  const budget_updates = Array.from({ length: 10 }, (_, i) => ({ id: String(i), daily_budget: 1000 }));
+  expect(await allowed('ads_bulk', { budget_updates }, 1000)).toBe(false);
+  expect(await allowed('ads_bulk', { budget_updates }, 10000)).toBe(true);
+});

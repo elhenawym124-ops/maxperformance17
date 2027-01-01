@@ -5,6 +5,7 @@ const mockPrisma = {
   },
   user: {
     findFirst: jest.fn(),
+    findUnique: jest.fn().mockResolvedValue({ role: 'AGENT' }),
     update: jest.fn().mockResolvedValue({
       id: 'target-user-1',
       firstName: 'Target',
@@ -58,6 +59,7 @@ describe('companiesController.updateUser tenant isolation', () => {
 
     const req = {
       params: { companyId, userId },
+      user: { id: 'owner-1', role: 'OWNER' },
       body: {
         firstName: 'UpdatedName',
         isActive: false, // Tenant admin deactivates membership in this company

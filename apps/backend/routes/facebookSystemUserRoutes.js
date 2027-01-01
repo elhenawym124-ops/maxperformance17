@@ -180,7 +180,8 @@ router.delete(
   authorizeSystemUserMutation,
   async (req, res) => {
     try {
-      const scope = normalizeScope(req.query?.scope || req.body?.scope);
+      // Same order as authorizeSystemUserMutation: the scope that was checked is the one that is cleared.
+      const scope = normalizeScope(req.body?.scope || req.query?.scope);
       const targetCompanyId = scope === "CENTRAL" ? null : req.user?.companyId;
 
       if (scope === "TENANT" && !targetCompanyId) {

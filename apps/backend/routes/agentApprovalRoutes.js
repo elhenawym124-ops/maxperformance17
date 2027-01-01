@@ -22,23 +22,46 @@ const { hasPermission } = require('../services/permissionService');
 
 router.use(verifyToken.authenticateToken);
 
-const SENSITIVE_APPROVAL_TOOLS = new Set([
-  'order_cancel',
-  'order_refund',
-  'order_update_details',
-  'shipping_update',
-  'product_update_price',
-  'discount_create',
-  'payment_execute',
-  'returns_request_review',
-  // Agent self-edit surfaces: these rewrite the agent's own behaviour, so an
-  // employee must never be the one who approves them (owner/admin only).
-  'manage_agent_skill',
-  'update_agent_identity',
-  'record_learned_rule',
-  'update_agent_instructions',
-  'update_agent_capabilities',
-  'report_platform_request',
+// What any employee may approve. Everything else, and every tool added later, needs a manager:
+// money, prices, order cancellation, staff and agent settings, email, partners, connections.
+const STAFF_APPROVAL_TOOLS = new Set([
+  'order_create_draft',
+  'order_set_preparation_hold',
+  'shipping_thread_reply',
+  'product_create',
+  'product_update',
+  'product_configure_conversion',
+  'inventory_adjust',
+  'discount_create_draft',
+  'competitor_generate_report',
+  'competitor_save',
+  'competitor_schedule_tracking',
+  'knowledge_create_faq',
+  'knowledge_create_policy',
+  'scheduler_create_job',
+  'agency_task_create',
+  'agency_task_update',
+  'facebook_ad_create_draft',
+  'facebook_ad_schedule_review',
+  'hr_leave_request_create',
+  'hr_permission_request_create',
+  'hr_advance_request_create',
+  'hotel_reserve',
+  'hotel_cancel_reservation',
+  'booking_appointment_update_status',
+  'education_enroll',
+  'education_schedule_session',
+  'education_cancel_session',
+]);
+
+// These run on the computer and in the browser of the person who asked, so besides a manager only that
+// person may approve them.
+const OWN_COMPUTER_TOOLS = new Set([
+  'desktop_browser_act',
+  'desktop_workspace_write',
+  'desktop_local_mcp_call',
+  'browser_fill_and_click',
+  'browser_submit_form',
 ]);
 
 const APPROVER_ROLES = new Set(['OWNER', 'COMPANY_ADMIN', 'ADMIN', 'MANAGER', 'SUPER_ADMIN']);
@@ -53,6 +76,10 @@ const AD_TOOLS = new Set([
   'facebook_ad_bulk_action',
   'facebook_ad_account_connect',
   'storefront_pixel_configure',
+  'tiktok_ads_update_status',
+  'tiktok_ads_update_budget',
+  'google_ads_update_status',
+  'google_ads_update_budget',
 ]);
 
 // Demo Day lead distribution is decided by the supervisor who holds the Demo Day permission.
@@ -60,20 +87,24 @@ const EDUCATION_DEMO_LEAD_TOOLS = new Set(['education_demo_lead_assign']);
 
 const isApprover = (user) => APPROVER_ROLES.has(String(user?.role || '').toUpperCase());
 
-/** `tool` is the one stored with the request, never the one the caller names. */
-function mayApprove(user, tool) {
+/** `tool` and `askedBy` are the ones stored with the request, never what the caller names. */
+function mayApprove(user, tool, askedBy = null) {
   if (isApprover(user)) return true;
+  if (OWN_COMPUTER_TOOLS.has(tool)) return Boolean(askedBy && user?.id) && askedBy === String(user.id);
   if (AD_TOOLS.has(tool)) return hasPermission(user?.userPermissions, 'marketing.campaigns');
   if (EDUCATION_DEMO_LEAD_TOOLS.has(tool)) return hasPermission(user?.userPermissions, 'education.demoday.manage');
-  return Boolean(tool) && !SENSITIVE_APPROVAL_TOOLS.has(tool);
+  return STAFF_APPROVAL_TOOLS.has(tool);
 }
 
-/** The pending requests of the company: id -> the tool that will run. */
+/** The pending requests of the company: id -> the tool that will run and who asked for it. */
 async function pendingTools(companyId) {
   const { approvals } = await aiSdkClient.listApprovals({ companyId, status: 'pending' });
   return new Map(approvals.map((row) => [
     String(row.draft_id || row.id),
-    String(row.action_type || '').toLowerCase().replace(/\./g, '_'),
+    {
+      tool: String(row.action_type || '').toLowerCase().replace(/\./g, '_'),
+      askedBy: row.action_args?.user_id ? String(row.action_args.user_id) : null,
+    },
   ]));
 }
 
@@ -263,6 +294,7 @@ router.post('/:id/approve', async (req, res) => {
     // approval card. Live case ORD-357232-264 showed the card had no role check.
     const userRole = String(req.user?.role || '').toUpperCase();
     let requestedTool = '';
+    let askedBy = null;
     if (!isApprover(req.user)) {
       // What will run is what was stored. The tool named in the body is the caller's word: an
       // employee could get a refund through by calling it something harmless.
@@ -274,9 +306,9 @@ router.post('/:id/approve', async (req, res) => {
           message: 'هذا الطلب لم يعد بانتظار قرار.',
         });
       }
-      requestedTool = pending.get(req.params.id);
+      ({ tool: requestedTool, askedBy } = pending.get(req.params.id));
     }
-    if (!mayApprove(req.user, requestedTool)) {
+    if (!mayApprove(req.user, requestedTool, askedBy)) {
       try {
         const prisma = getSharedPrismaClient();
         await prisma.activityLog.create({
@@ -569,7 +601,7 @@ router.post('/batch-approve', async (req, res) => {
     for (const item of slicedItems) {
       const id = String(item?.id || '').trim();
       if (!id) continue;
-      const tool = pending.get(id);
+      const { tool, askedBy } = pending.get(id) || {};
       if (!tool) {
         results.push({ id, ok: false, error: 'هذا الطلب لم يعد بانتظار قرار' });
         continue;
@@ -578,7 +610,7 @@ router.post('/batch-approve', async (req, res) => {
         results.push({ id, ok: false, error: 'هذه الأداة عالية الحساسية وتتطلب اعتمادًا فرديًا مباشرًا' });
         continue;
       }
-      if (!mayApprove(req.user, tool)) {
+      if (!mayApprove(req.user, tool, askedBy)) {
         results.push({ id, ok: false, error: 'يتطلب اعتماد مالك الشركة أو المدير العام' });
         continue;
       }
@@ -797,16 +829,21 @@ router.post('/internal/evaluate', async (req, res) => {
     const tool = String(actionType).trim().toLowerCase();
     const label = APPROVAL_ACTION_LABELS[tool] || tool;
     const detail = summarizeApprovalArgs(tool, actionArgs || {});
-    let resolvedActorRole = actorRole || null;
+    // Who is asking is looked up here. The role the run carries comes from the chat, so it may only
+    // narrow what is allowed (a customer, a courier), never widen it.
+    let resolvedActorRole = agentTrustPolicyService.CONSUMER_ROLES.has(String(actorRole || '').trim().toUpperCase())
+      ? actorRole
+      : null;
     if (!resolvedActorRole && actorUserId) {
       try {
         const prisma = getSharedPrismaClient();
         if (prisma?.userCompany?.findFirst) {
           const membership = await prisma.userCompany.findFirst({
             where: { userId: String(actorUserId), companyId: String(companyId), isActive: true },
-            select: { role: true },
+            select: { role: true, roleRef: { select: { key: true } } },
           });
-          if (membership?.role) resolvedActorRole = membership.role;
+          // A custom role keeps its old value in `role`, so its own key decides.
+          if (membership) resolvedActorRole = membership.roleRef?.key || membership.role || 'AGENT';
         }
         if (!resolvedActorRole && prisma?.user?.findFirst) {
           const actor = await prisma.user.findFirst({
@@ -879,14 +916,17 @@ router.post('/internal/notify', async (req, res) => {
     const label = APPROVAL_ACTION_LABELS[actionType] || actionType;
     const detail = summarizeApprovalArgs(actionType, actionArgs || {});
 
-    // Evaluate conditional Trust Policies before notifying human approvers.
+    // Evaluate conditional Trust Policies before notifying human approvers. This call does not know who
+    // asked or from which channel, so only a policy for this very tool can apply here: full permissions
+    // and the browser's allowed sites were already judged in the run (/internal/evaluate).
     try {
-      const evalResult = await agentTrustPolicyService.evaluatePolicy(companyId, {
-        tool: actionType,
-        args: actionArgs || {},
-        agentId: agentId || null,
-        allowFullAccessOverride: true,
-      });
+      const evalResult = agentTrustPolicyService.DOMAIN_SCOPED_BROWSER_TOOLS?.has(String(actionType || '').toLowerCase())
+        ? { allowed: false }
+        : await agentTrustPolicyService.evaluatePolicy(companyId, {
+          tool: actionType,
+          args: actionArgs || {},
+          agentId: agentId || null,
+        });
       if (evalResult.allowed && evalResult.policy) {
         // R2-C2: Check conflictGroupId using `draftId` (NOT req.params.id!).
         // Conflicting actions must NEVER auto-approve silently and NEVER return 409 to fire-and-forget Python;

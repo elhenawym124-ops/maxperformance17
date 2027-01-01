@@ -4,12 +4,19 @@ const MERCHANT_ROLE = 'MERCHANT';
 const MERCHANT_WAREHOUSE_TYPE = 'merchant';
 const SHARED_COMPANY_WAREHOUSE_TYPE = 'company';
 
+// Names the code trusts as the platform itself. They come from the account or from a service key only.
+const PLATFORM_ROLES = new Set(['SUPER_ADMIN', 'AI_SERVICE', 'AI_BRIDGE', 'SERVICE', 'SYSTEM']);
+const isPlatformRole = (role) => PLATFORM_ROLES.has(String(role || '').trim().toUpperCase());
+
 const isMerchantUser = (user) => user?.role === MERCHANT_ROLE;
 
 // The first request of a merchant used to give them an AGENT membership (see permissionService), which made
 // them staff. That row is not a job in the company; any other role in it was chosen by someone.
-const roleInCompany = (user, companyId, membershipRole) =>
-  isMerchantUser(user) && user.companyId === companyId && membershipRole === 'AGENT' ? MERCHANT_ROLE : membershipRole;
+const roleInCompany = (user, companyId, membershipRole) => {
+  // A job in a company never runs the platform, whatever the company named it.
+  if (isPlatformRole(membershipRole)) return 'AGENT';
+  return isMerchantUser(user) && user.companyId === companyId && membershipRole === 'AGENT' ? MERCHANT_ROLE : membershipRole;
+};
 
 const normalizeEmail = (value = '') => String(value || '').trim().toLowerCase();
 
@@ -329,6 +336,7 @@ module.exports = {
   getMerchantProductWhere,
   getMerchantWarehouseWhere,
   isMerchantUser,
+  isPlatformRole,
   requireMerchantAccountForUser,
   resolveMerchantAccount,
   roleInCompany,

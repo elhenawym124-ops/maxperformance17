@@ -464,7 +464,8 @@ function pickPreferredEntry(entries, { appKey = null, requiredScopes = null, app
 }
 
 /**
- * جلب كل التوكنات النشطة المتاحة للشركة (TENANT أولًا ثم CENTRAL) بدون تكرار، مرتّبة حسب الأولوية.
+ * جلب كل توكنات الشركة النشطة نفسها بدون تكرار، مرتّبة حسب الأولوية. توكن المنصة (CENTRAL) ليس منها:
+ * ما يُعرض أو يُزامَن من هذه القائمة يصبح حسابًا إعلانيًا للشركة، وحسابات المنصة ليست لها.
  * تُستخدم في تعدد الـ Business Managers لمزامنة وجلب الحسابات الإعلانية من كل التوكنات المتوازية.
  */
 async function resolveAllActiveSystemUserTokens(companyId, options = {}) {
@@ -486,11 +487,10 @@ async function resolveAllActiveSystemUserTokens(companyId, options = {}) {
   const tenantEntries = companyId
     ? filterList(await resolveScopeEntriesFromCache('TENANT', companyId))
     : [];
-  const centralEntries = filterList(await resolveScopeEntriesFromCache('CENTRAL', null));
 
   const seenTokens = new Set();
   const combined = [];
-  for (const entry of [...tenantEntries, ...centralEntries]) {
+  for (const entry of tenantEntries) {
     if (!entry?.token || seenTokens.has(entry.token)) continue;
     seenTokens.add(entry.token);
     combined.push(entry);

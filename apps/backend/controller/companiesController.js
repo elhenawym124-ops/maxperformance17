@@ -8,6 +8,8 @@ const crypto = require("crypto");
 const nodemailer = require("nodemailer");
 const bcrypt = require("bcryptjs");
 const { verifyDomainDNS } = require("../utils/dnsUtils");
+const { keepPartnershipSettings } = require("../utils/partnershipSettings");
+const { refuseRoleChange, refuseAccountChange } = require("../services/roleAssignmentGuard");
 const { shouldLookupCustomDomain } = require("../middleware/subdomainMiddleware");
 const {
   invalidateCompanySettingsCache,
@@ -24,7 +26,7 @@ const { withoutCompanySecrets } = require("../utils/companySecrets");
 const permissionService = require("../services/permissionService");
 // Role name mapping for display (fallback when roleRef relation is not available)
 // ponytail: keep in sync with BUILT_IN_ROLES in seedPermissions.js
-const VALID_ROLE_ENUMS = ['OWNER', 'SUPER_ADMIN', 'COMPANY_ADMIN', 'MANAGER', 'AGENT', 'AFFILIATE'];
+const VALID_ROLE_ENUMS = ['OWNER', 'COMPANY_ADMIN', 'MANAGER', 'AGENT', 'AFFILIATE'];
 const ROLE_DISPLAY_NAMES = {
   OWNER: 'مالك الشركة',
   SUPER_ADMIN: 'مدير النظام',
@@ -1043,10 +1045,9 @@ const updateCompany = async (req, res) => {
           ? incomingSettings
           : {};
 
-      mergedSettingsJson = JSON.stringify({
-        ...existingSettings,
-        ...safeIncomingSettings,
-      });
+      mergedSettingsJson = JSON.stringify(
+        keepPartnershipSettings({ ...existingSettings, ...safeIncomingSettings }, existingSettings),
+      );
     }
 
     // Update company
@@ -1764,7 +1765,12 @@ const createnewUserForCompany = async (req, res) => {
         ? req.body.additionalRoles
         : [];
 
-    const VALID_ROLE_ENUMS = ["OWNER", "SUPER_ADMIN", "COMPANY_ADMIN", "MANAGER", "AGENT", "AFFILIATE"];
+    const VALID_ROLE_ENUMS = ["OWNER", "COMPANY_ADMIN", "MANAGER", "AGENT", "AFFILIATE"];
+
+    const refused = await refuseRoleChange({ actor: req.user, companyId, role, roleId, additional: rawAdditionalRoles });
+    if (refused) {
+      return res.status(refused.status).json({ success: false, message: refused.message, code: refused.code });
+    }
 
     if (!roleId && role) {
       let roleRecord = await getSharedPrismaClient().role.findFirst({
@@ -2146,6 +2152,23 @@ const updateUser = async (req, res) => {
         success: false,
         message: "المستخدم غير موجود في هذه الشركة",
       });
+    }
+
+    const changesSignIn =
+      Boolean(password && password.trim()) ||
+      Boolean(email && email.toLowerCase() !== userCompany.user.email) ||
+      (isActive !== undefined && Boolean(isActive) !== userCompany.isActive);
+    const refused =
+      (await refuseRoleChange({
+        actor: req.user,
+        companyId,
+        targetUserId: userId,
+        role,
+        roleId,
+        additional: additionalRoleIds !== undefined ? additionalRoleIds : additionalRoles,
+      })) || (changesSignIn ? await refuseAccountChange({ actor: req.user, companyId, targetUserId: userId }) : null);
+    if (refused) {
+      return res.status(refused.status).json({ success: false, message: refused.message, code: refused.code });
     }
 
     // Check if email is being changed and already exists
@@ -3197,6 +3220,11 @@ const sendUserInvitation = async (req, res) => {
         success: false,
         message: "البريد الإلكتروني والاسم الأول والأخير مطلوبة",
       });
+    }
+
+    const refused = await refuseRoleChange({ actor: req.user, companyId, role });
+    if (refused) {
+      return res.status(refused.status).json({ success: false, message: refused.message, code: refused.code });
     }
 
     // Check if user already exists

@@ -55,20 +55,16 @@ async function getCompanyAdsAccessToken(companyId, adAccountId = null, options =
       });
 
       // Prefer the connected login's token: the account's own copy may be stale or from another login.
-      if (
-        adAccount?.connectionSource?.status === "connected" &&
-        adAccount.connectionSource.accessToken
-      ) {
-        return await resolveSystemUserDirectToken(
-          companyId,
-          adAccount.connectionSource.accessToken,
-          { requiredScopes },
-        );
-      }
-      if (adAccount?.accessToken) {
-        return await resolveSystemUserDirectToken(companyId, adAccount.accessToken, {
-          requiredScopes,
-        });
+      const ownToken =
+        (adAccount?.connectionSource?.status === "connected" && adAccount.connectionSource.accessToken) ||
+        adAccount?.accessToken ||
+        null;
+      if (ownToken) {
+        // A system token stands in for the account's own login only when it was seen to hold this account:
+        // a token of another Business Manager cannot open it.
+        const tiedTokenId = parseAdAccountSettings(adAccount)?.systemUserTokenId;
+        const tied = tiedTokenId ? await resolveSystemUserTokenById(companyId, tiedTokenId) : null;
+        return tied?.token && tied.mode === "PRIMARY" ? tied.token : ownToken;
       }
       // حساب مزامن عبر توكن السيستم يوزر (بدون تكرار التوكن كنص خام): يقرأ بالتوكن المربوط بهذا الحساب أولاً (Multi-BM)
       if (adAccount && isSystemUserSyncedAdAccount(adAccount)) {

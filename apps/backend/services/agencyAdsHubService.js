@@ -647,11 +647,12 @@ async function resolveClientMetaToken(prisma, agencyCompany, client) {
         agencyCompanyId: agencyCompany?.id || null,
         client,
         requiredModule: 'ads',
-        minLevel: 'REPORT_ONLY',
+        // Both callers write to the client's ads, so a partner allowed only to read reports gets no token.
+        minLevel: 'MANAGE',
       })
       .catch(() => null);
     const isMinimalMockWithoutUsers = !prisma?.user?.findMany && !client.partnershipId && !access?.via;
-    if (!access || access.allowed || isMinimalMockWithoutUsers) {
+    if (access?.allowed || isMinimalMockWithoutUsers) {
       const linked = await prisma.company.findUnique({
         where: { id: client.linkedCompanyId },
         select: { facebookAdsAccessToken: true, facebookUserAccessToken: true },

@@ -1324,7 +1324,13 @@ async function revokePartnership({
     );
   }
 
-  const clientCompanyId = partnership.clientCompanyId;
+  // Nothing at the client changes unless the client itself has this partnership on record.
+  const clientSide = partnership.clientCompanyId
+    ? await prisma.company.findUnique({ where: { id: partnership.clientCompanyId }, select: { settings: true } })
+    : null;
+  const clientCompanyId = hasPartnershipOnRecord(parseCompanySettings(clientSide?.settings), { partnershipId, agencyCompanyId: agency.id })
+    ? partnership.clientCompanyId
+    : null;
   const preserved = new Set(partnership.preservedExistingUserIds || []);
   const toDeactivate = (partnership.provisionedUserIds || []).filter((id) => !preserved.has(id));
 
@@ -1338,10 +1344,11 @@ async function revokePartnership({
       data: { isActive: false },
     });
   }
-  if (partnership.scopedRoleId) {
+  if (clientCompanyId && partnership.scopedRoleId) {
+    // Only the partner role made inside that company, never another role by its id.
     await prisma.role
       .update({
-        where: { id: partnership.scopedRoleId },
+        where: { id: partnership.scopedRoleId, companyId: clientCompanyId, key: { startsWith: 'AGENCY_PARTNER_' } },
         data: { isActive: false },
       })
       .catch(() => null);
@@ -1896,7 +1903,12 @@ async function authorizePartnerAgentAccess({
     }
   }
 
-  const approvedModules = normalizeModules(managed?.approvedModules || matched.approvedModules || {});
+  const approval = clientApprovedPartnership(clientSettings, { partnershipId: matched.id, agencyCompanyId });
+  if (!approval) {
+    throw buildStatusError('هذه الشراكة غير معتمدة من شركة العميل', 403, 'AGENCY_PARTNERSHIP_REVOKED');
+  }
+
+  const approvedModules = normalizeModules(approval.approvedModules || {});
   if (!hasAnyActiveModule(approvedModules)) {
     throw buildStatusError('لا توجد أي وحدة مفعّلة في هذه الشراكة', 403, 'AGENCY_MODULE_DENIED');
   }
@@ -2110,6 +2122,27 @@ function applyPartnershipAndAssetsToClient(client, {
   };
 }
 
+/** Whether the client company knows this partnership at all, in any state. */
+function hasPartnershipOnRecord(clientSettings, { partnershipId, agencyCompanyId }) {
+  const requests = Array.isArray(clientSettings?.agencyPartnershipRequests) ? clientSettings.agencyPartnershipRequests : [];
+  return [...requests, clientSettings?.managedByAgency && { ...clientSettings.managedByAgency, id: clientSettings.managedByAgency.partnershipId }]
+    .some((r) => r && r.id === partnershipId && (!r.agencyCompanyId || r.agencyCompanyId === agencyCompanyId));
+}
+
+/**
+ * What the client itself approved for this agency, or null. The agency's list is only its own copy:
+ * an agency can write anything there, so it proves nothing about the client.
+ */
+function clientApprovedPartnership(clientSettings, { partnershipId, agencyCompanyId }) {
+  const requests = Array.isArray(clientSettings?.agencyPartnershipRequests) ? clientSettings.agencyPartnershipRequests : [];
+  const request = requests.find((r) => r && r.id === partnershipId && r.agencyCompanyId === agencyCompanyId);
+  if (request && request.status !== 'ACTIVE') return null;
+  const managed = clientSettings?.managedByAgency;
+  const isManagedByIt =
+    managed?.status === 'ACTIVE' && managed.partnershipId === partnershipId && managed.agencyCompanyId === agencyCompanyId;
+  return (isManagedByIt ? managed : null) || request || null;
+}
+
 function pickBestActivePartnership(partnerships = [], { targetCompanyId = null, partnershipId = null, clientName = null, managedPartnershipId = null } = {}) {
   const active = (Array.isArray(partnerships) ? partnerships : []).filter(
     (p) => p && p.status === 'ACTIVE' && p.clientCompanyId,
@@ -2198,11 +2231,13 @@ async function resolvePartnerClientAccess(prisma, {
     ) {
       return { allowed: false, via: 'PARTNERSHIP', reason: 'AGENCY_PARTNERSHIP_REVOKED' };
     }
-    const effectiveModules = normalizeModules(
-      (activeManagedForAgency?.partnershipId === matchedPartnership.id ? activeManagedForAgency.approvedModules : null) ||
-        matchedPartnership.approvedModules ||
-        {},
-    );
+  }
+
+  const approval = matchedPartnership
+    ? clientApprovedPartnership(targetSettings, { partnershipId: matchedPartnership.id, agencyCompanyId })
+    : null;
+  if (approval) {
+    const effectiveModules = normalizeModules(approval.approvedModules || {});
     const level = effectiveModules[requiredModule] || 'NONE';
     if (meetsModuleLevel(level, minLevel)) {
       return {
@@ -2365,12 +2400,11 @@ async function linkClientToPartnership({
     throw buildStatusError('هذه الشراكة تم سحبها من طرف العميل', 403, 'AGENCY_PARTNERSHIP_REVOKED');
   }
 
-  const approvedModules = normalizeModules(
-    (managed?.partnershipId === targetPart.id ? managed.approvedModules : null) ||
-      (clientReqEntry?.status === 'ACTIVE' ? clientReqEntry.approvedModules : null) ||
-      targetPart.approvedModules ||
-      {},
-  );
+  const approval = clientApprovedPartnership(clientSettings, { partnershipId: targetPart.id, agencyCompanyId });
+  if (!approval) {
+    throw buildStatusError('هذه الشراكة غير معتمدة من شركة العميل', 403, 'AGENCY_PARTNERSHIP_REVOKED');
+  }
+  const approvedModules = normalizeModules(approval.approvedModules || {});
 
   const partnerAssets =
     approvedModules.ads && approvedModules.ads !== 'NONE'
@@ -2421,7 +2455,7 @@ async function linkClientToPartnership({
     });
 
     if (syncedClientManagedBadge) {
-      const targetRoleId = clientReqEntry.scopedRoleId || targetPart.scopedRoleId || null;
+      const targetRoleId = clientReqEntry.scopedRoleId || null;
       if (targetRoleId) {
         await prisma.role
           ?.update({ where: { id: targetRoleId }, data: { isActive: true } })

@@ -1,6 +1,7 @@
 const { getSharedPrismaClient, initializeSharedDatabase, executeWithRetry } = require('../services/sharedDatabase');
 const { formatInTimeZone } = require('date-fns-tz');
 const metrics = require('../services/companyDashboardMetrics');
+const { keepPartnershipSettings } = require('../utils/partnershipSettings');
 // const prisma = getSharedPrismaClient(); // ❌ Removed to prevent early loading issues
 
 const { encrypt, decrypt } = require('../utils/encryption');
@@ -432,6 +433,14 @@ const updateCompanySettings = async (req, res) => {
             timezone
         } = req.body;
 
+        let nextSettings = null;
+        if (settings && typeof settings === 'object' && !Array.isArray(settings)) {
+            const stored = await getSharedPrismaClient().company.findUnique({ where: { id: companyId }, select: { settings: true } });
+            let storedSettings = {};
+            try { storedSettings = JSON.parse(stored?.settings || '{}') || {}; } catch { /* unreadable: nothing to keep */ }
+            nextSettings = keepPartnershipSettings(settings, storedSettings);
+        }
+
         const updatedCompany = await getSharedPrismaClient().company.update({
             where: { id: companyId },
             data: {
@@ -440,7 +449,7 @@ const updateCompanySettings = async (req, res) => {
                 ...(phone !== undefined && { phone }),
                 ...(website !== undefined && { website }),
                 ...(address !== undefined && { address }),
-                ...(settings && { settings: JSON.stringify(settings) }),
+                ...(nextSettings && { settings: JSON.stringify(nextSettings) }),
                 ...(timezone && { timezone })
             },
             select: {

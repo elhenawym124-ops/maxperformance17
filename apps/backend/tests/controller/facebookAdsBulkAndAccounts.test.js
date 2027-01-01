@@ -293,7 +293,7 @@ describe('facebookAds bulk & business-manager endpoints', () => {
           companyId: 'comp_swan',
           accountId: { in: ['1655883795917522', 'act_1655883795917522'] },
         },
-        select: { connectionSource: { select: { accessToken: true, status: true } } },
+        select: expect.objectContaining({ connectionSource: { select: { accessToken: true, status: true } } }),
       }),
     );
     expect(mockPrisma.facebookAdAccount.upsert).toHaveBeenCalledWith(

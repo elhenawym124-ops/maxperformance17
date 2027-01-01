@@ -3,6 +3,7 @@ const { getSharedPrismaClient, initializeSharedDatabase, executeWithRetry } = re
 const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
 const { startSession } = require('../utils/sessionCookie');
+const { isPlatformRole } = require('../utils/merchantAccountScope');
 
 const verifyInvitationToken = async (req, res) => {
     try {
@@ -135,6 +136,7 @@ const acceptInvitation = async (req, res) => {
         });
 
         let user;
+        const invitedJob = isPlatformRole(invitation.role) ? 'AGENT' : invitation.role;
 
         if (existingUser) {
             // User exists - this is a cross-company invitation
@@ -153,7 +155,7 @@ const acceptInvitation = async (req, res) => {
                 data: {
                     userId: existingUser.id,
                     companyId: invitation.companyId,
-                    role: invitation.role,
+                    role: invitedJob,
                     isActive: true
                 }
             });
@@ -185,7 +187,7 @@ const acceptInvitation = async (req, res) => {
                 data: {
                     userId: user.id,
                     companyId: invitation.companyId,
-                    role: invitation.role,
+                    role: invitedJob,
                     isActive: true
                 }
             });

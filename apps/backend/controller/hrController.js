@@ -32,6 +32,7 @@ const {
 } = require("../utils/hrEmployeeAccessPolicy");
 const { getClientIp, detectDeviceType } = require("../utils/clientIp");
 const attendanceExceptionService = require("../services/hr/attendanceExceptionService");
+const { refuseAccountChange } = require("../services/roleAssignmentGuard");
 const { getSharedPrismaClient } = require("../services/sharedDatabase");
 const {
   SELF_APPROVAL_EXEMPT_ROLES,
@@ -2021,6 +2022,10 @@ async function resetEmployeePassword(req, res) {
     if (!targetUser) {
       return res.status(404).json({ success: false, error: 'حساب المستخدم غير موجود' });
     }
+    const refused = await refuseAccountChange({ actor: req.user, companyId, targetUserId: targetUser.id });
+    if (refused) {
+      return res.status(refused.status).json({ success: false, error: refused.message, code: refused.code });
+    }
 
     const tempPassword = Math.random().toString(36).slice(-8) + 'M1!';
     const hashedPassword = await bcrypt.hash(tempPassword, 12);
@@ -2079,6 +2084,18 @@ async function toggleEmployeeUserStatus(req, res) {
     const membership = await prisma.userCompany.findFirst({
       where: { userId: targetUserId, companyId }
     });
+
+    // Nobody here by that id: another company's person, or none at all.
+    if (!emp && !membership) {
+      return res.status(404).json({ success: false, error: 'الموظف غير موجود في شركتك' });
+    }
+    if (targetUserId === req.user.id) {
+      return res.status(400).json({ success: false, error: 'لا يمكنك إيقاف أو تفعيل حسابك بنفسك' });
+    }
+    const refused = await refuseAccountChange({ actor: req.user, companyId, targetUserId });
+    if (refused) {
+      return res.status(refused.status).json({ success: false, error: refused.message, code: refused.code });
+    }
 
     const newActiveState = isActive !== undefined ? Boolean(isActive) : !membership?.isActive;
 

@@ -195,7 +195,7 @@ describe('companiesController multi-role support (esc_f3fbe53fff80)', () => {
 
     const req = {
       params: { companyId: 'comp-1', userId: 'u-1' },
-      user: { id: 'owner-1' },
+      user: { id: 'owner-1', role: 'OWNER' },
       body: {
         role: 'COMPANY_ADMIN',
         additionalRoleIds: ['r-fin'],

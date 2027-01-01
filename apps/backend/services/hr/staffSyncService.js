@@ -12,6 +12,7 @@
 
 const { getSharedPrismaClient } = require('../sharedDatabase');
 const { cleanupDeactivatedStaffSideEffects } = require('../../utils/activeStaffFilter');
+const { isPlatformRole } = require('../../utils/merchantAccountScope');
 
 class StaffSyncService {
   constructor() {
@@ -64,6 +65,8 @@ class StaffSyncService {
       throw new Error(`المستخدم غير موجود: ${userId}`);
     }
 
+    const job = isPlatformRole(role) ? 'AGENT' : role;
+
     // 1. ضمان وجود وتفعيل سجل UserCompany
     const userCompany = await this.prisma.userCompany.upsert({
       where: {
@@ -75,13 +78,13 @@ class StaffSyncService {
       create: {
         userId,
         companyId,
-        role: role || user.role || 'AGENT',
+        role: job || user.role || 'AGENT',
         roleId: roleId || undefined,
         isActive: isActive !== false,
         isDefault: true
       },
       update: {
-        role: role || user.role || 'AGENT',
+        role: job || user.role || 'AGENT',
         ...(roleId ? { roleId } : {}),
         isActive: isActive !== false
       }
@@ -171,7 +174,7 @@ class StaffSyncService {
       where: { id: userId },
       data: {
         companyId,
-        role: role || user.role || 'AGENT',
+        role: job || user.role || 'AGENT',
         employeeNumber: targetEmpNumber,
         departmentId: departmentId || employee?.departmentId || null,
         positionId: positionId || employee?.positionId || null,
