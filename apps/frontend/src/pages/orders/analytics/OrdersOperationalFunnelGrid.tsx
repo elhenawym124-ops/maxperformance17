@@ -57,7 +57,7 @@ export const OrdersOperationalFunnelGrid: React.FC<OrdersOperationalFunnelGridPr
       <div className="lg:col-span-8 p-3 sm:p-4 grid grid-cols-2 sm:grid-cols-3 gap-2.5 sm:gap-3">
         <OrdersOperationalStageCard
           title="تم التسليم"
-          statusKey="DELIVERED"
+          statusKey="DELIVERED,PARTIALLY_DELIVERED"
           icon={CheckCircleIcon}
           percentage={deliveredPct}
           ordersCount={deliveredOrders}
@@ -71,7 +71,7 @@ export const OrdersOperationalFunnelGrid: React.FC<OrdersOperationalFunnelGridPr
 
         <OrdersOperationalStageCard
           title="معلق بالشحن"
-          statusKey="SHIPPED"
+          statusKey="SHIPPED,OUT_FOR_DELIVERY"
           icon={TruckIcon}
           percentage={inTransitPct}
           ordersCount={inTransitOrders}
@@ -85,12 +85,12 @@ export const OrdersOperationalFunnelGrid: React.FC<OrdersOperationalFunnelGridPr
 
         <OrdersOperationalStageCard
           title="معلق بالمخزن"
-          statusKey="PROCESSING"
+          statusKey="READY,READY_TO_SHIP,READY_FOR_PROCESSING,PREPARING,PROCESSING,QUALITY_CHECK,PACKAGED,PENDING_PREPARATION,ON_HOLD_PREP"
           icon={ArchiveBoxIcon}
           percentage={warehousePct}
           ordersCount={warehouseOrders}
           piecesCount={warehousePieces}
-          subLabel="جاهز للتسليم"
+          subLabel="قيد التجهيز"
           piecesLabel="قطعة بالمخزن"
           tooltip="انقر لتصفية الطلبات الجاهزة بالمخزن"
           variant="amber"
@@ -98,15 +98,15 @@ export const OrdersOperationalFunnelGrid: React.FC<OrdersOperationalFunnelGridPr
         />
 
         <OrdersOperationalStageCard
-          title="معلق هنا (جديد)"
-          statusKey="PENDING"
+          title="تحتاج متابعة"
+          statusKey="PENDING,CONFIRMED,ON_HOLD,STOCK_SHORTAGE,SHORTAGE_FAILED,DUPLICATE_ORDER,SCHEDULED,PENDING_CANCELLATION,NOT_SHIPPED,DRAFT,WOO_TAGHEZ"
           icon={ClockIcon}
           percentage={unprocessedPct}
           ordersCount={unprocessedOrders}
           piecesCount={unprocessedPieces}
-          subLabel="قيد التأكيد"
-          piecesLabel="قطعة جديدة"
-          tooltip="انقر لتصفية الطلبات المعلقة هنا"
+          subLabel="قيد المراجعة"
+          piecesLabel="قطعة معلقة"
+          tooltip="انقر لتصفية الطلبات التي تحتاج متابعة"
           variant="indigo"
           onFilterStatus={onFilterStatus}
         />
@@ -127,7 +127,7 @@ export const OrdersOperationalFunnelGrid: React.FC<OrdersOperationalFunnelGridPr
 
         <OrdersOperationalStageCard
           title="مرتجع"
-          statusKey="RETURNED"
+          statusKey="RETURNED,PARTIALLY_RETURNED"
           icon={ArrowPathRoundedSquareIcon}
           percentage={returnedPct}
           ordersCount={returnedOrders}

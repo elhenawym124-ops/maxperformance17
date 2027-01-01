@@ -57,6 +57,7 @@ export const OrdersAnalytics: React.FC = () => {
     netRealizationPct,
     codOrdersCount,
     prepaidOrdersCount,
+    codDeliveredRevenue,
     codCollectionRate,
     prepaidDeliveryRate,
     shippingList,
@@ -202,7 +203,7 @@ export const OrdersAnalytics: React.FC = () => {
           totalOrders={totalOrders}
           paymentStats={paymentStats}
           codOrdersCount={codOrdersCount}
-          codDeliveredRevenue={netRevenue}
+          codDeliveredRevenue={codDeliveredRevenue}
           codCollectionRate={codCollectionRate}
           formatPrice={formatPrice}
           onFilterStatus={handleFilterStatus}

@@ -24,6 +24,22 @@ export interface OrderMetrics {
   totalShippingFees?: number;
   deliveredShippingCost?: number;
   netRealizedRevenueExShipping?: number;
+  inTransitRevenue?: number;
+}
+
+export interface OrderFunnel {
+  deliveredOrders: number;
+  deliveredPieces: number;
+  inTransitOrders: number;
+  inTransitPieces: number;
+  warehouseOrders: number;
+  warehousePieces: number;
+  unprocessedOrders: number;
+  unprocessedPieces: number;
+  cancelledOrders: number;
+  cancelledPieces: number;
+  returnedOrders: number;
+  returnedPieces: number;
 }
 
 export interface GovernorateDetail {
@@ -98,9 +114,11 @@ export interface OrderStats {
   avgOrdersPerDay: number;
   daysInPeriod: number;
   statusDistribution: Record<string, number>;
+  effectiveStatusDistribution?: Record<string, number>;
   statusPiecesDistribution: Record<string, number>;
   governorateStats: Record<string, number>;
   paymentStats: Record<string, number>;
+  funnel?: OrderFunnel;
   metrics?: OrderMetrics;
   actionCenter?: ActionCenterData;
   governorateDetails?: GovernorateDetail[];

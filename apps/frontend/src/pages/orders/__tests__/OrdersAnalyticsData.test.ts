@@ -18,6 +18,16 @@ describe("Orders Analytics dateUtils", () => {
     expect(range.end).toBe(range.start);
   });
 
+  test("rolling day presets cover completed days only", () => {
+    const fixedNow = new Date("2026-10-11T12:00:00Z");
+    const range = getPresetRange("30", fixedNow);
+    expect(range).toEqual({
+      start: "2026-09-11",
+      end: "2026-10-10",
+      daysCount: 30,
+    });
+  });
+
   test("calculates inclusive days count for custom date range", () => {
     expect(calculateCustomDaysCount("2026-10-01", "2026-10-05")).toBe(5);
     expect(calculateCustomDaysCount("2026-10-01", "2026-10-01")).toBe(1);

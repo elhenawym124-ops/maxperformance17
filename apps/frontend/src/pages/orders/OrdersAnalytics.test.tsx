@@ -65,11 +65,14 @@ vi.mock("./analytics/useOrdersAnalyticsData", () => ({
     avgCancelledPerDay: 0.3,
     avgReturnedPerDay: 0.1,
     netRevenue: 38000,
+    netRevenueExShipping: 36000,
+    shippingFees: 2000,
     pendingRevenue: 5000,
     lostRevenue: 2000,
     netRealizationPct: 84.4,
     codOrdersCount: 90,
     prepaidOrdersCount: 30,
+    codDeliveredRevenue: 31000,
     codCollectionRate: 85,
     prepaidDeliveryRate: 92,
     shippingList: [],
@@ -109,6 +112,21 @@ describe("OrdersAnalytics Suite", () => {
 
     expect(screen.getByText("تحليلات العمليات والطلبات")).toBeInTheDocument();
     expect(screen.getByText("SaaS Cockpit")).toBeInTheDocument();
+  });
+
+  it("shows COD collected revenue separately from total realized revenue", () => {
+    const { container } = render(
+      <BrowserRouter>
+        <OrdersAnalytics />
+      </BrowserRouter>
+    );
+
+    const codLine = Array.from(container.querySelectorAll("span")).find((node) =>
+      node.textContent?.includes("محصل فعلياً") &&
+      /31[,٬]?000/.test(node.textContent || "")
+    );
+    expect(codLine).toBeDefined();
+    expect(codLine?.textContent).toMatch(/31[,٬]?000/);
   });
 
   it("renders OrdersAnalyticsCommandBar with dropdown change handler", () => {

@@ -53,79 +53,99 @@ export interface DerivedFinancials {
   prepaidDeliveryRate: number;
 }
 
+const WAREHOUSE_STATUS_KEYS = [
+  "READY",
+  "READY_TO_SHIP",
+  "READY_FOR_PROCESSING",
+  "PREPARING",
+  "PROCESSING",
+  "QUALITY_CHECK",
+  "PACKAGED",
+  "PENDING_PREPARATION",
+  "ON_HOLD_PREP",
+  "READY_FOR_SHIPPING",
+  "PROCESSING_WAREHOUSE",
+  "PACKED",
+];
+
+const sumStatusCounts = (
+  distribution: Record<string, number> | undefined,
+  keys: string[],
+): number => keys.reduce((total, key) => total + (distribution?.[key] || 0), 0);
+
 export function deriveOrderCountsAndPieces(
   stats: OrderStats | null,
   daysCount: number,
 ): DerivedOrderMetrics {
   const totalOrders = stats?.totalOrders || 0;
   const totalRevenue = stats?.totalRevenue || 0;
-  const statusDist = stats?.statusDistribution || {};
+  const rawStatusDist = stats?.statusDistribution || {};
+  const statusDist = stats?.effectiveStatusDistribution || rawStatusDist;
   const statusPieces = stats?.statusPiecesDistribution || {};
   const paymentStats = stats?.paymentStats || {};
+  const funnel = stats?.funnel;
 
   // 1. Delivered
-  let deliveredOrders = 0;
-  if (typeof stats?.metrics?.deliveredOrders === "number" && stats.metrics.deliveredOrders > 0) {
-    deliveredOrders = stats.metrics.deliveredOrders;
-  } else {
-    deliveredOrders =
-      (statusDist["DELIVERED"] || 0) +
-      (statusDist["PARTIALLY_DELIVERED"] || 0) +
-      (statusDist["COMPLETED"] || 0) +
-      (statusDist["delivered"] || 0);
-  }
+  let deliveredOrders =
+    typeof stats?.metrics?.deliveredOrders === "number"
+      ? stats.metrics.deliveredOrders
+      : (statusDist["DELIVERED"] || 0) +
+        (statusDist["PARTIALLY_DELIVERED"] || 0) +
+        (statusDist["COMPLETED"] || 0) +
+        (statusDist["delivered"] || 0);
 
   // 2. Cancelled
-  let cancelledOrders = 0;
-  if (typeof stats?.metrics?.cancelledOrders === "number" && stats.metrics.cancelledOrders > 0) {
-    cancelledOrders = stats.metrics.cancelledOrders;
-  } else {
-    cancelledOrders =
-      (statusDist["CANCELLED"] || 0) +
-      (statusDist["REJECTED"] || 0) +
-      (statusDist["FAILED"] || 0) +
-      (statusDist["DUPLICATE_ORDER"] || 0) +
-      (statusDist["cancelled"] || 0);
-  }
+  let cancelledOrders =
+    typeof stats?.metrics?.cancelledOrders === "number"
+      ? stats.metrics.cancelledOrders
+      : (statusDist["CANCELLED"] || 0) +
+        (statusDist["REJECTED"] || 0) +
+        (statusDist["FAILED"] || 0) +
+        (statusDist["DUPLICATE_ORDER"] || 0) +
+        (statusDist["cancelled"] || 0);
 
   // 3. Returned
-  let returnedOrders = 0;
-  if (typeof stats?.metrics?.returnedOrders === "number" && stats.metrics.returnedOrders > 0) {
-    returnedOrders = stats.metrics.returnedOrders;
-  } else {
-    returnedOrders =
-      (statusDist["RETURNED"] || 0) +
-      (statusDist["PARTIALLY_RETURNED"] || 0) +
-      (statusDist["RETURNED_TO_COMPANY"] || 0) +
-      (statusDist["REFUNDED"] || 0) +
-      (statusDist["PARTIALLY_REFUNDED"] || 0) +
-      (statusDist["returned"] || 0);
-  }
+  let returnedOrders =
+    typeof stats?.metrics?.returnedOrders === "number"
+      ? stats.metrics.returnedOrders
+      : (statusDist["RETURNED"] || 0) +
+        (statusDist["PARTIALLY_RETURNED"] || 0) +
+        (statusDist["RETURNED_TO_COMPANY"] || 0) +
+        (statusDist["REFUNDED"] || 0) +
+        (statusDist["PARTIALLY_REFUNDED"] || 0) +
+        (statusDist["returned"] || 0);
 
   // 4. In Transit
-  const inTransitOrders =
-    (statusDist["SHIPPED"] || 0) +
-    (statusDist["OUT_FOR_DELIVERY"] || 0) +
-    (statusDist["in_transit"] || 0);
+  const carrierInTransit = Array.isArray(stats?.shippingPerformance)
+    ? stats.shippingPerformance.reduce(
+        (total, carrier) => total + (Number(carrier.inTransitOrders) || 0),
+        0,
+      )
+    : 0;
+  let inTransitOrders =
+    Array.isArray(stats?.shippingPerformance) && stats.shippingPerformance.length > 0
+      ? carrierInTransit
+      : (statusDist["SHIPPED"] || 0) +
+        (statusDist["OUT_FOR_DELIVERY"] || 0) +
+        (statusDist["in_transit"] || 0);
 
   // 5. Warehouse Pending
-  const rawWarehouse =
-    (statusDist["READY_FOR_SHIPPING"] || 0) +
-    (statusDist["PROCESSING_WAREHOUSE"] || 0) +
-    (statusDist["PACKED"] || 0) +
-    (statusDist["PREPARING"] || 0);
-  const warehouseOrders =
-    rawWarehouse > 0
-      ? rawWarehouse
-      : typeof stats?.actionCenter?.pendingFulfillmentCount === "number"
-        ? stats.actionCenter.pendingFulfillmentCount
-        : 0;
+  let warehouseOrders = sumStatusCounts(rawStatusDist, WAREHOUSE_STATUS_KEYS);
 
   // 6. Unprocessed
-  const unprocessedOrders = Math.max(
+  let unprocessedOrders = Math.max(
     0,
     totalOrders - deliveredOrders - inTransitOrders - warehouseOrders - cancelledOrders - returnedOrders,
   );
+
+  if (funnel) {
+    deliveredOrders = funnel.deliveredOrders;
+    inTransitOrders = funnel.inTransitOrders;
+    warehouseOrders = funnel.warehouseOrders;
+    unprocessedOrders = funnel.unprocessedOrders;
+    cancelledOrders = funnel.cancelledOrders;
+    returnedOrders = funnel.returnedOrders;
+  }
 
   // Pieces & Basket Size Intelligence
   const totalPieces = stats?.totalPieces || 0;
@@ -136,7 +156,7 @@ export function deriveOrderCountsAndPieces(
   const avgPiecesPerDay =
     daysCount > 0 && totalPieces > 0 ? Number((totalPieces / daysCount).toFixed(1)) : 0;
 
-  const deliveredPieces = (() => {
+  let deliveredPieces = (() => {
     const raw =
       (statusPieces["DELIVERED"] || 0) +
       (statusPieces["PARTIALLY_DELIVERED"] || 0) +
@@ -148,7 +168,7 @@ export function deriveOrderCountsAndPieces(
       : 0;
   })();
 
-  const inTransitPieces = (() => {
+  let inTransitPieces = (() => {
     const raw =
       (statusPieces["SHIPPED"] || 0) +
       (statusPieces["OUT_FOR_DELIVERY"] || 0) +
@@ -159,19 +179,15 @@ export function deriveOrderCountsAndPieces(
       : 0;
   })();
 
-  const warehousePieces = (() => {
-    const raw =
-      (statusPieces["READY_FOR_SHIPPING"] || 0) +
-      (statusPieces["PROCESSING_WAREHOUSE"] || 0) +
-      (statusPieces["PACKED"] || 0) +
-      (statusPieces["PREPARING"] || 0);
+  let warehousePieces = (() => {
+    const raw = sumStatusCounts(statusPieces, WAREHOUSE_STATUS_KEYS);
     if (raw > 0) return raw;
     return warehouseOrders > 0 && avgPiecesPerOrder > 0
       ? Math.round(warehouseOrders * avgPiecesPerOrder)
       : 0;
   })();
 
-  const cancelledPieces = (() => {
+  let cancelledPieces = (() => {
     const raw =
       (statusPieces["CANCELLED"] || 0) +
       (statusPieces["REJECTED"] || 0) +
@@ -184,7 +200,7 @@ export function deriveOrderCountsAndPieces(
       : 0;
   })();
 
-  const returnedPieces = (() => {
+  let returnedPieces = (() => {
     const raw =
       (statusPieces["RETURNED"] || 0) +
       (statusPieces["PARTIALLY_RETURNED"] || 0) +
@@ -198,15 +214,22 @@ export function deriveOrderCountsAndPieces(
       : 0;
   })();
 
-  const unprocessedPieces = (() => {
-    const raw = (statusPieces["PENDING"] || 0) + (statusPieces["CONFIRMED"] || 0);
-    if (raw > 0) return raw;
+  let unprocessedPieces = (() => {
     return Math.max(
       0,
       totalPieces -
         (deliveredPieces + cancelledPieces + returnedPieces + inTransitPieces + warehousePieces),
     );
   })();
+
+  if (funnel) {
+    deliveredPieces = funnel.deliveredPieces;
+    inTransitPieces = funnel.inTransitPieces;
+    warehousePieces = funnel.warehousePieces;
+    unprocessedPieces = funnel.unprocessedPieces;
+    cancelledPieces = funnel.cancelledPieces;
+    returnedPieces = funnel.returnedPieces;
+  }
 
   // Percentages
   const safeTotal = totalOrders > 0 ? totalOrders : 1;
@@ -289,16 +312,24 @@ export function deriveFinancialsAndPayments(
   const returnRate = returnedPct;
 
   const netRevenue =
-    typeof stats?.metrics?.netRealizedRevenue === "number" && stats.metrics.netRealizedRevenue > 0
+    typeof stats?.metrics?.netRealizedRevenue === "number"
       ? stats.metrics.netRealizedRevenue
       : totalOrders > 0 && totalRevenue > 0
         ? Math.round(totalRevenue * (deliveredOrders / safeTotal))
         : 0;
 
+  const pendingFromApi =
+    typeof stats?.metrics?.inTransitRevenue === "number"
+      ? stats.metrics.inTransitRevenue
+      : typeof stats?.actionCenter?.uncollectedCodAmount === "number"
+        ? stats.actionCenter.uncollectedCodAmount
+        : undefined;
   const pendingRevenue =
-    totalOrders > 0 && totalRevenue > 0
-      ? Math.round(totalRevenue * (inTransitOrders / safeTotal))
-      : 0;
+    pendingFromApi !== undefined
+      ? Math.round(pendingFromApi)
+      : totalOrders > 0 && totalRevenue > 0
+        ? Math.round(totalRevenue * (inTransitOrders / safeTotal))
+        : 0;
   const shippingFees =
     typeof stats?.metrics?.deliveredShippingCost === "number"
       ? stats.metrics.deliveredShippingCost
@@ -308,9 +339,12 @@ export function deriveFinancialsAndPayments(
       ? stats.metrics.netRealizedRevenueExShipping
       : Math.max(0, netRevenue - shippingFees);
   const lostRevenue =
-    totalOrders > 0 && totalRevenue > 0
-      ? Math.round(totalRevenue * ((returnedOrders + cancelledOrders) / safeTotal))
-      : 0;
+    typeof stats?.metrics?.returnedRevenue === "number" &&
+    typeof stats?.metrics?.cancelledRevenue === "number"
+      ? Math.round(stats.metrics.returnedRevenue + stats.metrics.cancelledRevenue)
+      : totalOrders > 0 && totalRevenue > 0
+        ? Math.round(totalRevenue * ((returnedOrders + cancelledOrders) / safeTotal))
+        : 0;
   const netRealizationPct =
     totalRevenue > 0 ? Number(((netRevenue / totalRevenue) * 100).toFixed(1)) : 0;
 
@@ -325,18 +359,16 @@ export function deriveFinancialsAndPayments(
     0,
   );
   const codDeliveredRevenue =
-    typeof stats?.metrics?.codDeliveredRevenue === "number" && stats.metrics.codDeliveredRevenue > 0
+    typeof stats?.metrics?.codDeliveredRevenue === "number"
       ? stats.metrics.codDeliveredRevenue
       : netRevenue;
   const codCollectionRate =
     stats?.metrics?.codCollectionRate ??
     (totalOrders > 0 ? Number(((deliveredOrders / safeTotal) * 100).toFixed(1)) : 0);
   const prepaidDeliveryRate =
-    typeof stats?.metrics?.prepaidDeliveryRate === "number" && stats.metrics.prepaidDeliveryRate > 0
+    typeof stats?.metrics?.prepaidDeliveryRate === "number"
       ? stats.metrics.prepaidDeliveryRate
-      : prepaidOrdersCount > 0
-        ? 95
-        : 0;
+      : 0;
 
   return {
     deliveryRate,

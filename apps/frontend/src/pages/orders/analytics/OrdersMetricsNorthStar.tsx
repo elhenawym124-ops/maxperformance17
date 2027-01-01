@@ -111,12 +111,12 @@ export const OrdersMetricsNorthStar: React.FC<OrdersMetricsNorthStarProps> = Rea
             <div
               className="h-full bg-warning transition-all duration-300"
               style={{ width: `${warehousePct}%` }}
-              title={`معلق بالمخزن: ${warehouseOrders} (${warehousePct}%)`}
+              title={`قيد التجهيز بالمخزن: ${warehouseOrders} (${warehousePct}%)`}
             />
             <div
               className="h-full bg-primary transition-all duration-300"
               style={{ width: `${unprocessedPct}%` }}
-              title={`جديد قيد التأكيد: ${unprocessedOrders} (${unprocessedPct}%)`}
+              title={`تحتاج متابعة: ${unprocessedOrders} (${unprocessedPct}%)`}
             />
             <div
               className="h-full bg-destructive transition-all duration-300"

@@ -78,6 +78,80 @@ describe("analyticsCalculations", () => {
     expect(financials.prepaidOrdersCount).toBe(20);
   });
 
+  it("uses API funnel, realized revenue buckets and COD collected revenue", () => {
+    const effectiveStatusDistribution = {
+      DELIVERED: 60,
+      SHIPPED: 15,
+      READY: 10,
+      UNPROCESSED: 5,
+      CANCELLED: 5,
+      RETURNED: 5,
+    };
+    const stats: OrderStats = {
+      ...mockStats,
+      effectiveStatusDistribution,
+      funnel: {
+        deliveredOrders: 60,
+        deliveredPieces: 150,
+        inTransitOrders: 15,
+        inTransitPieces: 40,
+        warehouseOrders: 10,
+        warehousePieces: 25,
+        unprocessedOrders: 5,
+        unprocessedPieces: 10,
+        cancelledOrders: 5,
+        cancelledPieces: 12,
+        returnedOrders: 5,
+        returnedPieces: 13,
+      },
+      metrics: {
+        netRealizedRevenue: 30000,
+        returnedRevenue: 4000,
+        cancelledRevenue: 1000,
+        codDeliveredRevenue: 28000,
+        inTransitRevenue: 7500,
+        prepaidDeliveryRate: 0,
+      },
+    };
+
+    const counts = deriveOrderCountsAndPieces(stats, 10);
+    expect(counts.statusDist).toBe(effectiveStatusDistribution);
+    expect(counts.inTransitOrders).toBe(15);
+    expect(counts.inTransitPieces).toBe(40);
+    expect(counts.warehouseOrders).toBe(10);
+    expect(counts.unprocessedOrders).toBe(5);
+    expect(counts.unprocessedPieces).toBe(10);
+
+    const financials = deriveFinancialsAndPayments(stats, counts);
+    expect(financials.netRevenue).toBe(30000);
+    expect(financials.pendingRevenue).toBe(7500);
+    expect(financials.lostRevenue).toBe(5000);
+    expect(financials.codDeliveredRevenue).toBe(28000);
+    expect(financials.prepaidDeliveryRate).toBe(0);
+  });
+
+  it("keeps explicit zero API metrics instead of estimating them", () => {
+    const stats: OrderStats = {
+      ...mockStats,
+      metrics: {
+        netRealizedRevenue: 0,
+        returnedRevenue: 0,
+        cancelledRevenue: 0,
+        codDeliveredRevenue: 0,
+        inTransitRevenue: 0,
+        prepaidDeliveryRate: 0,
+      },
+    };
+    const counts = deriveOrderCountsAndPieces(stats, 10);
+    const financials = deriveFinancialsAndPayments(stats, counts);
+
+    expect(financials.netRevenue).toBe(0);
+    expect(financials.pendingRevenue).toBe(0);
+    expect(financials.lostRevenue).toBe(0);
+    expect(financials.codDeliveredRevenue).toBe(0);
+    expect(financials.prepaidDeliveryRate).toBe(0);
+  });
+
   it("derives shipping and branch lists with fallback when none provided", () => {
     const counts = deriveOrderCountsAndPieces(mockStats, 10);
     const financials = deriveFinancialsAndPayments(mockStats, counts);

@@ -70,6 +70,7 @@ describe('reportsController - getDetailedOrderReport & getSalesReport', () => {
           turboTrackingNumber: 'TRK-1',
           createdAt: new Date('2026-10-10T10:00:00Z'),
           shipments: [],
+          orderItems: [{ quantity: 4 }],
         },
         {
           id: 'reg-2',
@@ -89,6 +90,7 @@ describe('reportsController - getDetailedOrderReport & getSalesReport', () => {
           turboTrackingNumber: null,
           createdAt: new Date('2026-10-10T11:00:00Z'),
           shipments: [],
+          orderItems: [{ quantity: 1 }],
         },
       ];
 
@@ -149,6 +151,13 @@ describe('reportsController - getDetailedOrderReport & getSalesReport', () => {
           select: expect.not.objectContaining({ paymentStatus: true }),
         })
       );
+      expect(mockPrisma.order.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          select: expect.objectContaining({
+            orderItems: { select: { quantity: true } },
+          }),
+        })
+      );
       const responseData = res.json.mock.calls[0][0];
 
       expect(responseData.success).toBe(true);
@@ -162,6 +171,19 @@ describe('reportsController - getDetailedOrderReport & getSalesReport', () => {
 
       // Pieces: 5 from regular + 4 (3+1) from guest = 9 total pieces
       expect(data.totalPieces).toBe(9);
+      expect(data.funnel).toMatchObject({
+        deliveredOrders: 1,
+        deliveredPieces: 4,
+        inTransitOrders: 0,
+        inTransitPieces: 0,
+        warehouseOrders: 0,
+        warehousePieces: 0,
+        unprocessedOrders: 2,
+        unprocessedPieces: 5,
+        cancelledOrders: 0,
+        returnedOrders: 0,
+      });
+      expect(data.effectiveStatusDistribution).toEqual({ DELIVERED: 1, PENDING: 2 });
 
       // Status distribution should uppercase guest status ('PENDING')
       // 1 DELIVERED, 2 PENDING (1 regular + 1 guest)
@@ -177,6 +199,105 @@ describe('reportsController - getDetailedOrderReport & getSalesReport', () => {
       const alex = data.governorateDetails.find((g) => g.name === 'الإسكندرية');
       expect(alex).toBeDefined();
       expect(alex.ordersCount).toBe(1);
+    });
+
+    test('builds funnel buckets from shipment state and adds effective status distribution and in-transit revenue', async () => {
+      const baseOrder = {
+        metadata: null,
+        customStatusCode: null,
+        paymentMethod: 'CASH',
+        paymentStatus: 'PENDING',
+        subtotal: 0,
+        shipping: 0,
+        governorate: 'القاهرة',
+        city: 'القاهرة',
+        turboBranchName: null,
+        turboShipmentId: null,
+        turboShipmentStatus: null,
+        turboTrackingNumber: null,
+        createdAt: new Date('2026-10-10T10:00:00Z'),
+        shipments: [],
+      };
+      const orders = [
+        { ...baseOrder, id: 'ready', orderNumber: 'ORD-READY', status: 'READY', total: 100, orderItems: [{ quantity: 2 }] },
+        {
+          ...baseOrder,
+          id: 'transit',
+          orderNumber: 'ORD-TRANSIT',
+          status: 'READY',
+          total: 200,
+          turboShipmentId: 'TRB-2',
+          turboShipmentStatus: 'in_transit',
+          orderItems: [{ quantity: 3 }],
+        },
+        {
+          ...baseOrder,
+          id: 'captain',
+          orderNumber: 'ORD-CAPTAIN',
+          status: 'CONFIRMED',
+          customStatusCode: 'WITH_THE_CAPTAIN',
+          total: 150,
+          orderItems: [{ quantity: 1 }],
+        },
+        {
+          ...baseOrder,
+          id: 'returned',
+          orderNumber: 'ORD-RETURNED',
+          status: 'PENDING',
+          total: 400,
+          turboShipmentStatus: 'returned',
+          orderItems: [{ quantity: 4 }],
+        },
+        {
+          ...baseOrder,
+          id: 'prep',
+          orderNumber: 'ORD-PREP',
+          status: 'PENDING',
+          metadata: JSON.stringify({ preparationStatus: 'PENDING_PREPARATION' }),
+          total: 120,
+          orderItems: [{ quantity: 1 }],
+        },
+      ];
+
+      mockPrisma.order.findMany.mockResolvedValue(orders);
+      mockPrisma.guestOrder.findMany.mockResolvedValue([]);
+      mockPrisma.orderItem.aggregate.mockResolvedValue({ _sum: { quantity: 11 } });
+
+      const req = {
+        user: { companyId: 'comp-1' },
+        query: { startDate: '2026-10-10', endDate: '2026-10-10' },
+      };
+      const res = {
+        json: jest.fn(),
+        status: jest.fn().mockReturnThis(),
+      };
+
+      await getDetailedOrderReport(req, res);
+      const data = res.json.mock.calls[0][0].data;
+
+      expect(data.funnel).toEqual({
+        deliveredOrders: 0,
+        deliveredPieces: 0,
+        inTransitOrders: 1,
+        inTransitPieces: 3,
+        warehouseOrders: 1,
+        warehousePieces: 2,
+        unprocessedOrders: 2,
+        unprocessedPieces: 2,
+        cancelledOrders: 0,
+        cancelledPieces: 0,
+        returnedOrders: 1,
+        returnedPieces: 4,
+      });
+      expect(data.metrics.inTransitRevenue).toBe(200);
+      expect(data.metrics.returnedRevenue).toBe(400);
+      expect(data.effectiveStatusDistribution).toEqual({
+        READY: 2,
+        WITH_THE_CAPTAIN: 1,
+        PENDING: 1,
+        CONFIRMED: 1,
+      });
+      expect(data.statusDistribution).toEqual({ READY: 2, CONFIRMED: 1, PENDING: 2 });
     });
 
     test('accurately calculates duplicateStats including avoidedRevenue and topDuplicates', async () => {

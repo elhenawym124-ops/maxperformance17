@@ -756,7 +756,7 @@ const getDetailedOrderReport = async (req, res) => {
                 const numDays = parseInt(p, 10);
                 if (!isNaN(numDays) && numDays > 0) {
                     start = startOfDay(subDays(now, numDays));
-                    end = endOfDay(now);
+                    end = endOfDay(subDays(now, 1));
                 } else {
                     start = subDays(now, 30);
                     end = now;
@@ -801,7 +801,8 @@ const getDetailedOrderReport = async (req, res) => {
                             cost: true,
                             shippingCompany: { select: { name: true } }
                         }
-                    }
+                    },
+                    orderItems: { select: { quantity: true } }
                 },
                 orderBy: { createdAt: 'asc' }
             }),
@@ -916,6 +917,7 @@ const getDetailedOrderReport = async (req, res) => {
         );
 
         const statusDistribution = {};
+        const effectiveStatusDistribution = {};
         const statusPiecesDistribution = {};
         const governorateStats = {};
         const paymentStats = {};
@@ -948,6 +950,7 @@ const getDetailedOrderReport = async (req, res) => {
         let delayedShipmentsRevenue = 0;
         let pendingFulfillmentCount = 0;
         let uncollectedCodAmount = 0;
+        let inTransitRevenue = 0;
 
         let duplicateOrdersCount = 0;
         let duplicateAvoidedRevenue = 0;
@@ -960,12 +963,30 @@ const getDetailedOrderReport = async (req, res) => {
         const branchMap = {};
 
         const totalOrders = unifiedOrdersList.length;
+        const funnel = {
+            delivered: { orders: 0, pieces: 0 },
+            inTransit: { orders: 0, pieces: 0 },
+            warehouse: { orders: 0, pieces: 0 },
+            unprocessed: { orders: 0, pieces: 0 },
+            cancelled: { orders: 0, pieces: 0 },
+            returned: { orders: 0, pieces: 0 }
+        };
+        const warehouseStatuses = new Set([
+            'READY', 'READY_TO_SHIP', 'READY_FOR_PROCESSING', 'PREPARING',
+            'PROCESSING', 'QUALITY_CHECK', 'PACKAGED', 'PENDING_PREPARATION',
+            'ON_HOLD_PREP', 'READY_FOR_SHIPPING', 'PROCESSING_WAREHOUSE', 'PACKED'
+        ]);
 
         unifiedOrdersList.forEach(order => {
             const rawStatus = String(order.status || '').toUpperCase().trim();
             const rawCustom = String(order.customStatusCode || '').toUpperCase().trim();
             const turboStatus = String(order.turboShipmentStatus || '').toLowerCase().trim();
             const effectiveStatus = rawCustom || rawStatus;
+            const orderPieces = order._orderPieces !== undefined
+                ? Number(order._orderPieces) || 0
+                : (Array.isArray(order.orderItems)
+                    ? order.orderItems.reduce((sum, item) => sum + (Number(item.quantity) || 0), 0)
+                    : 0);
 
             const total = Number(order.total) || 0;
             const subtotal = Number(order.subtotal) || total;
@@ -977,6 +998,8 @@ const getDetailedOrderReport = async (req, res) => {
             // Status Distribution
             const displayStatus = order.status || 'UNKNOWN';
             statusDistribution[displayStatus] = (statusDistribution[displayStatus] || 0) + 1;
+            const lifecycleStatus = computeEffectiveOrderStatus(order);
+            effectiveStatusDistribution[lifecycleStatus] = (effectiveStatusDistribution[lifecycleStatus] || 0) + 1;
 
             // Payment Method
             const pm = order.paymentMethod || 'UNKNOWN';
@@ -1015,6 +1038,15 @@ const getDetailedOrderReport = async (req, res) => {
                 ['SHIPPED', 'OUT_FOR_DELIVERY', 'IN_TRANSIT'].includes(rawStatus) ||
                 isDelivered || isReturned;
 
+            let funnelKey = 'unprocessed';
+            if (isDelivered) funnelKey = 'delivered';
+            else if (isCancelled) funnelKey = 'cancelled';
+            else if (isReturned) funnelKey = 'returned';
+            else if (isShipped) funnelKey = 'inTransit';
+            else if (warehouseStatuses.has(effectiveStatus) || warehouseStatuses.has(rawStatus)) funnelKey = 'warehouse';
+            funnel[funnelKey].orders += 1;
+            funnel[funnelKey].pieces += orderPieces;
+
             if (isDelivered) {
                 deliveredOrders += 1;
                 deliveredRevenue += total;
@@ -1047,6 +1079,7 @@ const getDetailedOrderReport = async (req, res) => {
 
             const isInTransit = isShipped && !isDelivered && !isCancelled && !isReturned;
             if (isInTransit) {
+                inTransitRevenue += total;
                 if (isCOD) {
                     uncollectedCodAmount += total;
                 }
@@ -1345,9 +1378,24 @@ const getDetailedOrderReport = async (req, res) => {
                 daysInPeriod,
                 orderPieceShare: [],
                 statusDistribution,
+                effectiveStatusDistribution,
                 statusPiecesDistribution,
                 governorateStats,
                 paymentStats,
+                funnel: {
+                    deliveredOrders: funnel.delivered.orders,
+                    deliveredPieces: funnel.delivered.pieces,
+                    inTransitOrders: funnel.inTransit.orders,
+                    inTransitPieces: funnel.inTransit.pieces,
+                    warehouseOrders: funnel.warehouse.orders,
+                    warehousePieces: funnel.warehouse.pieces,
+                    unprocessedOrders: funnel.unprocessed.orders,
+                    unprocessedPieces: funnel.unprocessed.pieces,
+                    cancelledOrders: funnel.cancelled.orders,
+                    cancelledPieces: funnel.cancelled.pieces,
+                    returnedOrders: funnel.returned.orders,
+                    returnedPieces: funnel.returned.pieces
+                },
                 metrics: {
                     deliveredOrders,
                     cancelledOrders,
@@ -1373,7 +1421,8 @@ const getDetailedOrderReport = async (req, res) => {
                     prepaidDeliveryRate,
                     totalShippingFees,
                     deliveredShippingCost: Math.round(deliveredShipping),
-                    netRealizedRevenueExShipping: Math.round(deliveredRevenue - deliveredShipping)
+                    netRealizedRevenueExShipping: Math.round(deliveredRevenue - deliveredShipping),
+                    inTransitRevenue
                 },
                 actionCenter: {
                     delayedShipmentsCount,

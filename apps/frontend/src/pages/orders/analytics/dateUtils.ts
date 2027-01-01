@@ -167,11 +167,13 @@ export const getPresetRange = (
   }
 
   const n = Number(key) || 30;
-  const start = new Date(today);
-  start.setDate(start.getDate() - (n - 1)); // e.g. 7 days ending today: today - 6
+  const end = new Date(today);
+  end.setDate(end.getDate() - 1);
+  const start = new Date(end);
+  start.setDate(start.getDate() - (n - 1));
   return {
     start: formatLocalDate(start),
-    end: formatLocalDate(today),
+    end: formatLocalDate(end),
     daysCount: n,
   };
 };

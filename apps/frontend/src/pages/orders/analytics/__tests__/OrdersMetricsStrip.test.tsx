@@ -52,7 +52,7 @@ describe("OrdersMetricsStrip", () => {
     expect(screen.getByText("تم التسليم")).toBeInTheDocument();
     expect(screen.getByText("معلق بالشحن")).toBeInTheDocument();
     expect(screen.getByText("معلق بالمخزن")).toBeInTheDocument();
-    expect(screen.getByText("معلق هنا (جديد)")).toBeInTheDocument();
+    expect(screen.getByText("تحتاج متابعة")).toBeInTheDocument();
     expect(screen.getByText("ملغي")).toBeInTheDocument();
     expect(screen.getByText("مرتجع")).toBeInTheDocument();
   });
@@ -64,7 +64,7 @@ describe("OrdersMetricsStrip", () => {
     if (deliveredCard) {
       fireEvent.click(deliveredCard);
     }
-    expect(defaultProps.onFilterStatus).toHaveBeenCalledWith("DELIVERED");
+    expect(defaultProps.onFilterStatus).toHaveBeenCalledWith("DELIVERED,PARTIALLY_DELIVERED");
   });
 
   it("calls onFilterStatus with SHIPPED when in transit card is clicked", () => {
@@ -74,6 +74,6 @@ describe("OrdersMetricsStrip", () => {
     if (shippedCard) {
       fireEvent.click(shippedCard);
     }
-    expect(defaultProps.onFilterStatus).toHaveBeenCalledWith("SHIPPED");
+    expect(defaultProps.onFilterStatus).toHaveBeenCalledWith("SHIPPED,OUT_FOR_DELIVERY");
   });
 });
