@@ -4563,6 +4563,7 @@
     },
     "requests": {
       "settingToggle": "Preparation approves cancel and edit requests",
+      "cancelOfferToggle": "Ask about a change or a later date before a WhatsApp cancel",
       "typeCancel": "Cancel",
       "typeEdit": "Edit",
       "remaining": "{{count}} more",

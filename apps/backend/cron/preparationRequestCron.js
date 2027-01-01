@@ -14,10 +14,16 @@ async function triggerPreparationRequestReminders(options = {}) {
   if (running) return { reminded: 0, skippedOverlap: true };
   running = true;
   try {
-    const { bypass } = require('../services/tenantContext');
-    return await bypass(async () => {
-      const result = await require('../services/preparationRequests/decide').remindOverdue(options);
-      return { ...result, cancelQuestions: await require('../services/whatsapp/cancelOffer').closeUnanswered(options) };
+    const tenantContext = require('../services/tenantContext');
+    return await tenantContext.bypass(async () => {
+      // One failing must not stop the other.
+      const [reminders, questions] = await Promise.allSettled([
+        require('../services/preparationRequests/decide').remindOverdue(options),
+        require('../services/whatsapp/cancelOffer').closeUnanswered(options),
+      ]);
+      const failed = [reminders, questions].find((result) => result.status === 'rejected');
+      if (failed) throw failed.reason;
+      return { ...reminders.value, cancelQuestions: questions.value };
     });
   } finally {
     running = false;
