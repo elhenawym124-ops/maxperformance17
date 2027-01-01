@@ -140,6 +140,8 @@
     "agency_partnership_audit_list",
     "agency_partner_agents_list",
     "agency_partner_agent_ask",
+    "agency_vault_list",
+    "agency_vault_request",
     "company_agency_partnerships_list",
     "company_agency_partnership_manage",
     "unified_inbox_manage",

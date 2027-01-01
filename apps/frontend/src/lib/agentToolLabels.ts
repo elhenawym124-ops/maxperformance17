@@ -199,6 +199,8 @@ export const AGENT_TOOL_LABELS: Record<string, string> = {
   agency_tasks_list: "مهام وأنشطة الوكالة",
   agency_task_create: "جدولة نشاط للوكالة",
   agency_task_update: "تحديث نشاط بالوكالة",
+  agency_vault_list: "خزنة اعتمادات الوكالة",
+  agency_vault_request: "طلب إدخال اعتماد آمن في الخزنة",
 
   // Team & HR
   employee_monitor_summary: "ملخص متابعة موظف",

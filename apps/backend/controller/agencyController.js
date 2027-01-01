@@ -21,6 +21,7 @@ const {
 } = require('../services/agencyApprovalPolicy');
 const { filterActiveCompanyAppSlugs } = require('../middleware/checkAppAccess');
 const agencyPartnershipService = require('../services/agencyPartnershipService');
+const agencyVaultService = require('../services/agencyVaultService');
 
 /** إعادة بناء settings كاملة مع agencyData محدّث — لازم تحافظ على باقي المفاتيح. */
 function buildSettingsWithAgencyData(settingsRaw, agencyData) {
@@ -3188,17 +3189,58 @@ const syncClientMetaSpend = async (req, res) => {
             client.adAccountId = adAccountId;
         }
 
-        const agencyAccessToken = await resolveSystemUserDirectToken(companyId, null, {
-            dedicatedToken: company?.facebookAdsAccessToken || null,
-            weakFallbackToken: company?.facebookUserAccessToken || null,
-            requiredScopes: ['ads_read', 'ads_management'],
-        });
-        const accessToken = (partnerAccess?.allowed && partnerAssets?.metaToken) || agencyAccessToken;
+        let accessToken = (partnerAccess?.allowed && partnerAssets?.metaToken) || null;
+        let vaultCredentialId = null;
+
+        if (!accessToken) {
+            const clientVault = await agencyVaultService
+                .resolveSecretForInternalUse(companyId, {
+                    credentialType: 'META_ACCESS_TOKEN',
+                    clientId,
+                    allowAgencyFallback: false,
+                    purpose: 'sync_client_meta_spend',
+                    actorUserId: req.user?.id || null,
+                    actorName: req.user?.name || req.user?.email || null,
+                    prisma,
+                })
+                .catch(() => null);
+            if (clientVault?.secret) {
+                accessToken = clientVault.secret;
+                vaultCredentialId = clientVault.id;
+            }
+        }
+
+        if (!accessToken) {
+            accessToken = await resolveSystemUserDirectToken(companyId, null, {
+                dedicatedToken: company?.facebookAdsAccessToken || null,
+                weakFallbackToken: company?.facebookUserAccessToken || null,
+                requiredScopes: ['ads_read', 'ads_management'],
+            });
+        }
+
+        if (!accessToken) {
+            const agencyVault = await agencyVaultService
+                .resolveSecretForInternalUse(companyId, {
+                    credentialType: 'META_ACCESS_TOKEN',
+                    clientId: null,
+                    allowAgencyFallback: true,
+                    purpose: 'sync_client_meta_spend',
+                    actorUserId: req.user?.id || null,
+                    actorName: req.user?.name || req.user?.email || null,
+                    prisma,
+                })
+                .catch(() => null);
+            if (agencyVault?.secret) {
+                accessToken = agencyVault.secret;
+                vaultCredentialId = agencyVault.id;
+            }
+        }
+
         if (!accessToken) {
             return res.status(400).json({
                 success: false,
                 code: 'MISSING_META_TOKEN',
-                message: 'مفيش توكن ميتا محفوظ للشركة. اربط حساب Meta Ads من إعدادات الشركة (نفس توكن تنبيهات ميزانية فيسبوك) وبعدها أعد المحاولة. مفيش أي أرقام تم تسجيلها.',
+                message: 'مفيش توكن ميتا محفوظ للعميل أو الوكالة. أضف Meta Access Token في خزنة الاعتمادات (إعدادات الوكالة) أو اربط حساب Meta Ads من إعدادات الشركة وبعدها أعد المحاولة. مفيش أي أرقام تم تسجيلها.',
                 clientId,
             });
         }
@@ -3217,6 +3259,17 @@ const syncClientMetaSpend = async (req, res) => {
                 { timeIncrement: 1 }
             );
         } catch (metaError) {
+            if (vaultCredentialId) {
+                await agencyVaultService
+                    .markVaultCredentialFailure(companyId, vaultCredentialId, {
+                        errorMessage: metaError?.message || 'meta_sync_throw',
+                        isAuthExpired: agencyVaultService.isMetaAuthExpiredError(metaError),
+                        actorUserId: req.user?.id || null,
+                        actorName: req.user?.name || req.user?.email || null,
+                        prisma,
+                    })
+                    .catch(() => {});
+            }
             console.error(`❌ [AGENCY] sync-meta threw for client ${clientId} (company ${companyId}):`, metaError?.message || metaError);
             return res.status(502).json({
                 success: false,
@@ -3229,6 +3282,17 @@ const syncClientMetaSpend = async (req, res) => {
         if (!insightResult?.success) {
             const rawError = insightResult?.error;
             const reason = typeof rawError === 'string' ? rawError : JSON.stringify(rawError || { message: 'unknown_error' });
+            if (vaultCredentialId) {
+                await agencyVaultService
+                    .markVaultCredentialFailure(companyId, vaultCredentialId, {
+                        errorMessage: reason,
+                        isAuthExpired: agencyVaultService.isMetaAuthExpiredError(rawError),
+                        actorUserId: req.user?.id || null,
+                        actorName: req.user?.name || req.user?.email || null,
+                        prisma,
+                    })
+                    .catch(() => {});
+            }
             console.error(`❌ [AGENCY] sync-meta failed for client ${clientId} (company ${companyId}, ${adAccountId}):`, reason);
             return res.status(502).json({
                 success: false,

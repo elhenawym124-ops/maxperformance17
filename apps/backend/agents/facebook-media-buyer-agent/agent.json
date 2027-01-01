@@ -99,6 +99,8 @@
     "agency_create_client_ad_draft",
     "agency_publish_client_ad",
     "agency_execute_client_ad_action",
+    "agency_vault_list",
+    "agency_vault_request",
     "tiktok_ads_status",
     "tiktok_ads_campaigns_list",
     "tiktok_ads_report",

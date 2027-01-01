@@ -8,6 +8,7 @@ const {
   resolveSystemUserTokenById,
   resolveSystemUserDirectToken,
 } = require("../../../services/facebookSystemUserTokenService");
+const agencyVaultService = require("../../../services/agencyVaultService");
 
 function parseAdAccountSettings(adAccount) {
   if (!adAccount?.settings) return null;
@@ -120,11 +121,24 @@ async function getCompanyAdsAccessToken(companyId, adAccountId = null, options =
     }
 
     // 4️⃣ المعمارية التكاملية: توكن السيستم يوزر (بصلاحية ads) يتقدم على facebookUserAccessToken العام للصفحات
-    return await resolveSystemUserDirectToken(companyId, null, {
+    const direct = await resolveSystemUserDirectToken(companyId, null, {
       dedicatedToken: null,
       weakFallbackToken: company?.facebookUserAccessToken || null,
       requiredScopes,
     });
+    if (direct) return direct;
+
+    // 5️⃣ خزنة اعتمادات الوكالة (Agency Credentials Vault) كبديل مشفّر آمن
+    const vaultHit = await agencyVaultService
+      .resolveSecretForInternalUse(companyId, {
+        credentialType: "META_ACCESS_TOKEN",
+        clientId: null,
+        allowAgencyFallback: true,
+        purpose: "facebook_ads_api",
+        prisma,
+      })
+      .catch(() => null);
+    return vaultHit?.secret || null;
   } catch (error) {
     console.error("❌ Error getting company access token:", error);
     return null;
@@ -139,7 +153,7 @@ async function getAllCompanyAdsTokens(companyId) {
   if (!companyId) return [];
   try {
     const prisma = getSharedPrismaClient();
-    const [suTokens, sources, company] = await Promise.all([
+    const [suTokens, sources, company, vaultTokens] = await Promise.all([
       resolveAllActiveSystemUserTokens(companyId, {
         requiredScopes: ["ads_management", "ads_read"],
       }).catch(() => []),
@@ -168,6 +182,7 @@ async function getAllCompanyAdsTokens(companyId) {
             })
             .catch(() => null)
         : Promise.resolve(null),
+      agencyVaultService.resolveAllActiveVaultMetaTokens(companyId, { prisma }).catch(() => []),
     ]);
 
     const seen = new Set();
@@ -225,6 +240,17 @@ async function getAllCompanyAdsTokens(companyId) {
       });
     }
 
+    for (const vt of vaultTokens || []) {
+      if (!vt?.secret) continue;
+      pushEntry({
+        token: vt.secret,
+        kind: "agency_vault",
+        vaultCredentialId: vt.id,
+        label: vt.label || null,
+        clientId: vt.clientId || null,
+      });
+    }
+
     if (out.length === 0 && company?.facebookUserAccessToken) {
       pushEntry({
         token: company.facebookUserAccessToken,
@@ -250,12 +276,26 @@ async function getCompanyFacebookTokens(companyId) {
       },
     });
 
+    const resolvedAds = await resolveSystemUserDirectToken(companyId, null, {
+      dedicatedToken: company?.facebookAdsAccessToken || null,
+      weakFallbackToken: null,
+      requiredScopes: ["ads_management", "ads_read"],
+    });
+    let adsAccessToken = resolvedAds;
+    if (!adsAccessToken) {
+      const vaultHit = await agencyVaultService
+        .resolveSecretForInternalUse(companyId, {
+          credentialType: "META_ACCESS_TOKEN",
+          clientId: null,
+          allowAgencyFallback: true,
+          purpose: "facebook_ads_tokens",
+        })
+        .catch(() => null);
+      adsAccessToken = vaultHit?.secret || null;
+    }
+
     return {
-      adsAccessToken: await resolveSystemUserDirectToken(companyId, null, {
-        dedicatedToken: company?.facebookAdsAccessToken || null,
-        weakFallbackToken: null,
-        requiredScopes: ["ads_management", "ads_read"],
-      }),
+      adsAccessToken,
       userAccessToken: await resolveSystemUserDirectToken(companyId, null, {
         dedicatedToken: null,
         weakFallbackToken: company?.facebookUserAccessToken || null,

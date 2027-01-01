@@ -1723,6 +1723,173 @@ agency_partner_agent_ask_tool = FunctionTool(
 )
 
 
+# ── Agency Credentials Vault (Masked Read + Secure Input Card Request) ─────────
+
+
+class AgencyVaultListInput(BaseModel):
+    client_id: str | None = Field(
+        default=None,
+        description="Optional agency client ID to filter credentials (also returns agency-wide credentials)",
+    )
+    credential_type: str | None = Field(
+        default=None,
+        description="Optional credential type filter: META_ACCESS_TOKEN, PASSWORD, ACCOUNT_LOGIN, API_KEY, OTHER",
+    )
+    include_revoked: bool = Field(
+        default=False,
+        description="Set true to include revoked/expired credentials in the list",
+    )
+    company_id: str | None = Field(default=None, description="Tenant ID (auto-injected)")
+
+
+class AgencyVaultRequestInput(BaseModel):
+    label: str = Field(
+        description="Clear Arabic/English reference label for the needed credential (e.g. 'توكن BM الخاص بالوكالة' or 'Meta Token للعميل')",
+    )
+    credential_type: str = Field(
+        default="META_ACCESS_TOKEN",
+        description="Credential type: META_ACCESS_TOKEN, PASSWORD, ACCOUNT_LOGIN, API_KEY, or OTHER",
+    )
+    client_id: str | None = Field(
+        default=None,
+        description="Optional agency client ID if this credential is for one specific client; omit for agency-wide",
+    )
+    client_name: str | None = Field(
+        default=None,
+        description="Optional agency client display name",
+    )
+    reason: str | None = Field(
+        default=None,
+        description="Why the agent needs this credential (e.g. 'لمزامنة صرف ميتا ومراقبة حملات العميل تلقائيًا')",
+    )
+    company_id: str | None = Field(default=None, description="Tenant ID (auto-injected)")
+
+
+async def agency_vault_list(input_data: AgencyVaultListInput) -> dict[str, Any]:
+    """List masked agency vault credentials and pending secure-input requests (NEVER returns plaintext secrets)."""
+    company_id = (input_data.company_id or "").strip()
+    if not company_id:
+        return {"success": False, "error": "MISSING_COMPANY_ID"}
+
+    params: dict[str, Any] = {
+        "includeRevoked": "true" if input_data.include_revoked else "false",
+    }
+    if input_data.client_id:
+        params["clientId"] = input_data.client_id.strip()
+    if input_data.credential_type:
+        params["credentialType"] = input_data.credential_type.strip()
+
+    res = await _agency_get(company_id, "/vault", params)
+    if not isinstance(res, dict) or res.get("success") is False:
+        return res if isinstance(res, dict) else {"success": False, "error": "VAULT_LIST_FAILED"}
+
+    data = res.get("data") or {}
+    credentials = data.get("credentials") or []
+    requests = data.get("requests") or []
+    return {
+        "success": True,
+        "credentials": credentials,
+        "requests": requests,
+        "active_count": sum(1 for c in credentials if str(c.get("status") or "").upper() == "ACTIVE"),
+        "failed_or_expired_count": sum(
+            1 for c in credentials if str(c.get("status") or "").upper() in ("FAILED", "EXPIRED")
+        ),
+        "pending_requests_count": len(requests),
+        "secure_vault_url": "/agency?tab=settings#agency-vault",
+        "security_note": "جميع الاعتمادات مشفّرة ومقنّعة فقط؛ لا يمكن استرجاع النص الصريح في المحادثة ويُحقن داخليًا عند تنفيذ الأدوات.",
+    }
+
+
+async def agency_vault_request(input_data: AgencyVaultRequestInput) -> dict[str, Any]:
+    """Create a pending secure-input credential request so the manager enters the secret in the encrypted Vault UI instead of chat."""
+    company_id = (input_data.company_id or "").strip()
+    if not company_id:
+        return {"success": False, "error": "MISSING_COMPANY_ID"}
+    label = (input_data.label or "").strip()
+    if not label:
+        return {"success": False, "error": "LABEL_REQUIRED"}
+
+    body: dict[str, Any] = {
+        "label": label,
+        "credentialType": (input_data.credential_type or "META_ACCESS_TOKEN").strip(),
+    }
+    if input_data.client_id:
+        body["clientId"] = input_data.client_id.strip()
+    if input_data.client_name:
+        body["clientName"] = input_data.client_name.strip()
+    if input_data.reason:
+        body["reason"] = input_data.reason.strip()
+
+    res = await _agency_post(company_id, "/vault/requests", body)
+    if not isinstance(res, dict) or res.get("success") is False:
+        return res if isinstance(res, dict) else {"success": False, "error": "VAULT_REQUEST_FAILED"}
+
+    req_data = res.get("data") or {}
+    req_id = req_data.get("id") or ""
+    secure_url = req_data.get("secureInputUrl") or f"/agency?tab=settings&vaultRequest={req_id}"
+    return {
+        "success": True,
+        "vault_request_card": True,
+        "request": req_data,
+        "request_id": req_id,
+        "secure_input_url": secure_url,
+        "security_notice": (
+            "تم إنشاء طلب إدخال آمن ومشفّر في خزنة اعتمادات الوكالة. "
+            "ممنوع كتابة أو لصق أي Access Token أو كلمة مرور داخل نص المحادثة — "
+            f"يرجى فتح كارت الخزنة الآمن على الرابط: {secure_url}"
+        ),
+    }
+
+
+def _format_agency_vault_list(result: dict) -> str:
+    if not isinstance(result, dict) or not result.get("success"):
+        return ""
+    active = result.get("active_count", 0)
+    warn = result.get("failed_or_expired_count", 0)
+    pending = result.get("pending_requests_count", 0)
+    parts = [f"خزنة اعتمادات الوكالة: {active} نشط"]
+    if warn:
+        parts.append(f"{warn} منتهي/فشل")
+    if pending:
+        parts.append(f"{pending} طلب معلّق")
+    return " · ".join(parts)
+
+
+def _format_agency_vault_request(result: dict) -> str:
+    if not isinstance(result, dict) or not result.get("success"):
+        return ""
+    req = result.get("request") or {}
+    label = req.get("label") or "اعتماد جديد"
+    url = result.get("secure_input_url") or "/agency?tab=settings#agency-vault"
+    return f"طلب إدخال آمن في الخزنة ({label}) — الرابط الآمن: {url}"
+
+
+agency_vault_list_tool = FunctionTool(
+    name="agency_vault_list",
+    description=(
+        "List masked credentials stored in the Agency Credentials Vault (status, scope, usage count, errors) "
+        "and pending secure-input requests. NEVER reveals plaintext tokens or passwords."
+    ),
+    func=agency_vault_list,
+    input_model=AgencyVaultListInput,
+    approval_mode="never_require",
+    format_result=_format_agency_vault_list,
+)
+
+agency_vault_request_tool = FunctionTool(
+    name="agency_vault_request",
+    description=(
+        "Request an access token, password, API key, or account login from the agency manager via a secure "
+        "encrypted Vault input card/link (/agency?tab=settings&vaultRequest=<id>). "
+        "ALWAYS use this tool instead of asking the manager to paste secrets or tokens into chat text."
+    ),
+    func=agency_vault_request,
+    input_model=AgencyVaultRequestInput,
+    approval_mode="never_require",
+    format_result=_format_agency_vault_request,
+)
+
+
 __all_tools__ = [
     agency_overview_tool,
     agency_clients_list_tool,
@@ -1757,6 +1924,8 @@ __all_tools__ = [
     agency_partnership_audit_list_tool,
     agency_partner_agents_list_tool,
     agency_partner_agent_ask_tool,
+    agency_vault_list_tool,
+    agency_vault_request_tool,
     company_agency_partnerships_list_tool,
     company_agency_partnership_manage_tool,
 ]

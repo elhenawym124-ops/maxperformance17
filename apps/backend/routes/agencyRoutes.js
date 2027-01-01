@@ -5,6 +5,7 @@ const agencyController = require('../controller/agencyController');
 const agencyProposalController = require('../controller/agencyProposalController');
 const agencyBlueprintController = require('../controller/agencyBlueprintController');
 const agencyAdsCopilotService = require('../services/agencyAdsCopilotService');
+const agencyVaultService = require('../services/agencyVaultService');
 const agencyActivityController = require('../controller/agencyActivityController');
 const agencyClientExpensesController = require('../controller/agencyClientExpensesController');
 const agencyActivityRecorder = require('../middleware/agencyActivityRecorder');
@@ -499,6 +500,120 @@ router.post('/copilot/digest-schedule', agencyAuth, async (req, res) => {
         res.json({ success: true, data: result });
     } catch (error) {
         res.status(error.statusCode || 500).json({ success: false, message: error.message });
+    }
+});
+
+// ── Agency Credentials Vault (خزنة الاعتمادات المشفّرة — مقنّعة دائمًا، بدون كشف النص الصريح) ──
+router.get('/vault', agencyAuth, async (req, res) => {
+    try {
+        const companyId = req.user.companyId;
+        const includeRevoked = req.query.includeRevoked !== 'false';
+        const [credentials, requests] = await Promise.all([
+            agencyVaultService.listVaultEntries(companyId, {
+                clientId: req.query.clientId || null,
+                credentialType: req.query.credentialType || null,
+                includeRevoked,
+            }),
+            agencyVaultService.listVaultRequests(companyId, {
+                status: req.query.requestStatus || 'PENDING',
+            }),
+        ]);
+        res.json({
+            success: true,
+            data: {
+                credentials,
+                requests,
+                credentialTypes: agencyVaultService.CREDENTIAL_TYPE_LABELS,
+            },
+        });
+    } catch (error) {
+        res.status(error.statusCode || 500).json({ success: false, message: error.message });
+    }
+});
+
+router.post('/vault', agencyAuth, requirePermission('settings.manage'), async (req, res) => {
+    try {
+        const actorName = [req.user.firstName, req.user.lastName].filter(Boolean).join(' ').trim() || req.user.email || null;
+        const entry = await agencyVaultService.createVaultEntry(req.user.companyId, {
+            label: req.body?.label,
+            credentialType: req.body?.credentialType,
+            secret: req.body?.secret,
+            clientId: req.body?.clientId || null,
+            clientName: req.body?.clientName || null,
+            username: req.body?.username || null,
+            targetUrl: req.body?.targetUrl || null,
+            expiresAt: req.body?.expiresAt || null,
+            requestId: req.body?.requestId || null,
+            actorUserId: req.user.id || null,
+            actorName,
+        });
+        res.status(201).json({ success: true, data: entry });
+    } catch (error) {
+        res.status(error.statusCode || 500).json({
+            success: false,
+            code: error.code || 'VAULT_CREATE_FAILED',
+            message: error.message,
+        });
+    }
+});
+
+router.post('/vault/:credentialId/revoke', agencyAuth, requirePermission('settings.manage'), async (req, res) => {
+    try {
+        const actorName = [req.user.firstName, req.user.lastName].filter(Boolean).join(' ').trim() || req.user.email || null;
+        const entry = await agencyVaultService.revokeVaultEntry(
+            req.user.companyId,
+            req.params.credentialId,
+            {
+                actorUserId: req.user.id || null,
+                actorName,
+                reason: req.body?.reason || null,
+            },
+        );
+        res.json({ success: true, data: entry });
+    } catch (error) {
+        res.status(error.statusCode || 500).json({
+            success: false,
+            code: error.code || 'VAULT_REVOKE_FAILED',
+            message: error.message,
+        });
+    }
+});
+
+router.post('/vault/requests', agencyAuth, async (req, res) => {
+    try {
+        const actorName = [req.user.firstName, req.user.lastName].filter(Boolean).join(' ').trim() || req.user.email || null;
+        const request = await agencyVaultService.createVaultRequest(req.user.companyId, {
+            label: req.body?.label,
+            credentialType: req.body?.credentialType,
+            clientId: req.body?.clientId || null,
+            clientName: req.body?.clientName || null,
+            reason: req.body?.reason || null,
+            agentName: req.body?.agentName || actorName || 'وكيل الوكالة',
+            userId: req.user.id || null,
+        });
+        res.status(201).json({ success: true, data: request });
+    } catch (error) {
+        res.status(error.statusCode || 500).json({
+            success: false,
+            code: error.code || 'VAULT_REQUEST_FAILED',
+            message: error.message,
+        });
+    }
+});
+
+router.delete('/vault/requests/:requestId', agencyAuth, requirePermission('settings.manage'), async (req, res) => {
+    try {
+        const cancelled = await agencyVaultService.cancelVaultRequest(
+            req.user.companyId,
+            req.params.requestId,
+        );
+        res.json({ success: true, data: cancelled });
+    } catch (error) {
+        res.status(error.statusCode || 500).json({
+            success: false,
+            code: error.code || 'VAULT_REQUEST_CANCEL_FAILED',
+            message: error.message,
+        });
     }
 });
 

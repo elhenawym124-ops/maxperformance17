@@ -61,6 +61,12 @@ const ACTIONS = {
   PARTNERSHIP_REQUEST_CREATED: { label: 'طلب شراكة وكالة', tone: 'create' },
   PARTNERSHIP_APPROVED: { label: 'تفعيل شراكة وكالة', tone: 'approval' },
   CLIENT_PARTNERSHIP_LINKED: { label: 'ربط عميل بشراكة نشطة', tone: 'update' },
+  VAULT_CREDENTIAL_CREATED: { label: 'حفظ اعتماد في الخزنة', tone: 'create' },
+  VAULT_CREDENTIAL_USED: { label: 'استخدام اعتماد من الخزنة', tone: 'sync' },
+  VAULT_CREDENTIAL_REVOKED: { label: 'إبطال اعتماد من الخزنة', tone: 'delete' },
+  VAULT_CREDENTIAL_FAILED: { label: 'تنبيه فشل اعتماد بالخزنة', tone: 'delete' },
+  VAULT_CREDENTIAL_EXPIRED: { label: 'انتهاء صلاحية اعتماد بالخزنة', tone: 'delete' },
+  VAULT_REQUEST_CREATED: { label: 'طلب اعتماد آمن للخزنة', tone: 'approval' },
 };
 
 function actionMeta(action) {

@@ -46,3 +46,58 @@ model AgencyClientLedgerEntry {
   @@index([companyId, occurredAt])
   @@map("agency_client_ledger_entries")
 }
+
+/// خزنة الاعتمادات المشفّرة للوكالة — توكنات Meta وكلمات مرور وحسابات مشفّرة بـ AES-256-GCM
+model AgencyVaultCredential {
+  id              String    @id
+  companyId       String
+  clientId        String?
+  clientName      String?
+  label           String
+  credentialType  String    @default("META_ACCESS_TOKEN")
+  username        String?
+  targetUrl       String?
+  secretEncrypted String
+  secretMasked    String
+  secretLast4     String?
+  status          String    @default("ACTIVE")
+  expiresAt       DateTime?
+  usageCount      Int       @default(0)
+  lastUsedAt      DateTime?
+  lastUsedBy      String?
+  lastUsedPurpose String?
+  lastError       String?
+  lastErrorAt     DateTime?
+  createdBy       String?
+  createdByName   String?
+  revokedAt       DateTime?
+  revokedBy       String?
+  revokedReason   String?
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @default(now()) @updatedAt
+
+  @@index([companyId, status, createdAt], map: "agency_vault_credentials_company_status_idx")
+  @@index([companyId, clientId, credentialType, status], map: "agency_vault_credentials_lookup_idx")
+  @@map("agency_vault_credentials")
+}
+
+/// طلبات إدخال اعتماد آمن من وكلاء الوكالة — تظهر للمدير ككارت إدخال مشفّر بدل الشات
+model AgencyVaultRequest {
+  id                    String    @id
+  companyId             String
+  clientId              String?
+  clientName            String?
+  label                 String
+  credentialType        String    @default("META_ACCESS_TOKEN")
+  reason                String?
+  requestedByAgent      String?
+  requestedByUserId     String?
+  status                String    @default("PENDING")
+  fulfilledCredentialId String?
+  fulfilledAt           DateTime?
+  createdAt             DateTime  @default(now())
+  updatedAt             DateTime  @default(now()) @updatedAt
+
+  @@index([companyId, status, createdAt], map: "agency_vault_requests_company_status_idx")
+  @@map("agency_vault_requests")
+}

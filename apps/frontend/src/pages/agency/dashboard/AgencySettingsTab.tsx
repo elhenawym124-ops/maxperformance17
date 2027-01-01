@@ -15,11 +15,13 @@ import {
   AGENCY_APPROVAL_ACTION_CATALOG,
   AgencyApprovalMode,
   AgencyApprovalModeRule,
+  AgencyClient,
   AgencyFinancePolicyResponse,
   AgencySettings,
   DEFAULT_AGENCY_APPROVAL_MODES,
   DEFAULT_AGENCY_SETTINGS,
 } from "./types";
+import { AgencyVaultSection } from "./AgencyVaultSection";
 
 const CURRENCY_OPTIONS = [
   { value: "ج.م", label: "جنيه مصري (ج.م)" },
@@ -82,6 +84,7 @@ interface AgencySettingsTabProps {
   onSave: (next: AgencySettings) => void;
   financePolicyState: AgencyFinancePolicyResponse | null;
   onOpenFinancePolicy: () => void;
+  clients?: AgencyClient[];
 }
 
 export const AgencySettingsTab: React.FC<AgencySettingsTabProps> = ({
@@ -90,6 +93,7 @@ export const AgencySettingsTab: React.FC<AgencySettingsTabProps> = ({
   onSave,
   financePolicyState,
   onOpenFinancePolicy,
+  clients = [],
 }) => {
   const [draft, setDraft] = useState<AgencySettings>(settings);
 
@@ -511,6 +515,8 @@ export const AgencySettingsTab: React.FC<AgencySettingsTabProps> = ({
             </p>
           )}
         </Section>
+
+        <AgencyVaultSection clients={clients} />
       </div>
     </div>
   );

@@ -58,6 +58,8 @@
     "agency.partnership.audit.list",
     "agency.partner.agents.list",
     "agency.partner.agent.ask",
+    "agency.vault.list",
+    "agency.vault.request",
     "scheduler.create.job",
     "manage.todo",
     "workspace.apps.list",

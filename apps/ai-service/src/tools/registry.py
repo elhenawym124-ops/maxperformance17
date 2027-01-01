@@ -205,6 +205,8 @@ ADVANCED_TOOL_NAMES: set[str] = {
     "agency_approval_modes_get",
     "agency_partner_agents_list",
     "agency_partner_agent_ask",
+    "agency_vault_list",
+    "agency_vault_request",
     "telegram_channel_setup",
     # Content & Publishing Analytics (/publishing)
     "content_analytics_overview",

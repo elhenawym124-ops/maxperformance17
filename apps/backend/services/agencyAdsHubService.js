@@ -15,6 +15,7 @@ const { getSharedPrismaClient } = require('./sharedDatabase');
 const agencyFinanceBridge = require('./agencyFinanceBridgeService');
 const agencyMetaSync = require('./agencyMetaSyncService');
 const agencyPartnershipService = require('./agencyPartnershipService');
+const agencyVaultService = require('./agencyVaultService');
 const { resolveSystemUserDirectToken } = require('./facebookSystemUserTokenService');
 const FacebookAdsService = require('./facebookAdsService');
 
@@ -411,6 +412,7 @@ async function updateClientAdProfile({ agencyCompanyId, clientId, patch = {}, pr
 async function hydrateHubClientLiveStats(prisma, agencyCompany, agencyCompanyId, client, days, metaServiceFactory = null) {
   let effectiveClient = client;
   let token = null;
+  let vaultCredentialId = null;
   let actId = agencyMetaSync.normalizeAdAccountId(
     client?.adProfile?.platforms?.meta?.adAccountId || client?.adAccountId || '',
   );
@@ -425,6 +427,21 @@ async function hydrateHubClientLiveStats(prisma, agencyCompany, agencyCompanyId,
       }
     }
   }
+  if (!token && client?.id) {
+    const clientVault = await agencyVaultService
+      .resolveSecretForInternalUse(agencyCompanyId, {
+        credentialType: 'META_ACCESS_TOKEN',
+        clientId: client.id,
+        allowAgencyFallback: false,
+        purpose: 'agency_hub_live_stats',
+        prisma,
+      })
+      .catch(() => null);
+    if (clientVault?.secret) {
+      token = clientVault.secret;
+      vaultCredentialId = clientVault.id;
+    }
+  }
   if (!token) {
     const fallbackAgencyToken = agencyMetaSync.pickCompanyAdsToken(agencyCompany);
     token =
@@ -436,6 +453,21 @@ async function hydrateHubClientLiveStats(prisma, agencyCompany, agencyCompanyId,
           }).catch(() => fallbackAgencyToken)
         : fallbackAgencyToken;
   }
+  if (!token) {
+    const agencyVault = await agencyVaultService
+      .resolveSecretForInternalUse(agencyCompanyId, {
+        credentialType: 'META_ACCESS_TOKEN',
+        clientId: null,
+        allowAgencyFallback: true,
+        purpose: 'agency_hub_live_stats',
+        prisma,
+      })
+      .catch(() => null);
+    if (agencyVault?.secret) {
+      token = agencyVault.secret;
+      vaultCredentialId = agencyVault.id;
+    }
+  }
 
   const canHitMeta = typeof metaServiceFactory === 'function' || process.env.NODE_ENV !== 'test';
   if (!canHitMeta || !token || !actId) return effectiveClient;
@@ -446,7 +478,19 @@ async function hydrateHubClientLiveStats(prisma, agencyCompany, agencyCompanyId,
 
     const since = new Date(Date.now() - Math.max(Number(days) || 7, 1) * 86400000).toISOString().slice(0, 10);
     const until = new Date().toISOString().slice(0, 10);
-    const insightsRes = await ads.getCampaignInsightsSummary(actId, { since, until }).catch(() => ({ success: false, data: [] }));
+    const insightsRes = await ads.getCampaignInsightsSummary(actId, { since, until }).catch((err) => ({ success: false, error: err?.message || err, data: [] }));
+    if (insightsRes?.success === false && vaultCredentialId) {
+      const isExpired = agencyVaultService.isMetaAuthExpiredError(insightsRes.error);
+      if (isExpired || insightsRes.error) {
+        await agencyVaultService
+          .markVaultCredentialFailure(agencyCompanyId, vaultCredentialId, {
+            errorMessage: typeof insightsRes.error === 'string' ? insightsRes.error : JSON.stringify(insightsRes.error || ''),
+            isAuthExpired: isExpired,
+            prisma,
+          })
+          .catch(() => {});
+      }
+    }
     const rows = insightsRes?.success && Array.isArray(insightsRes.data) ? insightsRes.data : [];
     if (rows.length === 0) return effectiveClient;
 
@@ -640,11 +684,17 @@ async function createClientAdDraft({
   });
 }
 
-async function resolveClientMetaToken(prisma, agencyCompany, client) {
+async function resolveClientMetaTokenWithSource(
+  prisma,
+  agencyCompany,
+  client,
+  { purpose = 'agency_ads_hub', userId = null } = {},
+) {
+  const agencyCompanyId = agencyCompany?.id || null;
   if (client?.linkedCompanyId) {
     const access = await agencyPartnershipService
       .resolvePartnerClientAccess(prisma, {
-        agencyCompanyId: agencyCompany?.id || null,
+        agencyCompanyId,
         client,
         requiredModule: 'ads',
         // Both callers write to the client's ads, so a partner allowed only to read reports gets no token.
@@ -667,10 +717,47 @@ async function resolveClientMetaToken(prisma, agencyCompany, client) {
             }).catch(() => fallbackLinkedToken)
           : fallbackLinkedToken;
       const linkedToken = sysToken || fallbackLinkedToken;
-      if (linkedToken) return linkedToken;
+      if (linkedToken) return { token: linkedToken, vaultCredentialId: null };
     }
   }
-  return agencyMetaSync.pickCompanyAdsToken(agencyCompany);
+  if (agencyCompanyId && client?.id) {
+    const clientVault = await agencyVaultService
+      .resolveSecretForInternalUse(agencyCompanyId, {
+        credentialType: 'META_ACCESS_TOKEN',
+        clientId: client.id,
+        allowAgencyFallback: false,
+        purpose,
+        actorUserId: userId,
+        prisma,
+      })
+      .catch(() => null);
+    if (clientVault?.secret) {
+      return { token: clientVault.secret, vaultCredentialId: clientVault.id };
+    }
+  }
+  const agencyToken = agencyMetaSync.pickCompanyAdsToken(agencyCompany);
+  if (agencyToken) return { token: agencyToken, vaultCredentialId: null };
+  if (agencyCompanyId) {
+    const agencyVault = await agencyVaultService
+      .resolveSecretForInternalUse(agencyCompanyId, {
+        credentialType: 'META_ACCESS_TOKEN',
+        clientId: null,
+        allowAgencyFallback: true,
+        purpose,
+        actorUserId: userId,
+        prisma,
+      })
+      .catch(() => null);
+    if (agencyVault?.secret) {
+      return { token: agencyVault.secret, vaultCredentialId: agencyVault.id };
+    }
+  }
+  return { token: null, vaultCredentialId: null };
+}
+
+async function resolveClientMetaToken(prisma, agencyCompany, client) {
+  const res = await resolveClientMetaTokenWithSource(prisma, agencyCompany, client);
+  return res.token;
 }
 
 async function publishClientAdDraft({
@@ -705,9 +792,12 @@ async function publishClientAdDraft({
     if (!adAccountId) {
       throw Object.assign(new Error('العميل غير مرتبط بحساب Meta Ad Account في adProfile'), { statusCode: 400 });
     }
-    const token = await resolveClientMetaToken(prisma, company, client);
+    const { token, vaultCredentialId } = await resolveClientMetaTokenWithSource(prisma, company, client, {
+      purpose: 'publish_client_ad_draft',
+      userId,
+    });
     if (!token) {
-      throw Object.assign(new Error('لا يوجد توكن Meta Ads نشط للعميل أو الوكالة — جدّد الربط من إعدادات فيسبوك'), { statusCode: 400 });
+      throw Object.assign(new Error('لا يوجد توكن Meta Ads نشط للعميل أو الوكالة — أضف توكن في خزنة الاعتمادات أو إعدادات فيسبوك'), { statusCode: 400 });
     }
     const fbService = metaServiceFactory
       ? metaServiceFactory(token, adAccountId)
@@ -721,6 +811,17 @@ async function publishClientAdDraft({
       specialAdCategories: [],
     });
     if (campaignRes?.success === false) {
+      if (vaultCredentialId) {
+        const errMsg = typeof campaignRes.error === 'string' ? campaignRes.error : JSON.stringify(campaignRes.error || '');
+        await agencyVaultService
+          .markVaultCredentialFailure(agencyCompanyId, vaultCredentialId, {
+            errorMessage: errMsg,
+            isAuthExpired: agencyVaultService.isMetaAuthExpiredError(campaignRes.error),
+            actorUserId: userId,
+            prisma,
+          })
+          .catch(() => {});
+      }
       throw Object.assign(new Error(campaignRes.error || 'تعذر إنشاء الحملة على Meta Ads'), { statusCode: 502 });
     }
     const metaCampaignId = campaignRes?.campaignId || campaignRes?.id || campaignRes?.data?.id || null;
@@ -812,8 +913,11 @@ async function executeClientAdAction({
       if (access?.allowed && assets?.primaryAdAccountId) adAccountId = assets.primaryAdAccountId;
     }
     if (!adAccountId) throw Object.assign(new Error('العميل غير مرتبط بحساب إعلاني على ميتا'), { statusCode: 400 });
-    const token = await resolveClientMetaToken(prisma, company, client);
-    if (!token) throw Object.assign(new Error('لا يوجد توكن Meta Ads نشط — جدّد الربط من إعدادات فيسبوك'), { statusCode: 400 });
+    const { token, vaultCredentialId } = await resolveClientMetaTokenWithSource(prisma, company, client, {
+      purpose: `execute_ad_action:${action}`,
+      userId,
+    });
+    if (!token) throw Object.assign(new Error('لا يوجد توكن Meta Ads نشط — أضف توكن في خزنة الاعتمادات أو إعدادات فيسبوك'), { statusCode: 400 });
     const fbService = metaServiceFactory
       ? metaServiceFactory(token, adAccountId)
       : new FacebookAdsService(token, adAccountId);
@@ -832,6 +936,16 @@ async function executeClientAdAction({
         typeof platformResult.error === 'string'
           ? platformResult.error
           : platformResult.error?.error?.message || platformResult.error?.message || 'فشل تحديث الحملة على Meta Ads';
+      if (vaultCredentialId) {
+        await agencyVaultService
+          .markVaultCredentialFailure(agencyCompanyId, vaultCredentialId, {
+            errorMessage: String(errDetail),
+            isAuthExpired: agencyVaultService.isMetaAuthExpiredError(platformResult.error),
+            actorUserId: userId,
+            prisma,
+          })
+          .catch(() => {});
+      }
       throw Object.assign(new Error(String(errDetail)), { statusCode: 502 });
     }
   } else {

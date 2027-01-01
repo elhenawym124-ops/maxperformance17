@@ -209,6 +209,7 @@ export default function AgencyDashboard() {
             onSave={c.handleSaveSettings}
             financePolicyState={c.financePolicyState}
             onOpenFinancePolicy={() => c.setFinancePolicyOpen(true)}
+            clients={c.clients}
           />
         </React.Suspense>
       )}
