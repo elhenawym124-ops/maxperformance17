@@ -681,6 +681,13 @@ async def _call_google_vision(
         return text or None, r.status_code
 
 
+_OPENROUTER_VISION_MODELS = (
+    "google/gemini-3.8-flash",
+    "qwen/qwen3.8-flash",
+    "openrouter/auto",
+)
+
+
 async def _call_openrouter_vision(
     api_key: str,
     query_b64: str,
@@ -688,7 +695,7 @@ async def _call_openrouter_vision(
     batch: list[dict[str, Any]],
     product_images: list[bytes | None],
 ) -> tuple[str | None, int]:
-    """Call Gemini 2.5 Flash Vision via OpenRouter OpenAI-compatible multimodal endpoint."""
+    """Call active Vision model via OpenRouter OpenAI-compatible multimodal endpoint."""
     import httpx
 
     content: list[dict[str, Any]] = [
@@ -705,32 +712,44 @@ async def _call_openrouter_vision(
             content.append({"type": "text", "text": f"[{idx + 1}] {prod.get('name', 'unknown')} (no image)"})
     content.append({"type": "text", "text": _RERANK_VISUAL_PROMPT})
 
-    async with httpx.AsyncClient(timeout=35) as c:
-        r = await c.post(
-            "https://openrouter.ai/api/v1/chat/completions",
-            headers={
-                "Authorization": f"Bearer {api_key}",
-                "HTTP-Referer": "https://maxp.online",
-                "X-Title": "MaxP Visual Product Search",
-            },
-            json={
-                "model": "google/gemini-2.5-flash",
-                "messages": [{"role": "user", "content": content}],
-                "temperature": 0.1,
-                "max_tokens": 1024,
-            },
-        )
-        if not r.is_success:
-            logger.warning("rerank_vision_api_failed", provider="OPENROUTER", status=r.status_code, body=r.text[:200])
-            return None, r.status_code
-        data = r.json()
-        msg = (data.get("choices") or [{}])[0].get("message", {})
-        raw_content = msg.get("content")
-        if isinstance(raw_content, list):
-            text = "".join(str(p.get("text") or "") for p in raw_content if isinstance(p, dict))
-        else:
-            text = str(raw_content or "")
-        return text or None, r.status_code
+    last_status = 0
+    async with httpx.AsyncClient(timeout=40) as c:
+        for model_id in _OPENROUTER_VISION_MODELS:
+            r = await c.post(
+                "https://openrouter.ai/api/v1/chat/completions",
+                headers={
+                    "Authorization": f"Bearer {api_key}",
+                    "HTTP-Referer": "https://maxp.online",
+                    "X-Title": "MaxP Visual Product Search",
+                },
+                json={
+                    "model": model_id,
+                    "messages": [{"role": "user", "content": content}],
+                    "temperature": 0.1,
+                    "max_tokens": 1024,
+                },
+            )
+            last_status = r.status_code
+            if r.is_success:
+                data = r.json()
+                msg = (data.get("choices") or [{}])[0].get("message", {})
+                raw_content = msg.get("content")
+                if isinstance(raw_content, list):
+                    text = "".join(str(p.get("text") or "") for p in raw_content if isinstance(p, dict))
+                else:
+                    text = str(raw_content or "")
+                if text:
+                    return text, r.status_code
+            logger.warning(
+                "rerank_vision_api_failed",
+                provider="OPENROUTER",
+                model=model_id,
+                status=r.status_code,
+                body=r.text[:200],
+            )
+            if r.status_code not in (404, 429, 502, 503):
+                break
+    return None, last_status
 
 
 async def _score_vision_batch(
