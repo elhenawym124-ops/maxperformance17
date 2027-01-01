@@ -143,7 +143,7 @@ def _substitute_path(
 # Money going out and staff records: the bridge identity may not read them, and must not, because every employee can talk
 # to the agent. They are read with the access of the person asking, so the owner gets them and the others get what they
 # already see on the page.
-_ASKERS_OWN_ACCESS = ("/api/v1/treasury/", "/api/v1/hr/", "/api/v1/employee-monitor/")
+_ASKERS_OWN_ACCESS = ("/api/v1/treasury/", "/api/v1/accounting/", "/api/v1/hr/", "/api/v1/employee-monitor/")
 _ASKER_MAY_NOT_SEE = (
     "The person asking has no access to this data in MaxP. Tell them so plainly and that the company owner can grant it. "
     "This is not a fault: do not suggest a support ticket."

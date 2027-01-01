@@ -1465,7 +1465,7 @@ exports.getExpenseStats = async (req, res) => {
 exports.getLedger = async (req, res) => {
   try {
     const { companyId } = req.user;
-    const { treasuryAccountId, type, startDate, endDate, sortOrder = 'desc', page = 1, limit = 50 } = req.query;
+    const { treasuryAccountId, type, referenceType, referenceId, search, startDate, endDate, sortOrder = 'desc', page = 1, limit = 50 } = req.query;
 
     const prisma = getSharedPrismaClient();
     await ensureDefaults(prisma, companyId);
@@ -1473,6 +1473,15 @@ exports.getLedger = async (req, res) => {
 
     if (treasuryAccountId) where.treasuryAccountId = treasuryAccountId;
     if (type) where.type = type;
+    if (referenceType) where.referenceType = String(referenceType).trim();
+    if (referenceId) where.referenceId = String(referenceId).trim();
+    if (search && String(search).trim()) {
+      const q = String(search).trim();
+      where.OR = [
+        { description: { contains: q, mode: 'insensitive' } },
+        { referenceId: { contains: q, mode: 'insensitive' } },
+      ];
+    }
 
     if (startDate || endDate) {
       where.date = buildDateRangeFilter(startDate, endDate);

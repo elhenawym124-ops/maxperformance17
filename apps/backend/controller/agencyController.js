@@ -844,12 +844,24 @@ const getClientAccounts = async (req, res) => {
         }
         const settings = getAgencySettings(agencyData);
 
+        const startDate = req.query?.startDate ? String(req.query.startDate) : null;
+        const endDate = req.query?.endDate ? String(req.query.endDate) : null;
         const wallet = await agencyClientAccount.getClientWallet(
             prisma,
             companyId,
             clientId,
             req.query.limit,
+            { startDate, endDate },
         );
+        const expectedEntries = agencyClientAccount.buildExpectedEntries(client, settings.billing.currency);
+        const collections = await agencyFinanceBridge.listCollections(prisma, {
+            companyId,
+            settingsRaw: company?.settings,
+            clientId,
+            startDate,
+            endDate,
+            limit: Math.max(1, Math.min(Number(req.query.limit) || 50, 200)),
+        });
 
         res.json({
             success: true,
@@ -862,6 +874,8 @@ const getClientAccounts = async (req, res) => {
                 reconcile: agencyClientAccount.reconcile(client, wallet.accounts, {
                     currency: settings.billing.currency,
                 }),
+                expectedBreakdown: agencyClientAccount.summarizeExpectedByKind(expectedEntries),
+                collections,
             },
         });
     } catch (error) {
@@ -970,6 +984,7 @@ const createClient = async (req, res) => {
         await mutateAgencyData(prisma, companyId, (agencyData) => {
             agencyData.clients.unshift(newClient);
         });
+        await syncClientLedger(prisma, companyId, newClient.id);
 
         res.status(201).json({ success: true, message: 'تم إضافة العميل بنجاح', data: newClient });
     } catch (error) {
@@ -1086,6 +1101,7 @@ const updateClient = async (req, res) => {
             agencyData.clients[index] = next;
             return next;
         });
+        await syncClientLedger(prisma, companyId, clientId);
 
         res.json({ success: true, message: 'تم تحديث بيانات العميل', data: updatedClient });
     } catch (error) {
@@ -2018,6 +2034,7 @@ const updateClientServices = async (req, res) => {
             client.updatedAt = new Date().toISOString();
             return next;
         });
+        await syncClientLedger(prisma, req.user.companyId, clientId);
 
         res.json({ success: true, message: 'تم تحديث خدمات العميل', data: normalized });
     } catch (error) {
@@ -3053,6 +3070,9 @@ const restoreClient = async (req, res) => {
             clientId: restored.entry.data?.id || restored.entry.targetId || null,
             name: restored.entry.name || null,
         };
+        if (summary.clientId) {
+            await syncClientLedger(prisma, companyId, summary.clientId);
+        }
 
         return res.json({
             success: true,
@@ -4098,7 +4118,7 @@ const updateFinancePolicy = async (req, res) => {
 const getFinanceCollections = async (req, res) => {
     try {
         const companyId = req.user.companyId;
-        const { clientId = null, month = null } = req.query || {};
+        const { clientId = null, month = null, startDate = null, endDate = null } = req.query || {};
         const prisma = getSharedPrismaClient();
 
         const company = await prisma.company.findUnique({
@@ -4111,6 +4131,8 @@ const getFinanceCollections = async (req, res) => {
             settingsRaw: company?.settings,
             clientId: clientId ? String(clientId) : null,
             month: month ? String(month) : null,
+            startDate: startDate ? String(startDate) : null,
+            endDate: endDate ? String(endDate) : null,
         });
 
         const policy = agencyFinanceBridge.getPolicy(company?.settings);

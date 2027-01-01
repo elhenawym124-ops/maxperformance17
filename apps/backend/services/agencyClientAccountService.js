@@ -34,6 +34,7 @@ const KINDS = {
 const MAX_INVOICE_MONTHS = 60;
 
 const agencyStatementService = require('./agencyStatementService');
+const { buildDateRangeFilter } = require('../utils/dateUtils');
 
 const money = (value) => Math.round((Number(value) || 0) * 100) / 100;
 
@@ -179,6 +180,25 @@ function summarizeExpected(entries) {
     totals[entry.account] = money((totals[entry.account] || 0) + entry.amount);
   }
   return totals;
+}
+
+/** تفصيل الحركات المتوقعة حسب النوع لتشخيص أي فرق أو مطابقة شهرية. */
+function summarizeExpectedByKind(entries) {
+  const byKind = {
+    FEE: 0,
+    FEE_COLLECTION: 0,
+    FUNDING: 0,
+    SPEND: 0,
+    EXPENSE: 0,
+    REFUND: 0,
+    expectedWallet: 0,
+  };
+  for (const entry of entries) {
+    const amt = money(entry.amount);
+    byKind[entry.kind] = money((byKind[entry.kind] || 0) + amt);
+    byKind.expectedWallet = money(byKind.expectedWallet + amt);
+  }
+  return byKind;
 }
 
 /**
@@ -339,16 +359,21 @@ async function getBalancesMap(prisma, companyId) {
   return map;
 }
 
-/** محفظة عميل واحد: الحسابات + آخر الحركات (للعرض في الشاشة). */
-async function getClientWallet(prisma, companyId, clientId, limit = 20) {
+/** محفظة عميل واحد: الحسابات + آخر الحركات (للعرض في الشاشة والمطابقة). */
+async function getClientWallet(prisma, companyId, clientId, limit = 20, options = {}) {
   const take = Math.max(1, Math.min(Number(limit) || 20, 100));
+  const entryWhere = { companyId, clientId };
+  if (options?.startDate || options?.endDate) {
+    const range = buildDateRangeFilter(options.startDate, options.endDate);
+    if (range) entryWhere.occurredAt = range;
+  }
   const [accounts, entries] = await Promise.all([
     prisma.agencyClientAccount.findMany({
       where: { companyId, clientId },
       select: { account: true, balance: true, currency: true, updatedAt: true },
     }),
     prisma.agencyClientLedgerEntry.findMany({
-      where: { companyId, clientId },
+      where: entryWhere,
       orderBy: { occurredAt: 'desc' },
       take,
       select: {
@@ -406,6 +431,7 @@ module.exports = {
   buildExpectedEntries,
   buildInvoiceEntries,
   summarizeExpected,
+  summarizeExpectedByKind,
   syncClientAccounts,
   getBalancesMap,
   getClientWallet,

@@ -11,6 +11,7 @@
   "agency_client_ad_profile_get": "ملف إعلانات عميل الوكالة",
   "agency_client_ad_profile_update": "تحديث ملف إعلانات عميل الوكالة",
   "agency_client_create": "إضافة عميل جديد للوكالة",
+  "agency_client_ledger": "دفتر حساب عميل الوكالة",
   "agency_client_link_company": "ربط/تجهيز مساحة عمل لعميل الوكالة",
   "agency_client_link_partnership": "ربط العميل بالشراكة النشطة",
   "agency_client_orders_summary": "ملخص أوردرات العميل الشريك",

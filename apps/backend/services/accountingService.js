@@ -7,6 +7,7 @@
  */
 
 const { getSharedPrismaClient } = require('./sharedDatabase');
+const { buildDateRangeFilter } = require('../utils/dateUtils');
 
 const round2 = (val) => Math.round((Number(val) || 0) * 100) / 100;
 
@@ -462,17 +463,17 @@ class AccountingService {
 
   static async listEntries(companyId, options = {}) {
     const prisma = getSharedPrismaClient();
-    const { page = 1, limit = 50, status, startDate, endDate, sourceType, search } = options;
+    const { page = 1, limit = 50, status, startDate, endDate, sourceType, sourceId, search } = options;
     const skip = (Math.max(1, parseInt(page, 10)) - 1) * parseInt(limit, 10);
     const take = parseInt(limit, 10);
 
     const where = { companyId };
     if (status) where.status = status;
     if (sourceType) where.sourceType = sourceType;
+    if (sourceId) where.sourceId = String(sourceId).trim();
     if (startDate || endDate) {
-      where.date = {};
-      if (startDate) where.date.gte = new Date(startDate);
-      if (endDate) where.date.lte = new Date(endDate);
+      const range = buildDateRangeFilter(startDate, endDate);
+      if (range) where.date = range;
     }
     if (search) {
       where.OR = [
