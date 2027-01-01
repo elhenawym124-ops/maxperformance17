@@ -834,15 +834,31 @@ async def web_search(input_data: WebSearchInput) -> dict[str, Any]:
     return payload
 
 
+def _is_facebook_url(url: str) -> bool:
+    try:
+        host = (urllib.parse.urlparse(url.strip()).hostname or "").lower().rstrip(".")
+    except Exception:
+        return False
+    return any(host == domain or host.endswith("." + domain) for domain in ("facebook.com", "fb.com"))
+
+
 async def web_fetch(input_data: WebFetchInput) -> dict[str, Any]:
     """Fetch one URL through the shared platform pipeline (policy + SSRF + robots)."""
-    return await fetch_page(
-        getattr(input_data, "url", "") or "",
+    url = getattr(input_data, "url", "") or ""
+    result = await fetch_page(
+        url,
         company_id=getattr(input_data, "company_id", None),
         render=str(getattr(input_data, "render", "auto") or "auto"),
         max_chars=int(getattr(input_data, "max_chars", MAX_FETCH_CHARS) or MAX_FETCH_CHARS),
         audit=_log_audit_call,
     )
+    if isinstance(result, dict) and not result.get("success") and _is_facebook_url(url):
+        result["hint"] = (
+            "Facebook blocks reading its pages from the web. For a page link use facebook_page_read_link "
+            "if you have it. The number in a profile.php?id= link is not the Page ID: a different number "
+            "does not mean a different page."
+        )
+    return result
 
 
 web_search_tool = FunctionTool(

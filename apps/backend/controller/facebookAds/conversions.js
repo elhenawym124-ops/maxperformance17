@@ -140,6 +140,7 @@ const {
   validateFullAdCreativePayload,
   getPersistedCreativePayload,
 } = require("./_shared");
+const { readPageFromLink } = require("../../services/facebookPageLinkService");
 
 
 const sendConversionEvent = async (req, res) => {
@@ -377,6 +378,25 @@ const getFacebookPages = async (req, res) => {
 };
 
 /**
+ * GET /api/v1/facebook-ads/pages/by-link?url=
+ * الصفحة اللي اللينك بتاعها، وبياناتها لو مربوطة بالشركة
+ */
+
+const getFacebookPageByLink = async (req, res) => {
+  try {
+    const data = await readPageFromLink({
+      companyId: req.user?.companyId,
+      url: req.query.url,
+      getCompanyToken: getCompanyPageAccessToken,
+    });
+    res.json({ success: true, data });
+  } catch (error) {
+    console.error("Error reading Facebook page from its link:", error.message);
+    res.status(500).json({ success: false, error: "تعذر قراءة الصفحة" });
+  }
+};
+
+/**
  * GET /api/v1/facebook-ads/pixels
  * جلب Facebook Pixels
  */
@@ -428,5 +448,6 @@ const getFacebookPixels = async (req, res) => {
 module.exports = {
   sendConversionEvent,
   getFacebookPages,
+  getFacebookPageByLink,
   getFacebookPixels,
 };

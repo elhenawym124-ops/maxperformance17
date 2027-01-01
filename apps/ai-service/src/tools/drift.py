@@ -92,6 +92,8 @@ AUTO_HIDE_PREFIXES = (
     # the acting user; a generic route tool would let the model name any user.
     "/api/v1/browser-nodes",
     "/api/v1/internal/browser-bridge",
+    # Has its own tool, facebook_page_read_link.
+    "/api/v1/facebook-ads/pages/by-link",
 )
 
 

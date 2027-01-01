@@ -80,6 +80,7 @@
     "telegram.channel.setup",
     "web.search",
     "web.fetch",
+    "facebook.page.read.link",
     "export_report_visual",
     "knowledge.search",
     "escalate.to.human",

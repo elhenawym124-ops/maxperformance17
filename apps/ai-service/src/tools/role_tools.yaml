@@ -32,6 +32,7 @@ roles:
     - content_post_detail
     - content_automation_performance
     - content_publishing_readiness
+    - facebook_page_read_link
     - facebook_pages_connected_list
     - payment_settings_read
     - shipping_rates
@@ -452,6 +453,7 @@ roles:
     - content_post_detail
     - content_automation_performance
     - content_publishing_readiness
+    - facebook_page_read_link
     - facebook_pages_connected_list
     - export_report_visual
 
@@ -558,6 +560,7 @@ roles:
     - content_post_detail
     - content_automation_performance
     - content_publishing_readiness
+    - facebook_page_read_link
     - web_search
     - web_fetch
     - export_report_visual
@@ -773,6 +776,7 @@ roles:
     - content_post_detail
     - content_automation_performance
     - content_publishing_readiness
+    - facebook_page_read_link
     - facebook_pages_connected_list
     - payment_settings_read
     - payment_methods_configure
@@ -839,6 +843,7 @@ roles:
     - content_post_detail
     - content_automation_performance
     - content_publishing_readiness
+    - facebook_page_read_link
     - facebook_pages_connected_list
     - export_report_visual
     - payment_settings_read
@@ -1078,6 +1083,7 @@ roles:
     - agency_invoice_share_link
     - web_search
     - web_fetch
+    - facebook_page_read_link
     - export_report_visual
     - agency_tasks_list
     - agency_task_create
@@ -1142,6 +1148,7 @@ roles:
     - content_post_detail
     - content_automation_performance
     - content_publishing_readiness
+    - facebook_page_read_link
     - facebook_pages_connected_list
     - orders_campaign_attribution_report
     - sales_revenue
@@ -1305,6 +1312,7 @@ roles:
     - content_post_detail
     - content_automation_performance
     - content_publishing_readiness
+    - facebook_page_read_link
     - competitor_search
     - competitor_get_products
     - competitor_price_compare

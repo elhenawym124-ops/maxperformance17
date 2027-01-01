@@ -375,6 +375,9 @@ router.post('/audiences/lookalike', facebookAudiencesController.createLookalikeA
 // GET /api/v1/facebook-ads/pages - جلب Facebook Pages
 router.get('/pages', facebookAdsController.getFacebookPages);
 
+// GET /api/v1/facebook-ads/pages/by-link?url= - الصفحة من لينكها
+router.get('/pages/by-link', facebookAdsController.getFacebookPageByLink);
+
 // GET /api/v1/facebook-ads/pixels - جلب Facebook Pixels
 router.get('/pixels', facebookAdsController.getFacebookPixels);
 
