@@ -84,7 +84,7 @@ export const WorkspaceInspectorActionBar: React.FC<WorkspaceInspectorActionBarPr
           </button>
         </div>
       ) : (
-        <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+        <div className="grid grid-cols-2 gap-2">
           <button
             type="button"
             onClick={() => onConfirm(order, 'EMPLOYEE')}
@@ -92,7 +92,7 @@ export const WorkspaceInspectorActionBar: React.FC<WorkspaceInspectorActionBarPr
             className="flex min-h-[38px] items-center justify-center gap-1.5 rounded-md bg-primary px-3 py-1.5 text-xs font-bold text-primary-foreground transition-all active:scale-[0.98] hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-50"
           >
             <CheckCircleIcon className="h-4 w-4 shrink-0" />
-            <span className="truncate">
+            <span>
               {busyAction === 'confirm'
                 ? isArabic
                   ? 'جارٍ التأكيد…'
@@ -107,7 +107,7 @@ export const WorkspaceInspectorActionBar: React.FC<WorkspaceInspectorActionBarPr
             disabled={isConfirmed || isCancelled || isBusy}
             className="flex min-h-[38px] items-center justify-center gap-1.5 rounded-md border border-border/70 bg-background px-2.5 py-1.5 text-xs font-semibold text-foreground transition-all active:scale-[0.98] hover:bg-muted/50 disabled:cursor-not-allowed disabled:opacity-50"
           >
-            <span className="truncate">
+            <span>
               {t('orders.passWithoutConfirmation', { defaultValue: 'تمرير بدون تأكيد' })}
             </span>
           </button>
@@ -119,7 +119,7 @@ export const WorkspaceInspectorActionBar: React.FC<WorkspaceInspectorActionBarPr
             className="flex min-h-[38px] items-center justify-center gap-1.5 rounded-md border border-border/60 bg-background px-3 py-1.5 text-xs font-bold text-foreground transition-all active:scale-[0.98] hover:bg-muted/40 disabled:opacity-50 dark:dark:border-border dark:dark:bg-muted dark:dark:text-muted-foreground dark:hover:dark:hover:bg-muted"
           >
             <CalendarIcon className="h-4 w-4 shrink-0" />
-            <span className="truncate">{t('orders.scheduleFollowUp')}</span>
+            <span>{t('orders.scheduleFollowUp')}</span>
           </button>
 
           <button
@@ -129,7 +129,7 @@ export const WorkspaceInspectorActionBar: React.FC<WorkspaceInspectorActionBarPr
             className="flex min-h-[38px] items-center justify-center gap-1.5 rounded-md border border-destructive/30 bg-destructive/10 px-3 py-1.5 text-xs font-bold text-destructive transition-all active:scale-[0.98] hover:bg-destructive/20 disabled:opacity-50 dark:border-destructive/50 dark:bg-destructive/15 dark:text-destructive"
           >
             <XCircleIcon className="h-4 w-4 shrink-0" />
-            <span className="truncate">{t('orders.cancelOrder')}</span>
+            <span>{t('orders.cancelOrder')}</span>
           </button>
         </div>
       )}
