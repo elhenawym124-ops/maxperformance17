@@ -4,11 +4,10 @@
  */
 
 const voiceCallService = require('../services/voice/voiceCallService');
-const { resolveRealCalling } = require('../services/voice/voiceCallHelpers');
+const { callsEnabled, resolveRealCalling } = require('../services/voice/voiceCallHelpers');
 const { SECRET_HEADER, readEvent, secretMatches } = require('../services/voice/vapiCall');
 const tenantContext = require('../services/tenantContext');
 const { getSharedPrismaClient } = require('../services/sharedDatabase');
-const orderConfirmationService = require('../services/orderConfirmationService');
 
 const getCompanyId = (req) =>
   req.user?.companyId || req.headers['x-company-id'] || req.headers['X-Company-Id'];
@@ -180,57 +179,6 @@ async function handleVapiWebhook(req, res) {
 }
 
 /**
- * Local simulation runner for integration testing without external networks
- */
-async function simulateCallResult(req, res) {
-  try {
-    const companyId = getCompanyId(req);
-    const { jobId, outcome = 'reached' } = req.body || {};
-
-    if (!companyId || !jobId) {
-      return res.status(400).json({ success: false, message: 'companyId and jobId are required' });
-    }
-
-    const prisma = getSharedPrismaClient();
-    const job = await prisma.aiRuntimeQueueJob.findUnique({ where: { id: jobId } });
-
-    if (!job || job.companyId !== companyId) {
-      return res.status(404).json({ success: false, message: 'Job not found' });
-    }
-
-    let input = {};
-    try {
-      input = typeof job.inputSnapshot === 'string' ? JSON.parse(job.inputSnapshot) : job.inputSnapshot;
-    } catch (_) {}
-
-    const simulatedCallId = `sim_result_${Date.now()}`;
-    await voiceCallService.handleVoiceCallCompleted({
-      callId: simulatedCallId,
-      provider: 'SIMULATION',
-      status: outcome === 'reached' ? 'completed' : (outcome === 'busy' ? 'busy' : 'no-answer'),
-      durationSeconds: outcome === 'reached' ? 45 : 0,
-      recordingUrl: 'https://cdn.maxp.local/recordings/simulated_call.opus',
-      transcript: `محاكاة: نتيجة المكالمة ${outcome}`,
-      summary: `محاكاة محلية: ${outcome}`,
-      metadata: {
-        orderId: input.orderId || null,
-        guestOrderId: input.guestOrderId || null,
-        companyId,
-        queueKey: job.queueKey,
-        orderNumber: input.orderNumber,
-        outcome,
-      },
-    });
-
-    const updatedJob = await prisma.aiRuntimeQueueJob.findUnique({ where: { id: jobId } });
-    return res.json({ success: true, data: updatedJob, outcome });
-  } catch (error) {
-    console.error('[VOICE-CONTROLLER] simulateCallResult error:', error.message);
-    return res.status(500).json({ success: false, message: error.message });
-  }
-}
-
-/**
  * Get merchant voice confirmation settings
  */
 async function getVoiceSettings(req, res) {
@@ -247,20 +195,9 @@ async function getVoiceSettings(req, res) {
     });
 
     const parsed = typeof company?.settings === 'string' ? JSON.parse(company.settings) : (company?.settings || {});
-    let orderConfSettings = null;
-    try {
-      orderConfSettings = await orderConfirmationService.getSettings(companyId);
-    } catch (_) {}
-
-    const orderConfNormalized = orderConfirmationService.normalizeSettings(orderConfSettings || {});
-
-    const voiceSettings = {
-      ...voiceCallService.DEFAULT_SETTINGS,
-      ...(parsed.voiceSettings || {}),
-      maxCallsNoAnswer: parsed.voiceSettings?.maxCallsNoAnswer ?? (orderConfNormalized.maxCallsNoAnswer ?? voiceCallService.DEFAULT_SETTINGS.maxCallsNoAnswer),
-      intervalMinutes: parsed.voiceSettings?.intervalMinutes ?? (orderConfNormalized.intervalMinutes ?? voiceCallService.DEFAULT_SETTINGS.intervalMinutes),
-      realCallsReady: Boolean(await resolveRealCalling(companyId)),
-    };
+    const realCallsReady = Boolean(await resolveRealCalling(companyId));
+    const { startHour, endHour } = { ...voiceCallService.DEFAULT_SETTINGS, ...parsed.voiceSettings };
+    const voiceSettings = { enabled: realCallsReady && callsEnabled(parsed.voiceSettings), startHour, endHour, realCallsReady };
 
     return res.json({ success: true, data: voiceSettings });
   } catch (error) {
@@ -280,13 +217,8 @@ async function updateVoiceSettings(req, res) {
 
     const allowedFields = [
       'enabled',
-      'autoCallEnabled',
       'startHour',
       'endHour',
-      'maxCallsNoAnswer',
-      'intervalMinutes',
-      'provider',
-      'simulatedOutcome',
       'phoneNumberId',
     ];
 
@@ -303,16 +235,13 @@ async function updateVoiceSettings(req, res) {
     if (payload.endHour !== undefined) {
       payload.endHour = Math.max(0, Math.min(23, Number(payload.endHour)));
     }
-    if (payload.maxCallsNoAnswer !== undefined) {
-      payload.maxCallsNoAnswer = Math.max(0, Math.min(10, Number(payload.maxCallsNoAnswer)));
-    }
-    if (payload.intervalMinutes !== undefined) {
-      payload.intervalMinutes = Math.max(1, Math.min(1440, Number(payload.intervalMinutes)));
-    }
-    if (payload.provider !== undefined) {
-      payload.provider = String(payload.provider).toUpperCase() === 'VAPI' ? 'VAPI' : 'SIMULATION';
-      if (payload.provider === 'VAPI' && !(await resolveRealCalling(companyId))) {
-        return res.status(409).json({ success: false, message: 'المكالمات الحقيقية لسه مش متاحة' });
+    if (payload.enabled !== undefined) {
+      payload.enabled = payload.enabled === true;
+      if (payload.enabled) {
+        if (!(await resolveRealCalling(companyId))) {
+          return res.status(409).json({ success: false, message: 'المكالمات لسه مش متاحة' });
+        }
+        payload.provider = 'VAPI';
       }
     }
 
@@ -333,7 +262,7 @@ async function updateVoiceSettings(req, res) {
       data: { settings: JSON.stringify(parsed) },
     });
 
-    return res.json({ success: true, data: parsed.voiceSettings });
+    return await getVoiceSettings(req, res);
   } catch (error) {
     return res.status(500).json({ success: false, message: error.message });
   }
@@ -377,7 +306,6 @@ module.exports = {
   postponeOrderCall,
   getOrderCallLogs,
   handleVapiWebhook,
-  simulateCallResult,
   getVoiceSettings,
   updateVoiceSettings,
 };

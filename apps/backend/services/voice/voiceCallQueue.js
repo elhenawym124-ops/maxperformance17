@@ -219,9 +219,9 @@ async function completeJob(jobId, { outcome, providerCallId, durationSeconds = 0
 }
 
 /**
- * Suppress any pending/retry calls for an order that has been CONFIRMED or CANCELLED
+ * Drop the waiting calls of an order: it was CONFIRMED or CANCELLED, or the calls were switched off
  */
-async function suppressForOrder(companyId, orderNumber) {
+async function suppressForOrder(companyId, orderNumber, reason = 'Suppressed because order was CONFIRMED or CANCELLED') {
   if (!companyId || !orderNumber) return;
   const prisma = getSharedPrismaClient();
   const queueKey = `call:${companyId}:${orderNumber}`;
@@ -235,7 +235,7 @@ async function suppressForOrder(companyId, orderNumber) {
     data: {
       status: 'DEAD',
       completedAt: new Date(),
-      lastError: 'Suppressed because order was CONFIRMED or CANCELLED',
+      lastError: reason,
       lockToken: null,
       lockExpiresAt: null,
     },

@@ -9,6 +9,7 @@ const { getSharedPrismaClient } = require('../sharedDatabase');
 const orderConfirmationService = require('../orderConfirmationService');
 const {
   DEFAULT_SETTINGS,
+  callsEnabled,
   normalizeCallingPhone,
   isCallingWindowPermitted,
   nextWindowStart,
@@ -130,7 +131,7 @@ async function dispatchOrderConfirmationCall({
     return { skipped: 'ALREADY_HANDLED', orderNumber: targetInfo.orderNumber };
   }
 
-  // Read company voiceSettings and fallback to OrderConfirmationSettings
+  // The hours are the calls' own, the number of attempts is the company's rule for every call.
   const company = await prisma.company.findUnique({
     where: { id: companyId },
     select: { settings: true, name: true, timezone: true },
@@ -149,10 +150,16 @@ async function dispatchOrderConfirmationCall({
   const normalizedSettings = {
     ...DEFAULT_SETTINGS,
     ...voiceSettings,
-    maxCallsNoAnswer: voiceSettings.maxCallsNoAnswer ?? (orderConfNormalized.maxCallsNoAnswer ?? DEFAULT_SETTINGS.maxCallsNoAnswer),
-    intervalMinutes: voiceSettings.intervalMinutes ?? (orderConfNormalized.intervalMinutes ?? DEFAULT_SETTINGS.intervalMinutes),
+    maxCallsNoAnswer: orderConfNormalized.maxCallsNoAnswer ?? 3,
     timezone: company?.timezone || 'Africa/Cairo',
   };
+
+  // Off means off, also for orders that were already waiting for their call.
+  const calling = callsEnabled(voiceSettings) ? await resolveRealCalling(companyId) : null;
+  if (!calling) {
+    await require('./voiceCallQueue').suppressForOrder(companyId, targetInfo.orderNumber, 'AI calls are switched off');
+    return { skipped: 'CALLS_OFF', orderNumber: targetInfo.orderNumber };
+  }
 
   // Calling window check: must receive normalizedSettings
   if (!force && !isCallingWindowPermitted(normalizedSettings)) {
@@ -175,13 +182,6 @@ async function dispatchOrderConfirmationCall({
   const maxCalls = normalizedSettings.maxCallsNoAnswer;
   if (!force && maxCalls > 0 && (targetInfo.callAttempts || 0) >= maxCalls) {
     throw new Error(`تم الوصول للحد الأقصى لمحاولات الاتصال (${maxCalls} محاولات)`);
-  }
-
-  // Never pretend: a company that chose real calls gets a real one or an error.
-  const provider = normalizedSettings.provider === 'VAPI' ? 'VAPI' : 'SIMULATION';
-  const calling = provider === 'VAPI' ? await resolveRealCalling(companyId) : null;
-  if (provider === 'VAPI' && !calling) {
-    throw new Error('المكالمات الحقيقية لسه مش متاحة');
   }
 
   // Idempotency gate via ai_runtime_ledger: prevent double dialing for the same attempt
@@ -219,37 +219,29 @@ async function dispatchOrderConfirmationCall({
 
   const { secret, secretHash } = createCallSecret();
   let callResult;
-  if (calling) {
-    try {
-      const response = await axios.post(CALL_URL, buildCallRequest({
-        phoneNumberId: calling.phoneNumberId,
-        phone: destinationPhone,
-        customerName: customerName || targetInfo.customerName,
-        secret,
-        storeName: company?.name || '',
-        orderNumber: targetInfo.orderNumber,
-        products: itemsSummary || targetInfo.itemsSummary,
-        total: total || targetInfo.total,
-        address: address || targetInfo.address,
-        governorate: governorate || targetInfo.governorate,
-      }), {
-        headers: { Authorization: `Bearer ${calling.apiKey}`, 'Content-Type': 'application/json' },
-        timeout: 10000,
-      });
-      if (!response.data?.id) throw new Error('no call id');
-      callResult = { callId: response.data.id, status: response.data.status || 'queued', provider };
-    } catch (apiErr) {
-      // Nobody was called, so this attempt may be tried again.
-      await prisma.aiRuntimeLedger.delete({ where: { idempotencyKey: dialKey } }).catch(() => {});
-      console.error('[VOICE-CALL] Vapi dispatch error:', apiErr.response?.data || apiErr.message);
-      throw new Error('تعذر بدء المكالمة عند شركة الاتصالات، جرّب بعد شوية');
-    }
-  } else {
-    callResult = {
-      callId: `sim_call_${Date.now()}_${Math.random().toString(36).substring(2, 7)}`,
-      status: 'simulated_queued',
-      provider,
-    };
+  try {
+    const response = await axios.post(CALL_URL, buildCallRequest({
+      phoneNumberId: calling.phoneNumberId,
+      phone: destinationPhone,
+      customerName: customerName || targetInfo.customerName,
+      secret,
+      storeName: company?.name || '',
+      orderNumber: targetInfo.orderNumber,
+      products: itemsSummary || targetInfo.itemsSummary,
+      total: total || targetInfo.total,
+      address: address || targetInfo.address,
+      governorate: governorate || targetInfo.governorate,
+    }), {
+      headers: { Authorization: `Bearer ${calling.apiKey}`, 'Content-Type': 'application/json' },
+      timeout: 10000,
+    });
+    if (!response.data?.id) throw new Error('no call id');
+    callResult = { callId: response.data.id, status: response.data.status || 'queued', provider: 'VAPI' };
+  } catch (apiErr) {
+    // Nobody was called, so this attempt may be tried again.
+    await prisma.aiRuntimeLedger.delete({ where: { idempotencyKey: dialKey } }).catch(() => {});
+    console.error('[VOICE-CALL] Vapi dispatch error:', apiErr.response?.data || apiErr.message);
+    throw new Error('تعذر بدء المكالمة عند شركة الاتصالات، جرّب بعد شوية');
   }
 
   // How the webhook recognises this call. Without it nothing said during the call reaches the order.
@@ -267,8 +259,7 @@ async function dispatchOrderConfirmationCall({
         orderNumber: targetInfo.orderNumber,
         attemptNo,
         provider: callResult.provider,
-        // A simulated call never comes back through the webhook.
-        ...(calling ? { secretHash } : {}),
+        secretHash,
       }),
     },
   }).catch((error) => console.error(`[VOICE-CALL] Call ${callResult.callId} could not be registered:`, error.message));
@@ -330,28 +321,6 @@ async function dispatchOrderConfirmationCall({
       });
     }
   });
-
-  // If SIMULATION, complete call outcome deterministically (default: reached)
-  if (callResult.provider === 'SIMULATION') {
-    const simOutcome = normalizedSettings.simulatedOutcome || 'reached';
-    await handleVoiceCallCompleted({
-      callId: callResult.callId,
-      provider: 'SIMULATION',
-      status: simOutcome === 'reached' ? 'completed' : (simOutcome === 'busy' ? 'busy' : 'no-answer'),
-      durationSeconds: simOutcome === 'reached' ? 45 : 0,
-      recordingUrl: 'https://cdn.maxp.local/recordings/simulated_call.opus',
-      transcript: 'محاكاة: تم تأكيد الأوردر بنجاح مع العميل في بيئة الاختبار.',
-      summary: `محاكاة مكالمة (${simOutcome})`,
-      metadata: {
-        orderId: targetInfo.orderId,
-        guestOrderId: targetInfo.guestOrderId,
-        companyId,
-        queueKey,
-        orderNumber: targetInfo.orderNumber,
-        outcome: simOutcome,
-      },
-    });
-  }
 
   return {
     success: true,

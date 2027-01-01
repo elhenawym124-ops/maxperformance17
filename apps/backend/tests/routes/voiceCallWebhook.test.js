@@ -55,7 +55,7 @@ beforeEach(() => {
   const noon = new Date();
   const hour = Number(new Intl.DateTimeFormat('en-GB', { timeZone: 'Africa/Cairo', hour: '2-digit', hourCycle: 'h23' }).format(noon));
   mockPrisma.company.findUnique.mockResolvedValue({
-    name: 'متجر التجربة', timezone: 'Africa/Cairo', settings: JSON.stringify({ voiceSettings: { provider: 'VAPI', phoneNumberId: 'pn_test', startHour: hour, endHour: (hour + 2) % 24 } }),
+    name: 'متجر التجربة', timezone: 'Africa/Cairo', settings: JSON.stringify({ voiceSettings: { enabled: true, provider: 'VAPI', phoneNumberId: 'pn_test', startHour: hour, endHour: (hour + 2) % 24 } }),
   });
   mockPrisma.order.findFirst.mockResolvedValue(order);
   mockPrisma.aiKey.findFirst.mockResolvedValue({ apiKey: 'provider-key' });
@@ -76,9 +76,23 @@ describe('starting a call', () => {
     expect(JSON.stringify([...ledger.values()])).not.toContain(body.assistant.server.headers['x-vapi-secret']);
   });
 
-  test('never pretends: real calls without a key or a number are refused', async () => {
+  test.each([
+    ['the switch is off', { enabled: false, provider: 'VAPI', phoneNumberId: 'pn_test' }],
+    ['it was only saved on the old card, where the switch did nothing', { enabled: true, autoCallEnabled: true, provider: 'SIMULATION', phoneNumberId: 'pn_test' }],
+    ['nothing was ever saved', undefined],
+  ])('nobody is called and the order is not touched when %s', async (_name, voiceSettings) => {
+    mockPrisma.company.findUnique.mockResolvedValue({ name: 'متجر التجربة', timezone: 'Africa/Cairo', settings: JSON.stringify({ voiceSettings }) });
+    await expect(dial({ force: true })).resolves.toEqual({ skipped: 'CALLS_OFF', orderNumber: 'ORD-1' });
+    expect(axios.post).not.toHaveBeenCalled();
+    expect(mockPrisma.order.update).not.toHaveBeenCalled();
+    expect(mockPrisma.callAttemptLog.create).not.toHaveBeenCalled();
+    // The order no longer waits in the queue either.
+    expect(mockPrisma.aiRuntimeQueueJob.updateMany.mock.calls[0][0]).toMatchObject({ where: { queueKey: 'call:comp_1:ORD-1' }, data: { status: 'DEAD' } });
+  });
+
+  test('without a key of its own a company makes no calls, and none are made up', async () => {
     mockPrisma.aiKey.findFirst.mockResolvedValue(null);
-    await expect(dial()).rejects.toThrow('لسه مش متاحة');
+    await expect(dial()).resolves.toMatchObject({ skipped: 'CALLS_OFF' });
     expect(axios.post).not.toHaveBeenCalled();
     expect(mockPrisma.order.update).not.toHaveBeenCalled();
     // A key of the platform or of another company is never used for this one.

@@ -3331,8 +3331,8 @@ router.post('/', async (req, res) => {
     // Automated AI Voice Call Confirmation trigger (non-blocking)
     try {
       const companySettings = typeof company.settings === 'string' ? JSON.parse(company.settings) : (company.settings || {});
-      const voiceSettings = companySettings.voiceSettings || {};
-      if (voiceSettings.autoCallEnabled && (createdOrder?.id || order?.id)) {
+      const { callsEnabled } = require('../services/voice/voiceCallHelpers');
+      if (callsEnabled(companySettings.voiceSettings) && (createdOrder?.id || order?.id)) {
         const { enqueueCall } = require('../services/voice/voiceCallQueue');
         await enqueueCall({
           companyId: company.id,

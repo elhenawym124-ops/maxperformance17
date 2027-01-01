@@ -6,16 +6,16 @@
 const { getSharedPrismaClient } = require('../sharedDatabase');
 
 const DEFAULT_SETTINGS = {
-  enabled: true,
-  autoCallEnabled: true,
-  provider: 'SIMULATION',
+  enabled: false,
   startHour: 10,
   endHour: 22,
-  agentVoice: 'eleven_multilingual_v2',
-  maxCallsNoAnswer: 3,
-  intervalMinutes: 30,
-  simulatedOutcome: 'reached',
 };
+
+/**
+ * The one on/off switch of the calls. `enabled` alone is not enough: an older card saved it as true for
+ * everyone, when it switched nothing. Turning the switch on now also saves the provider.
+ */
+const callsEnabled = (voiceSettings) => voiceSettings?.enabled === true && voiceSettings.provider === 'VAPI';
 
 /**
  * Standardize telephone numbers to E.164 international format (+20... / +966...)
@@ -114,6 +114,7 @@ async function resolveRealCalling(companyId) {
 
 module.exports = {
   DEFAULT_SETTINGS,
+  callsEnabled,
   normalizeCallingPhone,
   isCallingWindowPermitted,
   nextWindowStart,
