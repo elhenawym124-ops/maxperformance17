@@ -3,6 +3,7 @@ const router = express.Router();
 const authController = require('../controller/authController');
 const googleAuthController = require('../controller/googleAuthController');
 const googleSigninController = require('../controller/googleSigninController');
+const twoFactorController = require('../controller/twoFactorController');
 const verifyToken = require("../utils/verifyToken");
 const { userValidationRules, validate } = require('../middleware/inputValidation');
 
@@ -76,6 +77,12 @@ router.post('/reset-password', authRateLimiter, authController.resetPassword);
 router.get('/verify-email', authController.verifyEmail);
 router.post('/send-verification', authController.sendVerificationEmail);
 router.put('/change-password', verifyToken.authenticateToken, authController.changePassword);
+
+// Two-factor authentication
+router.get('/2fa/status', verifyToken.authenticateToken, twoFactorController.status);
+router.post('/2fa/setup', authRateLimiter, verifyToken.authenticateToken, twoFactorController.setup);
+router.post('/2fa/confirm', authRateLimiter, verifyToken.authenticateToken, twoFactorController.confirm);
+router.post('/2fa/disable', authRateLimiter, verifyToken.authenticateToken, twoFactorController.disable);
 
 // Multi-company routes (تعدد الشركات)
 router.get('/companies', verifyToken.authenticateToken, authController.getUserCompanies);                    // Get all companies for user

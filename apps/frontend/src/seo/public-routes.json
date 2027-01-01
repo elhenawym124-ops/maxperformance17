@@ -181,6 +181,12 @@
       "sitemap": { "include": true, "changefreq": "yearly", "priority": "0.3" }
     },
     {
+      "path": "/amazon-integration",
+      "title": "تكامل أمازون | MaxP",
+      "description": "اربط حساب أمازون الخاص بك عبر OmniSeller: أنشئ قوائم المنتجات من كتالوج MaxP، تابع حالتها، واعرض تحليلات الطلبات والمبيعات.",
+      "sitemap": { "include": true, "changefreq": "yearly", "priority": "0.3" }
+    },
+    {
       "path": "/auth/login",
       "title": "تسجيل الدخول | MaxP",
       "description": "سجّل دخولك إلى لوحة تحكم MaxP لمتابعة رسائلك ومبيعاتك ومتجرك.",

@@ -21,6 +21,7 @@ const { t } = require("../services/i18n");
 const { processImage, isProcessableImage } = require("../utils/imageProcessor");
 const fileCleanupService = require("../services/fileCleanupService");
 const moment = require("moment-timezone");
+const { passwordProblem } = require("../utils/passwordPolicy");
 
 // ✅ FIX: Use lazy-loading pattern - don't call getSharedPrismaClient at module load time
 const getPrisma = () => getSharedPrismaClient();
@@ -485,10 +486,15 @@ const createSuperAdminUser = async (req, res) => {
       });
     }
 
-    if (password.length < 8) {
+    const createPasswordProblem = await passwordProblem(password, {
+      role: role || "Agent",
+      companyId: null,
+      minLength: 8,
+    });
+    if (createPasswordProblem) {
       return res.status(400).json({
         success: false,
-        message: "كلمة المرور يجب أن تكون 8 أحرف على الأقل",
+        message: createPasswordProblem,
       });
     }
 
@@ -659,10 +665,15 @@ const updateSuperAdminUser = async (req, res) => {
 
     // Hash password if provided
     if (password) {
-      if (password.length < 8) {
+      const updatePasswordProblem = await passwordProblem(password, {
+        role: role !== undefined ? role : existingUser.role,
+        companyId: existingUser.companyId || null,
+        minLength: 8,
+      });
+      if (updatePasswordProblem) {
         return res.status(400).json({
           success: false,
-          message: "كلمة المرور يجب أن تكون 8 أحرف على الأقل",
+          message: updatePasswordProblem,
         });
       }
       updateData.password = await bcrypt.hash(password, 12);

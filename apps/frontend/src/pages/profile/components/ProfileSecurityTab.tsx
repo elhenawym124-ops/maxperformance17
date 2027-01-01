@@ -7,6 +7,7 @@ import { useOptionalAuth } from "../../../hooks/useAuthSimple";
 import { useDateFormat } from "../../../hooks/useDateFormat";
 import { SecuritySettings } from "../../settings/settings-hub/SecuritySettings";
 import { SectionCard, InfoField } from "./ProfileWidgets";
+import { TwoFactorCard } from "./TwoFactorCard";
 
 type SecuritySnapshot = {
   lastLoginAt?: string | null;
@@ -57,6 +58,8 @@ export const ProfileSecurityTab: React.FC = () => {
       <div className="border-t border-border/70 pt-5">
         <SecuritySettings />
       </div>
+
+      <TwoFactorCard />
 
       <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border/70 pt-5">
         <p className="text-sm font-medium text-foreground">

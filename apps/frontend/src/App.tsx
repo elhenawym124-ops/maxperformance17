@@ -74,6 +74,7 @@ const JoinEmployee = React.lazy(
 const PrivacyPolicy = React.lazy(() => import("./pages/legal/PrivacyPolicy"));
 const TermsOfService = React.lazy(() => import("./pages/legal/TermsOfService"));
 const DataDeletionPage = React.lazy(() => import("./pages/legal/DataDeletionPage"));
+const AmazonIntegrationPage = React.lazy(() => import("./pages/public/AmazonIntegrationPage"));
 
 // Import HR pages
 const PayrollTesting = React.lazy(() => import("./pages/hr/PayrollTesting"));
@@ -3056,6 +3057,7 @@ const AppContent = () => {
             <Route path="/terms" element={<TermsOfService />} />
             <Route path="/terms-of-service" element={<TermsOfService />} />
             <Route path="/data-deletion" element={<DataDeletionPage />} />
+            <Route path="/amazon-integration" element={<AmazonIntegrationPage />} />
             {/* Public Storefront Routes - No Authentication Required */}
             <Route path="/test-minimal" element={<TestMinimal />} />
             <Route path="/test-public" element={<TestPublic />} />

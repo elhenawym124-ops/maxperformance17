@@ -23,6 +23,7 @@ const {
   getSharedPrismaClient,
   initializeSharedDatabase,
 } = require('../services/sharedDatabase');
+const twoFactorService = require('../services/twoFactorService');
 const {
   resolveGoogleUser,
   issueSessionTokens,
@@ -109,6 +110,10 @@ const handleCallback = async (req, res, next) => {
         302,
         `${frontend}/auth/google-signup?signup=${encodeURIComponent(signupToken)}`,
       );
+    }
+
+    if (await twoFactorService.isEnabled(user.id)) {
+      return failRedirect(res, 'two_factor_required');
     }
 
     const { refreshToken } = issueSessionTokens(user, {});

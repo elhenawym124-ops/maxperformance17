@@ -24,6 +24,7 @@ const mockPrisma = {
 };
 
 jest.mock('../../../services/sharedDatabase', () => ({
+  getSharedPrismaClient: jest.fn(() => mockPrisma),
   getSharedPrismaClientAsync: jest.fn(async () => mockPrisma),
   executeWithRetry: jest.fn(async (operation) => operation()),
 }));

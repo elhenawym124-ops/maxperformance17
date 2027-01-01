@@ -99,7 +99,7 @@ const AcceptInvitation: React.FC = () => {
 
       if (response.data?.success) {
         setSuccess(true);
-        tokenManager.setAccessToken(response.data.data.token);
+        if (response.data.data.token) tokenManager.setAccessToken(response.data.data.token);
         if (response.data.data.refreshToken) {
           tokenManager.setRefreshToken(response.data.data.refreshToken);
         }

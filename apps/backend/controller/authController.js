@@ -20,6 +20,8 @@ const { filterActiveCompanyAppSlugs, isCompanyAppInstallationValid, resolveEffec
 const { roleInCompany } = require('../utils/merchantAccountScope');
 const { removeAllDeviceTokens } = require('../services/firebaseMessagingService');
 const { getDefaultSignupAppKey } = require('../services/metaAppRegistryService');
+const twoFactorService = require('../services/twoFactorService');
+const { passwordProblem } = require('../utils/passwordPolicy');
 const normalizeEmail = (value = '') => value.trim().toLowerCase();
 
 const sanitizeInstalledApps = (rawInstalledApps = [], company = null) => {
@@ -1086,6 +1088,32 @@ const login = async (req, res) => {
       }
     }
 
+    if (await twoFactorService.isEnabled(user.id)) {
+      const twoFactorCode = req.body?.twoFactorCode;
+      if (!twoFactorCode) {
+        return res.status(403).json({
+          success: false,
+          code: 'TWO_FACTOR_REQUIRED',
+          message: 'اكتب كود التحقق من تطبيق المصادقة'
+        });
+      }
+      const twoFactorResult = await twoFactorService.verify(user.id, twoFactorCode);
+      if (twoFactorResult.locked) {
+        return res.status(429).json({
+          success: false,
+          code: 'TWO_FACTOR_LOCKED',
+          message: 'تم قفل محاولات التحقق مؤقتاً، جرّب بعد 15 دقيقة'
+        });
+      }
+      if (!twoFactorResult.ok) {
+        return res.status(403).json({
+          success: false,
+          code: 'TWO_FACTOR_INVALID',
+          message: 'كود التحقق غير صحيح'
+        });
+      }
+    }
+
     const sessionConfig = getSessionExpiryConfig(req);
 
     // Generate JWT token
@@ -2089,13 +2117,6 @@ const resetPassword = async (req, res) => {
       });
     }
 
-    if (passwordToUse.length < 6) {
-      return res.status(400).json({
-        success: false,
-        message: 'كلمة المرور يجب أن تكون 6 أحرف على الأقل'
-      });
-    }
-
     // Hash the token to compare with database
     const resetTokenHash = crypto.createHash('sha256').update(token).digest('hex');
     console.log('🔑 [RESET-PASSWORD] Token hash:', resetTokenHash);
@@ -2136,6 +2157,18 @@ const resetPassword = async (req, res) => {
     }
 
     console.log('✅ [RESET-PASSWORD] User found:', user.id);
+
+    const resetPasswordProblem = await passwordProblem(passwordToUse, {
+      role: user.role,
+      companyId: user.companyId,
+      minLength: 6
+    });
+    if (resetPasswordProblem) {
+      return res.status(400).json({
+        success: false,
+        message: resetPasswordProblem
+      });
+    }
 
     // Hash new password
     const hashedPassword = await bcrypt.hash(passwordToUse, 10);
@@ -2997,13 +3030,6 @@ const changePassword = async (req, res) => {
       });
     }
 
-    if (newPassword.length < 6) {
-      return res.status(400).json({
-        success: false,
-        message: 'كلمة المرور الجديدة يجب أن تكون 6 أحرف على الأقل'
-      });
-    }
-
     // Find user
     const user = await getSharedPrismaClient().user.findUnique({
       where: { id: userId }
@@ -3013,6 +3039,18 @@ const changePassword = async (req, res) => {
       return res.status(404).json({
         success: false,
         message: 'المستخدم غير موجود'
+      });
+    }
+
+    const changePasswordProblem = await passwordProblem(newPassword, {
+      role: user.role,
+      companyId: user.companyId,
+      minLength: 6
+    });
+    if (changePasswordProblem) {
+      return res.status(400).json({
+        success: false,
+        message: changePasswordProblem
       });
     }
 

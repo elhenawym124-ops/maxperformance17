@@ -7,6 +7,7 @@ const {
 const crypto = require("crypto");
 const nodemailer = require("nodemailer");
 const bcrypt = require("bcryptjs");
+const { passwordProblem } = require("../utils/passwordPolicy");
 const { verifyDomainDNS } = require("../utils/dnsUtils");
 const { keepPartnershipSettings } = require("../utils/partnershipSettings");
 const { refuseRoleChange, refuseAccountChange } = require("../services/roleAssignmentGuard");
@@ -1958,6 +1959,11 @@ const createnewUserForCompany = async (req, res) => {
       });
     }
 
+    const newPasswordProblem = await passwordProblem(password, { role, companyId, minLength: 6 });
+    if (newPasswordProblem) {
+      return res.status(400).json({ success: false, message: newPasswordProblem });
+    }
+
     // Hash password
     const hashedPassword = await bcrypt.hash(password, 12);
 
@@ -2146,6 +2152,7 @@ const updateUser = async (req, res) => {
           select: {
             id: true,
             email: true,
+            role: true,
           },
         },
       },
@@ -2195,6 +2202,14 @@ const updateUser = async (req, res) => {
     // ✅ Hash password if provided
     let hashedPassword = null;
     if (password && password.trim()) {
+      const changedPasswordProblem = await passwordProblem(password, {
+        role: role || userCompany.user.role,
+        companyId,
+        minLength: 6,
+      });
+      if (changedPasswordProblem) {
+        return res.status(400).json({ success: false, message: changedPasswordProblem });
+      }
       hashedPassword = await bcrypt.hash(password, 12);
       console.log(
         `🔐 [UPDATE-USER] Password will be updated for user ${userId}`,

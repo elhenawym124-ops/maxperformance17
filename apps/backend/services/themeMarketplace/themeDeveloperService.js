@@ -6,6 +6,7 @@ const jwt = require('jsonwebtoken');
 const { getSharedPrismaClientAsync, executeWithRetry } = require('../sharedDatabase');
 const { getJwtSecret, getJwtRefreshSecret } = require('../../utils/jwtSecret');
 const { THEME_DEVELOPER_CLI_TOKEN_TYPE } = require('../../utils/themeDeveloperTokenScope');
+const twoFactorService = require('../twoFactorService');
 const themeNotificationService = require('./themeNotificationService');
 
 const THEME_DEVELOPER_ROLE = 'THEME_DEVELOPER';
@@ -856,6 +857,26 @@ class ThemeDeveloperService {
       const error = new Error('حساب الشركة غير مفعل');
       error.code = 'DEVELOPER_COMPANY_INACTIVE';
       throw error;
+    }
+
+    if (await twoFactorService.isEnabled(user.id)) {
+      const twoFactorCode = payload.twoFactorCode;
+      if (!twoFactorCode) {
+        const error = new Error('اكتب كود التحقق من تطبيق المصادقة');
+        error.code = 'DEVELOPER_TWO_FACTOR_REQUIRED';
+        throw error;
+      }
+      const twoFactorResult = await twoFactorService.verify(user.id, twoFactorCode);
+      if (twoFactorResult.locked) {
+        const error = new Error('تم قفل محاولات التحقق مؤقتاً، جرّب بعد 15 دقيقة');
+        error.code = 'DEVELOPER_TWO_FACTOR_LOCKED';
+        throw error;
+      }
+      if (!twoFactorResult.ok) {
+        const error = new Error('كود التحقق غير صحيح');
+        error.code = 'DEVELOPER_TWO_FACTOR_INVALID';
+        throw error;
+      }
     }
 
     try {

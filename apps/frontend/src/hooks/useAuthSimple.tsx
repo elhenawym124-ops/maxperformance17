@@ -86,6 +86,7 @@ interface LoginCredentials {
   email: string;
   password: string;
   rememberMe?: boolean;
+  twoFactorCode?: string;
 }
 
 interface RegisterData {
@@ -674,7 +675,10 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
         credentials: 'include',
         body: JSON.stringify({
           email: loginCredentials.email,
-          password: loginCredentials.password
+          password: loginCredentials.password,
+          ...(loginCredentials.twoFactorCode
+            ? { twoFactorCode: loginCredentials.twoFactorCode }
+            : {})
         })
       });
 
@@ -683,17 +687,21 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
       // Handle network errors
       if (!response.ok) {
         let errorMessage = 'فشل في تسجيل الدخول';
+        let errorCode: string | undefined;
         try {
           const errorData = await response.json();
           errorMessage = repairMojibakeText(
             errorData.message || errorData.error,
             errorMessage,
           );
+          errorCode = errorData.code || errorData.errorCode;
         } catch (parseError) {
           // If response is not JSON, use status text
           errorMessage = response.statusText || `خطأ في الاتصال (${response.status})`;
         }
-        throw new Error(errorMessage);
+        const loginError = new Error(errorMessage) as Error & { code?: string };
+        if (errorCode) loginError.code = errorCode;
+        throw loginError;
       }
 
       const data = await response.json();
@@ -702,9 +710,11 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
       if (data.success) {
         return applyLoginPayload(data.data);
       } else {
-        throw new Error(
+        const loginError = new Error(
           repairMojibakeText(data.message, 'فشل في تسجيل الدخول'),
-        );
+        ) as Error & { code?: string };
+        if (data.code || data.errorCode) loginError.code = data.code || data.errorCode;
+        throw loginError;
       }
     } catch (error: unknown) {
       const rawErrorMessage =
@@ -719,7 +729,11 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
         throw new Error('فشل الاتصال بالخادم. يرجى التحقق من الاتصال بالإنترنت والمحاولة مرة أخرى.');
       }
       if (error instanceof Error && error.message !== errorMessage) {
-        throw new Error(errorMessage);
+        const wrapped = new Error(errorMessage) as Error & { code?: string };
+        if ((error as Error & { code?: string }).code) {
+          wrapped.code = (error as Error & { code?: string }).code;
+        }
+        throw wrapped;
       }
       throw error;
     }

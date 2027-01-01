@@ -6,6 +6,8 @@
 const { getSharedPrismaClient, executeWithRetry } = require('../sharedDatabase');
 const { isValidTimeZone } = require('../../utils/dateUtils');
 const { validateEmployeeData } = require('../../utils/hrValidation');
+const { passwordProblem } = require('../../utils/passwordPolicy');
+const { ValidationError } = require('../../utils/hrErrors');
 const { resolveAssignableEmployeeRole } = require('../../utils/hrEmployeeAccessPolicy');
 const {
   normalizeEmployeeContractType,
@@ -44,6 +46,17 @@ class EmployeeService {
     // 🛡️ F-01: لا يُسمح بتمرير أي دور من الـ body خارج الـ allowlist
     // (يمنع تصعيد MANAGER → SUPER_ADMIN/OWNER). يرجع 400/403 قبل أي كتابة في DB.
     const employeeRole = resolveAssignableEmployeeRole(data.role) || 'AGENT';
+
+    const employeePasswordProblem = await passwordProblem(data.password, {
+      role: data.role,
+      companyId,
+      minLength: 6
+    });
+    if (employeePasswordProblem) {
+      throw new ValidationError('فشل التحقق من صحة البيانات', [
+        { field: 'password', message: employeePasswordProblem }
+      ]);
+    }
 
     // ✅ Check if email exists in User table and link if found, or create User if email provided
     let linkedUserId = data.userId || null;

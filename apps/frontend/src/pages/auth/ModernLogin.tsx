@@ -23,6 +23,8 @@ const GOOGLE_ERROR_MESSAGES: Record<string, string> = {
   user_inactive: "الحساب غير مفعل",
   no_company: "الحساب غير مرتبط بشركة",
   company_inactive: "حساب الشركة غير مفعل",
+  two_factor_required:
+    "هذا الحساب محمي بالتحقق بخطوتين — سجّل الدخول بالبريد الإلكتروني وكلمة المرور",
 };
 
 const googleErrorMessage = (code: string) =>
@@ -39,6 +41,8 @@ const ModernLogin: React.FC<ModernLoginProps> = ({ portal }) => {
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
   const [showPassword, setShowPassword] = useState(false);
+  const [twoFactorRequired, setTwoFactorRequired] = useState(false);
+  const [twoFactorCode, setTwoFactorCode] = useState("");
   const [formData, setFormData] = useState<LoginFormData>({
     email: "",
     password: "",
@@ -95,13 +99,20 @@ const ModernLogin: React.FC<ModernLoginProps> = ({ portal }) => {
       setError("يرجى ملء جميع الحقول المطلوبة");
       return;
     }
+    if (twoFactorRequired && !twoFactorCode.trim()) {
+      setError("اكتب كود التحقق من تطبيق المصادقة");
+      return;
+    }
 
     try {
       setIsLoading(true);
       setError("");
       setSuccess("جاري تأكيد بيانات الدخول…");
 
-      const userData = await login(formData);
+      const userData = await login({
+        ...formData,
+        ...(twoFactorRequired ? { twoFactorCode: twoFactorCode.trim() } : {}),
+      });
       hasNavigatedRef.current = true;
       const redirectPath = resolvePostAuthDestination(userData, fromPath);
 
@@ -112,6 +123,11 @@ const ModernLogin: React.FC<ModernLoginProps> = ({ portal }) => {
       });
       setTimeout(() => navigate(redirectPath, { replace: true }), 800);
     } catch (err: any) {
+      const errorCode = err?.code;
+      if (errorCode === "TWO_FACTOR_REQUIRED" || errorCode === "TWO_FACTOR_INVALID") {
+        setTwoFactorRequired(true);
+        setTwoFactorCode("");
+      }
       setError(
         err.message ||
           "فشل في تسجيل الدخول. يرجى التحقق من البيانات والمحاولة مرة أخرى",
@@ -228,6 +244,34 @@ const ModernLogin: React.FC<ModernLoginProps> = ({ portal }) => {
             <Lock className="elite-input-icon" />
           </div>
         </div>
+
+        {twoFactorRequired ? (
+          <div className="elite-input-group">
+            <label htmlFor="twoFactorCode" className="elite-label">
+              كود التحقق
+            </label>
+            <div className="elite-input-wrapper">
+              <input
+                id="twoFactorCode"
+                name="twoFactorCode"
+                type="text"
+                autoComplete="one-time-code"
+                dir="ltr"
+                value={twoFactorCode}
+                onChange={(event) => {
+                  setTwoFactorCode(event.target.value);
+                  if (error) setError("");
+                }}
+                autoFocus
+                required
+                className="elite-input"
+                placeholder="123456"
+                disabled={isLoading}
+              />
+              <Smartphone className="elite-input-icon" />
+            </div>
+          </div>
+        ) : null}
 
         <div className="flex items-center justify-start mb-6">
           <label htmlFor="remember-me" className="inline-flex items-center gap-2 cursor-pointer text-sm text-[color:var(--auth-text-muted)] select-none">

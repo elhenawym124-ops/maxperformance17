@@ -19,6 +19,7 @@ const {
   GoogleIdentityError,
 } = require('../services/googleIdentity');
 const { verifySignupToken } = require('../services/googleSignin');
+const twoFactorService = require('../services/twoFactorService');
 const authController = require('./authController');
 
 const SYSTEM_ROLES = ['SUPER_ADMIN', 'Project Manager', 'Team Lead', 'Developer', 'Tester'];
@@ -193,6 +194,14 @@ const googleLogin = async (req, res) => {
           lastName: identity.lastName,
           picture: identity.picture,
         },
+      });
+    }
+
+    if (await twoFactorService.isEnabled(user.id)) {
+      return res.status(403).json({
+        success: false,
+        code: 'TWO_FACTOR_REQUIRED',
+        message: 'هذا الحساب محمي بالتحقق بخطوتين — سجّل الدخول بالبريد الإلكتروني وكلمة المرور',
       });
     }
 

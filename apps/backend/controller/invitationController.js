@@ -4,6 +4,9 @@ const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
 const { startSession } = require('../utils/sessionCookie');
 const { isPlatformRole } = require('../utils/merchantAccountScope');
+const { passwordProblem } = require('../utils/passwordPolicy');
+const { provesAccount } = require('../utils/accountProof');
+const twoFactorService = require('../services/twoFactorService');
 
 const verifyInvitationToken = async (req, res) => {
     try {
@@ -86,7 +89,7 @@ const acceptInvitation = async (req, res) => {
         const { token } = req.params;
         const { password } = req.body;
 
-        if (!password || password.length < 6) {
+        if (!password) {
             return res.status(400).json({
                 success: false,
                 message: 'كلمة المرور مطلوبة ويجب أن تكون 6 أحرف على الأقل'
@@ -134,6 +137,27 @@ const acceptInvitation = async (req, res) => {
                 }
             }
         });
+
+        // An invitation link proves nothing about who owns an existing account: its own password does.
+        if (existingUser && !(await provesAccount(existingUser, password))) {
+            return res.status(409).json({
+                success: false,
+                code: 'PASSWORD_REQUIRED_FOR_EXISTING_USER',
+                message: 'الإيميل ده له حساب بالفعل. اكتب كلمة مرور حسابك الحالي'
+            });
+        }
+
+        const invitationPasswordProblem = existingUser ? null : await passwordProblem(password, {
+            role: invitation.role,
+            companyId: invitation.companyId,
+            minLength: 6
+        });
+        if (invitationPasswordProblem) {
+            return res.status(400).json({
+                success: false,
+                message: invitationPasswordProblem
+            });
+        }
 
         let user;
         const invitedJob = isPlatformRole(invitation.role) ? 'AGENT' : invitation.role;
@@ -249,7 +273,9 @@ const acceptInvitation = async (req, res) => {
         });
 
         // Generate JWT token with the new company context
-        const jwtToken = jwt.sign(
+        // Accounts with two-step login join the company here but sign in on the login page.
+        const needsCode = await twoFactorService.isEnabled(user.id);
+        const jwtToken = needsCode ? null : jwt.sign(
             {
                 userId: user.id,
                 email: user.email,
@@ -259,7 +285,7 @@ const acceptInvitation = async (req, res) => {
             process.env.JWT_SECRET,
             { expiresIn: '24h' }
         );
-        startSession(res, user, invitation.companyId);
+        if (!needsCode) startSession(res, user, invitation.companyId);
 
         res.status(201).json({
             success: true,

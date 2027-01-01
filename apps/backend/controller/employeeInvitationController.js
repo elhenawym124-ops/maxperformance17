@@ -12,6 +12,9 @@ const { getJwtSecret } = require('../utils/jwtSecret');
 const { isPlatformRole } = require('../utils/merchantAccountScope');
 const { refuseRoleChange } = require('../services/roleAssignmentGuard');
 const { startSession } = require('../utils/sessionCookie');
+const { passwordProblem } = require('../utils/passwordPolicy');
+const { provesAccount } = require('../utils/accountProof');
+const twoFactorService = require('../services/twoFactorService');
 
 /**
  * إنشاء رابط دعوة جديد لموظف (Admin)
@@ -477,11 +480,8 @@ const acceptEmployeeInvitation = async (req, res) => {
     if (!email || !email.includes('@')) {
       return res.status(400).json({ success: false, message: 'البريد الإلكتروني مطلوب وصحيح' });
     }
-    if (!password || password.length < 6) {
+    if (!password) {
       return res.status(400).json({ success: false, message: 'كلمة المرور يجب أن تكون 6 أحرف على الأقل' });
-    }
-    if (!firstName || !firstName.trim() || !lastName || !lastName.trim()) {
-      return res.status(400).json({ success: false, message: 'الاسم الأول واسم العائلة مطلوبان' });
     }
 
     const normalizedEmail = email.trim().toLowerCase();
@@ -496,6 +496,35 @@ const acceptEmployeeInvitation = async (req, res) => {
 
     if (!invitation) {
       return res.status(404).json({ success: false, message: 'رابط الدعوة غير صحيح أو منتهي' });
+    }
+
+    const existingUser = await prisma.user.findUnique({
+      where: { email: normalizedEmail },
+      include: {
+        userCompanies: {
+          where: { companyId: invitation.companyId }
+        }
+      }
+    });
+    // An invitation link proves nothing about who owns an existing account: its own password does.
+    if (existingUser && !(await provesAccount(existingUser, password))) {
+      return res.status(409).json({
+        success: false,
+        code: 'PASSWORD_REQUIRED_FOR_EXISTING_USER',
+        message: 'الإيميل ده له حساب بالفعل. اكتب كلمة مرور حسابك الحالي'
+      });
+    }
+    if (!existingUser && (!firstName?.trim() || !lastName?.trim())) {
+      return res.status(400).json({ success: false, message: 'الاسم الأول واسم العائلة مطلوبان' });
+    }
+
+    const invitationPasswordProblem = existingUser ? null : await passwordProblem(password, {
+      role: invitation.role,
+      companyId: invitation.companyId,
+      minLength: 6
+    });
+    if (invitationPasswordProblem) {
+      return res.status(400).json({ success: false, message: invitationPasswordProblem });
     }
 
     let isMultiUse = false;
@@ -548,14 +577,6 @@ const acceptEmployeeInvitation = async (req, res) => {
     }
 
     // التحقق من عدم وجود المستخدم في نفس الشركة
-    const existingUser = await prisma.user.findUnique({
-      where: { email: normalizedEmail },
-      include: {
-        userCompanies: {
-          where: { companyId: invitation.companyId }
-        }
-      }
-    });
 
     if (existingUser && existingUser.userCompanies.length > 0) {
       return res.status(400).json({
@@ -582,8 +603,8 @@ const acceptEmployeeInvitation = async (req, res) => {
 
     // إنشاء الحساب وملف الموظف داخل Transaction
     const hashedPassword = await bcrypt.hash(password, 10);
-    const cleanFirstName = firstName.trim();
-    const cleanLastName = lastName.trim();
+    const cleanFirstName = firstName?.trim() || existingUser?.firstName;
+    const cleanLastName = lastName?.trim() || existingUser?.lastName;
 
     let user = existingUser;
 
@@ -609,7 +630,7 @@ const acceptEmployeeInvitation = async (req, res) => {
       } catch (e) {
         if (e?.code !== 'P2002') throw e;
         user = await prisma.user.findUnique({ where: { email: normalizedEmail } });
-        if (!user) throw e;
+        if (!user || !(await provesAccount(user, password))) throw e;
       }
     } else {
       // تحديث بيانات المستخدم الحالي إن لم تكن مكتملة
@@ -676,6 +697,8 @@ const acceptEmployeeInvitation = async (req, res) => {
     }
 
     // إصدار JWT Token لتسجيل الدخول التلقائي — بدون سر احتياطي ثابت (CWE-798)
+    // Accounts with two-step login join the company here but sign in on the login page.
+    const needsCode = await twoFactorService.isEnabled(user.id);
     const jwtSecret = getJwtSecret();
     const tokenPayload = {
       userId: user.id,
@@ -684,8 +707,8 @@ const acceptEmployeeInvitation = async (req, res) => {
       companyId: invitation.companyId
     };
 
-    const accessToken = jwt.sign(tokenPayload, jwtSecret, { expiresIn: '24h' });
-    const refreshToken = startSession(res, user, invitation.companyId);
+    const accessToken = needsCode ? null : jwt.sign(tokenPayload, jwtSecret, { expiresIn: '24h' });
+    const refreshToken = needsCode ? null : startSession(res, user, invitation.companyId);
 
     console.log(`✅ [EMPLOYEE-ONBOARDED] Employee ${cleanFirstName} ${cleanLastName} (${normalizedEmail}) joined company ${invitation.companyId}`);
 

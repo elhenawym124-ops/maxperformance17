@@ -61,6 +61,9 @@ const loginDeveloperAccount = async (req, res) => {
       DEVELOPER_ACCOUNT_INACTIVE: 403,
       DEVELOPER_COMPANY_REQUIRED: 403,
       DEVELOPER_COMPANY_INACTIVE: 403,
+      DEVELOPER_TWO_FACTOR_REQUIRED: 403,
+      DEVELOPER_TWO_FACTOR_INVALID: 403,
+      DEVELOPER_TWO_FACTOR_LOCKED: 429,
     };
     const status = statusMap[error.code] || 500;
     return res.status(status).json({
