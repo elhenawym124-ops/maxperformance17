@@ -967,6 +967,18 @@ const optionalAuth = async (req, res, next) => {
   }
 };
 
+// For pages anyone may read: an expired, broken or other academy's sign-in counts as no sign-in, so the page
+// still opens. A wrong API key is still refused.
+const optionalAuthIgnoreInvalid = (req, res, next) => {
+  if (!req.headers.authorization) return optionalAuth(req, res, next);
+  const asVisitor = () => {
+    req.user = undefined;
+    next();
+  };
+  const refusal = { status: () => refusal, setHeader: () => refusal, json: asVisitor };
+  return identifyToken(req, refusal, next);
+};
+
 // Require Office Device middleware
 const requireOfficeDevice = (req, res, next) => {
   if (req.user?.role === 'SUPER_ADMIN') {
@@ -990,6 +1002,7 @@ authenticateToken.requireRole = requireRole;
 authenticateToken.requireRoleOrPermission = requireRoleOrPermission;
 authenticateToken.requireCompanyAccess = requireCompanyAccess;
 authenticateToken.optionalAuth = optionalAuth;
+authenticateToken.optionalAuthIgnoreInvalid = optionalAuthIgnoreInvalid;
 authenticateToken.requireOfficeDevice = requireOfficeDevice;
 
 module.exports = authenticateToken;

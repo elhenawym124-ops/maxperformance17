@@ -1,7 +1,7 @@
 const express = require('express');
 const router = express.Router();
 const controller = require('../controller/academyController');
-const { authenticateToken, optionalAuth } = require('../utils/verifyToken');
+const { authenticateToken, optionalAuth, optionalAuthIgnoreInvalid } = require('../utils/verifyToken');
 const checkAppAccess = require('../middleware/checkAppAccess');
 const { extractSubdomainMiddleware } = require('../middleware/subdomainMiddleware');
 const rateLimit = require('express-rate-limit');
@@ -75,10 +75,10 @@ router.get('/analytics/sources', instructorAuth, controller.getSourcesAnalytics)
 // -------------------------------------------------------------
 // Student Portal & Catalog (Public / Token Protected)
 // -------------------------------------------------------------
-router.get('/catalog', optionalAuth, controller.getPublishedCatalog);
+router.get('/catalog', optionalAuthIgnoreInvalid, controller.getPublishedCatalog);
 router.get('/my-courses', optionalAuth, controller.getMyCourses);
-router.get('/courses/:id/outline', optionalAuth, controller.getCourseOutline);
-router.get('/lessons/:id/content', studentContentLimiter, optionalAuth, controller.getLessonContent);
+router.get('/courses/:id/outline', optionalAuthIgnoreInvalid, controller.getCourseOutline);
+router.get('/lessons/:id/content', studentContentLimiter, optionalAuthIgnoreInvalid, controller.getLessonContent);
 router.post('/courses/:courseId/enroll', optionalAuth, controller.enrollStudent);
 
 // Student Authentication & Clean Digital Checkout
