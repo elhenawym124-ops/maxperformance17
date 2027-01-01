@@ -158,7 +158,7 @@ def test_budget_model_policy_and_skill_wiring():
     assert marketplace["visible"] is True
     assert marketplace["requiredAppSlug"] == "marketplace-hub"
     skill = _skill()
-    assert set(skill["allowedTools"]) == set(CHANNEL_TOOLS)
+    assert set(skill["allowedTools"]) == {*CHANNEL_TOOLS, "read_skill_resource"}
     assert skill["requiresHumanApproval"] is True
     assert "appSlug" not in skill
     skill_md = (SKILLS_DIR / "channel-listing" / "SKILL.md").read_text(encoding="utf-8")
@@ -223,3 +223,25 @@ def test_marketplace_catalog_entry_matches_contract():
     approvals = (backend / "utils" / "agentApprovalText.js").read_text(encoding="utf-8")
     assert TOOL_FACTS["channel_listing_publish"].label == "نشر المنتج على منصة البيع"
     assert "actionType === 'channel_listing_publish'" in approvals
+
+
+def test_policy_files_reach_the_agent_in_chat():
+    """Without the reader in its own tool list the chat never offers it, and the policies stay unread."""
+    import asyncio
+    from types import SimpleNamespace
+
+    from src.pipeline.stages.skills_pipeline import _filter_skills_for_agent
+    from src.tools.registry import get_skill_registry
+
+    agent = SimpleNamespace(
+        id="a", name="n", role="CHANNEL_LISTER", template_slug="channel-listing-agent", config={},
+        allowed_tools=_manifest()["allowedTools"], allowed_skills=["channel-listing"],
+    )
+    ctx = SimpleNamespace(agent=agent, company_id="c", channel="dashboard", is_customer_channel=False, metadata={})
+    offered = {t.name for t in _filter_skills_for_agent(ctx, get_skill_registry())}
+    assert "read_skill_resource" in offered
+
+    reader = get_tool("read_skill_resource")
+    for platform in ("amazon", "noon", "jumia"):
+        text = asyncio.run(reader.func("channel-listing", f"{platform}.md"))
+        assert "ممنوع بيعه" in text, platform
