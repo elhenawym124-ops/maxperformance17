@@ -68,7 +68,8 @@ export const TicketActions: React.FC<TicketActionsProps> = ({ detail, busy, run,
             {t("orderTickets.actions.exchange")}
           </Link>
         ) : null}
-        {links.some((l) => l.kind === "RETURN") ? null : (
+        {/* One return or exchange per order is what the returns allow. */}
+        {links.some((l) => l.kind !== "CARRIER") ? null : (
           <button type="button" className={BTN} onClick={() => setReturnOpen(true)}>
             {t("orderTickets.actions.return")}
           </button>

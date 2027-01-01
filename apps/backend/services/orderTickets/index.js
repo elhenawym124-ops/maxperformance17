@@ -146,7 +146,7 @@ const linksOf = async (prisma, ticket) => {
   const { companyId } = ticket;
   const [returns, orders, carrier] = await Promise.all([
     ids('RETURN').length ? prisma.returnRequest.findMany({
-      where: { companyId, id: { in: ids('RETURN') } }, select: { id: true, status: true },
+      where: { companyId, id: { in: ids('RETURN') } }, select: { id: true, isReviewed: true },
     }) : [],
     ids('EXCHANGE').length ? prisma.order.findMany({
       where: { companyId, id: { in: ids('EXCHANGE') } }, select: { id: true, status: true, orderNumber: true },
@@ -162,7 +162,9 @@ const linksOf = async (prisma, ticket) => {
     // A deleted return or order leaves its event in the log, not a dead link.
     return target ? [{
       id: link.id, kind: link.kind, targetId: link.targetId, provider: link.provider,
-      label: target.orderNumber || link.label, state: target.status,
+      label: target.orderNumber || link.label,
+      // The returns page works with reviewed or not; the row's own status is not kept up to date.
+      state: link.kind === 'RETURN' ? (target.isReviewed ? 'REVIEWED' : 'PENDING') : target.status,
     }] : [];
   });
 };

@@ -188,18 +188,33 @@ const HOUR = 60 * 60 * 1000;
     expect(await eventsOf(ticket.id)).toEqual(['CREATED', 'LINK', 'SOLVED']);
   });
 
-  test('a finished return closes a return ticket, unless it was finished before', async () => {
+  test('an exchange known by the order number alone is found, and is not shown as a return too', async () => {
     const order = await makeOrder(c1, { status: 'DELIVERED' });
-    const back = await prisma.returnRequest.create({
-      data: { companyId: c1.id, orderId: order.id, customerId: order.customerId, status: 'COMPLETED' },
+    const { ticket } = await open(order, { kind: 'DAMAGED' });
+    const swap = await makeOrder(c1, { customerId: order.customerId, metadata: JSON.stringify({ originalOrderNumber: order.orderNumber }) });
+    await makeOrder(c1, { customerId: order.customerId, metadata: JSON.stringify({ originalOrderId: 'x', note: order.orderNumber }) });
+    await prisma.returnRequest.create({
+      data: { companyId: c1.id, orderId: order.id, customerId: order.customerId, status: 'APPROVED', adminNotes: '{"type":"exchange"}' },
     });
+    const { links } = await tickets.detail({ companyId: c1.id, id: ticket.id });
+    expect(links).toMatchObject([{ kind: 'EXCHANGE', targetId: swap.id, label: swap.orderNumber }]);
+  });
+
+  test('a return is linked with its review, and a person closes the ticket', async () => {
+    const order = await makeOrder(c1, { status: 'DELIVERED' });
+    const old = await open(order, { kind: 'MONEY' });
+    const back = await prisma.returnRequest.create({ data: { companyId: c1.id, orderId: order.id, customerId: order.customerId } });
     const { ticket } = await open(order, { kind: 'RETURN' });
+    const state = async (id) => {
+      const data = await tickets.detail({ companyId: c1.id, id });
+      return [data.ticket.status, data.links[0]?.state];
+    };
+    // Made after the first ticket, so its work started; it was there before the second.
+    expect(await state(old.ticket.id)).toEqual(['WORKING', 'PENDING']);
+    expect(await state(ticket.id)).toEqual(['NEW', 'PENDING']);
+    await prisma.returnRequest.update({ where: { id: back.id }, data: { isReviewed: true, status: 'COMPLETED' } });
     await follow.sweep();
-    expect((await read(ticket.id)).status).toBe('WORKING');
-    await new Promise((resolve) => { setTimeout(resolve, 20); });
-    await prisma.returnRequest.update({ where: { id: back.id }, data: { adminNotes: 'اتحاسب' } });
-    await follow.sweep();
-    expect((await read(ticket.id)).status).toBe('SOLVED');
+    expect(await state(ticket.id)).toEqual(['NEW', 'REVIEWED']);
   });
 
   test('a late order closes its ticket only when it is delivered after it', async () => {

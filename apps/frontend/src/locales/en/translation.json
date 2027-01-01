@@ -21905,9 +21905,7 @@
     },
     "returnState": {
       "PENDING": "Waiting for review",
-      "APPROVED": "Approved",
-      "REJECTED": "Rejected",
-      "COMPLETED": "Completed"
+      "REVIEWED": "Reviewed"
     },
     "events": {
       "CREATED": "{{name}} opened the ticket",

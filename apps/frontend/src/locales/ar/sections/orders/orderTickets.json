@@ -73,9 +73,7 @@
   },
   "returnState": {
     "PENDING": "مستني مراجعة",
-    "APPROVED": "اتوافق عليه",
-    "REJECTED": "اترفض",
-    "COMPLETED": "خلص"
+    "REVIEWED": "اتراجع"
   },
   "events": {
     "CREATED": "{{name}} فتح التيكت",

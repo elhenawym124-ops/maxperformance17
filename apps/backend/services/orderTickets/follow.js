@@ -15,7 +15,10 @@ const codesOf = (order) => [order.orderNumber, order.turboTrackingNumber, order.
 
 const isExchangeOf = (row) => {
   try {
-    return JSON.parse(row.metadata)?.originalOrderId === row.originalId;
+    const made = JSON.parse(row.metadata);
+    // Some forms send the number of the first order without its id.
+    return made?.originalOrderId
+      ? made.originalOrderId === row.originalId : made?.originalOrderNumber === row.originalNumber;
   } catch {
     return false;
   }
@@ -24,16 +27,19 @@ const isExchangeOf = (row) => {
 /** Exchange orders made for these tickets' orders after the ticket was opened. Same customer, so an index serves it. */
 const exchangesOf = async (prisma, ids) => {
   const rows = await prisma.$queryRawUnsafe(
-    `SELECT t."id" AS "ticketId", t."orderId" AS "originalId", o."id", o."orderNumber", o."metadata"
+    `SELECT t."id" AS "ticketId", t."orderId" AS "originalId", original."orderNumber" AS "originalNumber", o."id", o."orderNumber", o."metadata"
      FROM "order_tickets" t
      JOIN "orders" original ON original."id" = t."orderId"
      JOIN "orders" o ON o."customerId" = original."customerId" AND o."companyId" = t."companyId"
      WHERE t."id" = ANY($1::text[]) AND o."id" <> t."orderId" AND o."createdAt" >= t."createdAt"
-       AND strpos(o."metadata", t."orderId") > 0`,
+       AND (strpos(o."metadata", t."orderId") > 0 OR strpos(o."metadata", original."orderNumber") > 0)`,
     ids,
   );
   return rows.filter(isExchangeOf);
 };
+
+/** Making an exchange also writes a row among the returns. It is the exchange, not a second thing. */
+const isExchangeRow = (row) => row.returnType?.code === 'EXCHANGE' || String(row.adminNotes || '').includes('"type":"exchange"');
 
 /** Writes down the return, exchange or carrier ticket that appeared for these tickets. Returns how many were new. */
 const linkFound = async (prisma, tickets) => {
@@ -43,7 +49,8 @@ const linkFound = async (prisma, tickets) => {
   const [known, returns, exchanges, carrier] = await Promise.all([
     prisma.orderTicketLink.findMany({ where: { ticketId: { in: tickets.map((ticket) => ticket.id) } } }),
     prisma.returnRequest.findMany({
-      where: { orderId: { in: orderIds } }, select: { id: true, orderId: true, companyId: true },
+      where: { orderId: { in: orderIds } },
+      select: { id: true, orderId: true, companyId: true, createdAt: true, adminNotes: true, returnType: { select: { code: true } } },
     }),
     exchangesOf(prisma, tickets.map((ticket) => ticket.id)),
     prisma.carrierTicket.findMany({
@@ -60,7 +67,7 @@ const linkFound = async (prisma, tickets) => {
   for (const ticket of tickets) {
     const codes = codesOf(ticket.order);
     const found = [
-      ...returns.filter((row) => row.orderId === ticket.orderId && row.companyId === ticket.companyId)
+      ...returns.filter((row) => row.orderId === ticket.orderId && row.companyId === ticket.companyId && !isExchangeRow(row))
         .map((row) => ({ kind: 'RETURN', targetId: row.id })),
       ...exchanges.filter((row) => row.ticketId === ticket.id)
         .map((row) => ({ kind: 'EXCHANGE', targetId: row.id, label: row.orderNumber })),
@@ -81,11 +88,15 @@ const linkFound = async (prisma, tickets) => {
         data: { kind: link.kind, targetId: link.targetId }, actorName: SYSTEM,
       })),
     });
-    // Something was started, so somebody is on it.
-    const { count: started } = await prisma.orderTicket.updateMany({
-      where: { id: ticket.id, status: 'NEW' }, data: { status: 'WORKING' },
-    });
-    if (started) ticket.status = 'WORKING';
+    // Something was started for it, so somebody is on it. A return that was there before the ticket says nothing.
+    const startedNow = found.some((link) => link.kind !== 'RETURN'
+      || returns.some((row) => row.id === link.targetId && row.createdAt >= ticket.createdAt));
+    if (startedNow) {
+      const { count: started } = await prisma.orderTicket.updateMany({
+        where: { id: ticket.id, status: 'NEW' }, data: { status: 'WORKING' },
+      });
+      if (started) ticket.status = 'WORKING';
+    }
     notify.changed(ticket);
   }
   return added;
@@ -118,40 +129,24 @@ const wake = async (prisma, ticket, text, now) => {
   return moved;
 };
 
-/** Why each of these tickets is finished, by ticket id. Only what happened after the ticket was opened counts. */
+/**
+ * Why each of these tickets is finished, by ticket id. Only what happened after the ticket was opened counts.
+ * A return never closes one: nothing in the returns says the customer got the money, so a person does.
+ */
 const finished = async (prisma, tickets) => {
   const reasons = new Map();
   const ids = (kinds) => tickets.filter((ticket) => kinds.includes(ticket.kind));
 
   const swaps = ids(['EXCHANGE', 'DAMAGED']);
-  const back = ids(['RETURN']);
-  const links = swaps.length || back.length
-    ? await prisma.orderTicketLink.findMany({ where: { ticketId: { in: [...swaps, ...back].map((ticket) => ticket.id) } } })
-    : [];
-  const targets = (list, kind) => links.filter((link) => link.kind === kind
-    && list.some((ticket) => ticket.id === link.ticketId)).map((link) => link.targetId);
-
-  const swapIds = targets(swaps, 'EXCHANGE');
-  if (swapIds.length) {
-    const delivered = await prisma.order.findMany({
-      where: { id: { in: swapIds }, status: 'DELIVERED' }, select: { id: true },
-    });
+  const links = swaps.length ? await prisma.orderTicketLink.findMany({
+    where: { kind: 'EXCHANGE', ticketId: { in: swaps.map((ticket) => ticket.id) } },
+  }) : [];
+  if (links.length) {
+    const delivered = new Set((await prisma.order.findMany({
+      where: { id: { in: links.map((link) => link.targetId) }, status: 'DELIVERED' }, select: { id: true },
+    })).map((order) => order.id));
     for (const link of links) {
-      if (link.kind === 'EXCHANGE' && delivered.some((order) => order.id === link.targetId)
-        && swaps.some((ticket) => ticket.id === link.ticketId)) reasons.set(link.ticketId, 'البديل اتسلّم للعميل');
-    }
-  }
-
-  const returnIds = targets(back, 'RETURN');
-  if (returnIds.length) {
-    const done = await prisma.returnRequest.findMany({
-      where: { id: { in: returnIds }, status: 'COMPLETED' }, select: { id: true, updatedAt: true },
-    });
-    for (const ticket of back) {
-      const own = links.filter((link) => link.ticketId === ticket.id).map((link) => link.targetId);
-      if (done.some((row) => own.includes(row.id) && row.updatedAt > ticket.createdAt)) {
-        reasons.set(ticket.id, 'المرتجع خلص');
-      }
+      if (delivered.has(link.targetId)) reasons.set(link.ticketId, 'البديل اتسلّم للعميل');
     }
   }
 
