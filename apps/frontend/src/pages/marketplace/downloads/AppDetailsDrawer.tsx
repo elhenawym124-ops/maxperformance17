@@ -247,7 +247,7 @@ export const AppDetailsDrawer: React.FC<AppDetailsDrawerProps> = ({
                   <div key={i} className="text-[11px] space-y-1">
                     <div className="flex items-center gap-2">
                       <span className="font-mono font-bold text-foreground">{log.version}</span>
-                      <span className="text-muted-foreground font-mono text-[10px]">({log.date})</span>
+                      <span className="text-muted-foreground tabular-nums text-[10px]">({log.date})</span>
                     </div>
                     <ul className="list-disc list-inside text-muted-foreground space-y-0.5 pe-1">
                       {log.changes.map((ch, ci) => (

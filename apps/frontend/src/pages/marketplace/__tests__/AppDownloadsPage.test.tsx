@@ -30,6 +30,7 @@ vi.mock("sonner", () => ({
 describe("AppDownloadsPage", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new Error("offline")));
   });
 
   afterEach(() => {

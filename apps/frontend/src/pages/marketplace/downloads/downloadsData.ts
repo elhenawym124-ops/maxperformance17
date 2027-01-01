@@ -11,6 +11,9 @@ import {
   ScanSearch,
   Store,
 } from "lucide-react";
+import { RELEASE_NOTES } from "../../../../../agent-desktop/src/renderer/lib/releaseNotes";
+import copilotManifest from "../../../../../browser-extension/public/manifest.json";
+import clipperManifest from "../../../../../competitor-extension/manifest.json";
 
 export interface DownloadFileSpec {
   id: string;
@@ -32,6 +35,8 @@ export interface DownloadPackage {
   platform: string;
   platformEn: string;
   version: string;
+  /** Published manifest; its version and size replace the ones written here. */
+  feedUrl?: string;
   releaseDate: string;
   icon: LucideIcon;
   summary: string;
@@ -76,6 +81,7 @@ export const DOWNLOAD_PACKAGES: DownloadPackage[] = [
     platform: "أندرويد (Android 8.0+)",
     platformEn: "Android APK",
     version: "v1.1.1",
+    feedUrl: "https://maxp.online/download/latest-android-courier.json",
     releaseDate: "2026-12",
     icon: Truck,
     summary: "تطبيق أندرويد المستقل لمناديب التوصيل؛ مسح باركود فائق السرعة بالكاميرا، مشاركة الموقع أثناء فتح التطبيق، إثبات التسليم بـ OTP، وحساب عهدة الكاش COD.",
@@ -151,6 +157,7 @@ export const DOWNLOAD_PACKAGES: DownloadPackage[] = [
     platform: "أندرويد (Android 8.0+)",
     platformEn: "Android APK",
     version: "v1.1.1",
+    feedUrl: "https://maxp.online/download/latest-android-customer.json",
     releaseDate: "2026-12",
     icon: Package,
     summary: "تطبيق أندرويد للتجار والمستلمين؛ إضافة ومتابعة الطرود، تتبع حالة الشحنة خطوة بخطوة، طلبات البيك أب، وكشوف حسابات الـ COD.",
@@ -236,20 +243,21 @@ export const DOWNLOAD_PACKAGES: DownloadPackage[] = [
     categoryLabel: "سطح المكتب (AI)",
     platform: "ويندوز (Windows 10 / 11 x64)",
     platformEn: "Windows 64-bit",
-    version: "v3.4.0",
+    version: "v4.11.0",
+    feedUrl: "https://maxp.online/download/agent-studio/latest.yml",
     releaseDate: "2026-12",
     icon: Bot,
     summary: "مركز قيادة سطح المكتب لوكلاء شركاتك: محادثة بث حي، شاشة اليوم، صندوق قرارات موحّد (موافقات + أسئلة عملاء + تعلّم)، تحكم فوري بالقنوات والمهارات، وتصدير Excel وPDF.",
     primaryActionLabel: "تحميل مثبت استوديو الوكلاء",
     telemetry: {
       targetSystem: "Windows 10 / 11 (x64)",
-      primarySize: "82.9 MB",
+      primarySize: "116.3 MB",
     },
     files: [
       {
         id: "agent-setup",
         label: "مثبت استوديو الوكلاء (Setup .exe)",
-        size: "82.9 MB",
+        size: "116.3 MB",
         url: "https://maxp.online/download/MaxP-Agent-Studio-Setup.exe",
         extension: ".exe",
         isPrimary: true,
@@ -276,35 +284,11 @@ export const DOWNLOAD_PACKAGES: DownloadPackage[] = [
       ],
       pairingNotes: "سجل الدخول بنفس بريدك وكلمة مرورك في منصة MaxP للوصول الفوري لكافة وكلاء شركتك ومحادثاتهم واعتماداتهم.",
       changelog: [
-        {
-          version: "v3.4.0",
-          date: "2026-12",
-          changes: [
-            "محرر تفاعلي لقص منطقة الشاشة وطمس البيانات الحساسة (Region Snip + Blur) قبل الإرفاق في شات الديسكتوب.",
-            "اكتشاف وتشغيل أدوات خوادم MCP المحلية (stdio) من داخل الشات بموافقة التاجر وإرفاق نتائجها مباشرة.",
-            "إظهار ملاحظات تدقيق جودة الوكلاء (audit/findings) داخل تبويب «مراجعات وتعلّم» بجانب التعارضات ومقترحات Hermes.",
-            "تزامن كامل على الويب: لوحة المخرجات (Artifacts Pane) وقائمة الإشارات الموسّعة (@وكيل / @حملة / @شحنة) داخل شات الويب.",
-          ],
-        },
-        {
-          version: "v3.3.0",
-          date: "2026-12",
-          changes: [
-            "لوحة المخرجات والملفات (Artifacts Pane) بجانب المحادثة لمعاينة الجداول والبطاقات والصور وتصديرها فورًا لـ Excel.",
-            "أدوات تشغيل حقيقية لإرسال البريد عبر SMTP (بموافقة إلزامية)، وقراءة مجلدات Google Drive وتقاويم Google Calendar.",
-            "ترقية شاشة اتصالات الديسكتوب بعرض عنوان البريد الوارد المعزول للشركة واختبار Ping المباشر لخوادم Remote MCP ودعم SMTP.",
-          ],
-        },
-        {
-          version: "v3.2.0",
-          date: "2026-12",
-          changes: [
-            "إرفاق مباشر لملفات المجلد المحلي الآمن وقص منطقة الشاشة (Region Snip) من داخل شات الديسكتوب + اختصار «وجّه الفريق كله» في شاشة اليوم.",
-            "تفعيل تنفيذي كامل لسياسات الثقة التلقائية، محفزات الأحداث (بما فيها تغيّر أسعار المنافسين)، وبوابة الحماية ضد SSRF.",
-            "أدوات AI-Service حقيقية لقراءة Google Sheets والبريد الوارد المعزول وخوادم Remote MCP (مع بوابة موافقات إلزامية).",
-            "تزامن كامل على الويب: اعتماد جماعي وسياسات الثقة، منشئ Event Triggers، مركز اتصالات الشركة، وتتبع أدوات AG-UI وبطاقات A2UI.",
-          ],
-        },
+        ...RELEASE_NOTES.map((note) => ({
+          version: `v${note.version}`,
+          date: note.date,
+          changes: note.highlights.map((h) => h.title),
+        })),
         {
           version: "v3.1.0",
           date: "2026-12",
@@ -488,6 +472,7 @@ export const DOWNLOAD_PACKAGES: DownloadPackage[] = [
     platform: "ويندوز (Windows 10 / 11 x64)",
     platformEn: "Windows 64-bit",
     version: "v0.1.5",
+    feedUrl: "https://maxp.online/download/cashier/latest.yml",
     releaseDate: "2026-12",
     icon: Store,
     summary: "بيع وإيصالات وورديات للمحل، وطاولات وتذاكر مطبخ للمطعم والكافيه، ويستمر البيع إذا انقطع الإنترنت.",
@@ -571,21 +556,22 @@ export const DOWNLOAD_PACKAGES: DownloadPackage[] = [
     categoryLabel: "سطح المكتب",
     platform: "ويندوز (Windows 10 / 11 x64)",
     platformEn: "Windows 64-bit",
-    version: "v1.0.110",
+    version: "v1.0.111",
+    feedUrl: "https://maxp.online/download/latest.yml",
     releaseDate: "2026-12",
     icon: Monitor,
     summary: "تسجيل دقيق لساعات العمل والإنتاجية مع طابور تخزين محلي يعمل دون اتصال بالإنترنت وتحديثات تلقائية صامتة.",
     primaryActionLabel: "تحميل مثبت البرنامج",
     telemetry: {
       targetSystem: "Windows 10 / 11 (x64)",
-      primarySize: "80.1 MB",
+      primarySize: "80.5 MB",
       ramConsumption: "< 45 MB RAM",
     },
     files: [
       {
         id: "win-setup",
         label: "مثبت البرنامج (Setup .exe)",
-        size: "80.1 MB",
+        size: "80.5 MB",
         url: "https://maxp.online/download/MaxP-Workspace-Setup.exe",
         extension: ".exe",
         isPrimary: true,
@@ -641,7 +627,7 @@ export const DOWNLOAD_PACKAGES: DownloadPackage[] = [
     categoryLabel: "إضافة متصفح",
     platform: "Chrome / Edge",
     platformEn: "Chrome / Edge (MV3)",
-    version: "v2.0.1",
+    version: `v${copilotManifest.version}`,
     releaseDate: "2026-12",
     icon: Puzzle,
     summary: "محادثة وكلاء MaxP من اللوحة الجانبية للمتصفح، مع السماح للوكيل بفتح وقراءة وتعبئة الصفحات على المواقع التي تحددها أنت فقط.",
@@ -711,7 +697,7 @@ export const DOWNLOAD_PACKAGES: DownloadPackage[] = [
     categoryLabel: "إضافة متصفح",
     platform: "Chrome / Edge",
     platformEn: "Chrome / Edge (MV3)",
-    version: "v1.0.0",
+    version: `v${clipperManifest.version}`,
     releaseDate: "2026-12",
     icon: ScanSearch,
     summary: "حفظ إعلانات المنافسين من Meta Ad Library و TikTok Creative Center في ملف الإعلانات، والتقاط صفحات أسعارهم من متصفحك.",
@@ -765,6 +751,7 @@ export const DOWNLOAD_PACKAGES: DownloadPackage[] = [
     platform: "أندرويد (Android 7.0+)",
     platformEn: "Android APK",
     version: "v1.3.1",
+    feedUrl: "https://maxp.online/download/latest-android.json",
     releaseDate: "2026-12",
     icon: Smartphone,
     summary: "تسجيل الحضور بالموقع، والمحادثات والطلبات والمهام، مع إشعارات فورية على الهاتف.",
@@ -822,7 +809,8 @@ export const DOWNLOAD_PACKAGES: DownloadPackage[] = [
     categoryLabel: "بوابات التعليم",
     platform: "أندرويد (Android 8.0+)",
     platformEn: "Android APK",
-    version: "v1.0.0",
+    version: "v1.1.1",
+    feedUrl: "https://maxp.online/download/latest-android-parent.json",
     releaseDate: "2026-11",
     icon: Smartphone,
     summary: "تطبيق مستقل لأولياء الأمور والمدرسين والطلاب؛ تنبيهات فورية للحضور والحصص والنتائج، والتبديل السريع بين أكثر من مركز تعليمي.",

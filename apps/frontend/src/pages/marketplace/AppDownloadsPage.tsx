@@ -2,8 +2,9 @@ import React, { useState, useMemo } from "react";
 import { toast } from "sonner";
 import { useAuth } from "@/hooks/useAuthSimple";
 import { IosInstallModal } from "@/components/common/IosInstallModal";
-import { DOWNLOAD_PACKAGES, type DownloadPackage } from "./downloads/downloadsData";
+import { DOWNLOAD_PACKAGES } from "./downloads/downloadsData";
 import { AppDetailsDrawer } from "./downloads/AppDetailsDrawer";
+import { useLiveReleases } from "./downloads/useLiveReleases";
 import { usePlatformDetect } from "./downloads/usePlatformDetect";
 import { AppDownloadsHeader } from "./components/downloads/AppDownloadsHeader";
 import { AppDownloadsTelemetryStrip } from "./components/downloads/AppDownloadsTelemetryStrip";
@@ -24,10 +25,12 @@ export const AppDownloadsPage: React.FC = () => {
   const [activeTab, setActiveTab] = useState<DownloadsPlatformTab>("all");
   const [searchQuery, setSearchQuery] = useState("");
   const [viewMode, setViewMode] = useState<"grid" | "list">("grid");
-  const [selectedDrawerPkg, setSelectedDrawerPkg] = useState<DownloadPackage | null>(null);
+  const [selectedId, setSelectedId] = useState<string | null>(null);
   const [showIosModal, setShowIosModal] = useState(false);
 
   const { os, osLabel, isStandalone } = usePlatformDetect();
+  const packages = useLiveReleases(DOWNLOAD_PACKAGES);
+  const workspaceSize = packages.find((p) => p.id === "windows-monitor")?.telemetry.primarySize ?? "";
 
   const companyToken = (user?.company as any)?.id || (user as any)?.companyId || "";
   const companyName = (user?.company as any)?.name || "المنشأة";
@@ -90,7 +93,7 @@ https://maxp.online (تثبيت فوري عبر متصفح Safari - إضافة �
   };
 
   const filteredPackages = useMemo(() => {
-    return DOWNLOAD_PACKAGES.filter((pkg) => {
+    return packages.filter((pkg) => {
       if (activeTab === "desktop" && pkg.category !== "desktop") {
         return false;
       }
@@ -119,7 +122,7 @@ https://maxp.online (تثبيت فوري عبر متصفح Safari - إضافة �
 
       return haystack.includes(q);
     });
-  }, [activeTab, searchQuery]);
+  }, [packages, activeTab, searchQuery]);
 
   const tabCounts = useMemo(() => {
     return {
@@ -142,6 +145,7 @@ https://maxp.online (تثبيت فوري عبر متصفح Safari - إضافة �
 
         <AppDownloadsTelemetryStrip
           osLabel={osLabel}
+          desktopSize={workspaceSize}
           isStandalone={isStandalone}
           companyToken={companyToken}
           copiedToken={copiedToken}
@@ -164,7 +168,7 @@ https://maxp.online (تثبيت فوري عبر متصفح Safari - إضافة �
           filteredPackages={filteredPackages}
           viewMode={viewMode}
           companyToken={companyToken}
-          onOpenDetails={(pkg) => setSelectedDrawerPkg(pkg)}
+          onOpenDetails={(pkg) => setSelectedId(pkg.id)}
           onOpenIosModal={() => setShowIosModal(true)}
           onResetFilters={() => {
             setActiveTab("all");
@@ -173,9 +177,9 @@ https://maxp.online (تثبيت فوري عبر متصفح Safari - إضافة �
         />
 
         <AppDetailsDrawer
-          pkg={selectedDrawerPkg}
-          isOpen={Boolean(selectedDrawerPkg)}
-          onClose={() => setSelectedDrawerPkg(null)}
+          pkg={packages.find((p) => p.id === selectedId) ?? null}
+          isOpen={Boolean(selectedId)}
+          onClose={() => setSelectedId(null)}
           companyToken={companyToken}
         />
 

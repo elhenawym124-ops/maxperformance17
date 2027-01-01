@@ -3,6 +3,7 @@ import { Download, Laptop, Smartphone, Key, Check, Copy } from "lucide-react";
 
 interface AppDownloadsTelemetryStripProps {
   osLabel: string;
+  desktopSize: string;
   isStandalone: boolean;
   companyToken: string;
   copiedToken: boolean;
@@ -13,6 +14,7 @@ interface AppDownloadsTelemetryStripProps {
 
 export function AppDownloadsTelemetryStrip({
   osLabel,
+  desktopSize,
   isStandalone,
   companyToken,
   copiedToken,
@@ -72,7 +74,7 @@ export function AppDownloadsTelemetryStrip({
           </span>
         </div>
         <span className="text-[11px] text-muted-foreground mt-0.5 font-mono tabular-nums block" dir="ltr">
-          84.1&nbsp;MB (.exe) + 114.8&nbsp;MB (.zip)
+          {desktopSize} (.exe)
         </span>
       </div>
 
