@@ -210,6 +210,7 @@ model Company {
   preparationBatches             OrderPreparationBatch[]
   preparationBatchOrders         OrderPreparationBatchOrder[]
   orderStockLines                OrderStockLine[]
+  orderTickets                   OrderTicket[]
   orderWorkflowAuditLogs         OrderWorkflowAuditLog[]
   orderConfirmationSettings      OrderConfirmationSettings?
   orderAssignments               OrderAssignment[]

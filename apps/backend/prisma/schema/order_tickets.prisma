@@ -1,0 +1,72 @@
+/// One problem on one order, followed until it is solved. It never does the work itself: the return, the exchange
+/// order and the carrier ticket stay where they are, and OrderTicketLink points to them.
+model OrderTicket {
+  id                String             @id @default(cuid())
+  companyId         String
+  number            Int
+  orderId           String
+  kind              String             // LATE / EXCHANGE / DAMAGED / RETURN / COURIER / MONEY / OTHER
+  status            String             @default("NEW") // NEW / WORKING / WAITING / SOLVED
+  waitingFor        String?            // CUSTOMER / CARRIER / WAREHOUSE
+  waitingSince      DateTime?
+  note              String?
+  source            String             @default("STAFF") // STAFF / CHAT / AGENT / SYSTEM / CUSTOMER
+  conversationId    String?
+  assignedTo        String?
+  assignedToName    String?
+  dueAt             DateTime
+  overdueNotifiedAt DateTime?
+  resolution        String?
+  solvedAt          DateTime?
+  solvedBy          String?
+  solvedByName      String?
+  createdBy         String?
+  createdByName     String?
+  createdAt         DateTime           @default(now())
+  updatedAt         DateTime           @updatedAt
+  company           Company            @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  order             Order              @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  events            OrderTicketEvent[]
+  links             OrderTicketLink[]
+
+  @@unique([companyId, number])
+  @@index([companyId, status, dueAt])
+  @@index([companyId, assignedTo, status])
+  @@index([orderId, status])
+  @@index([status, dueAt])
+  @@map("order_tickets")
+}
+
+/// What happened on a ticket, in order. Rows are only added.
+model OrderTicketEvent {
+  id        String      @id @default(cuid())
+  companyId String
+  ticketId  String
+  type      String      // CREATED / NOTE / STATUS / ASSIGNED / DUE / LINK / SOLVED / REOPENED
+  text      String?
+  data      Json?
+  actorId   String?
+  actorName String?
+  createdAt DateTime    @default(now())
+  ticket    OrderTicket @relation(fields: [ticketId], references: [id], onDelete: Cascade)
+
+  @@index([ticketId, createdAt])
+  @@map("order_ticket_events")
+}
+
+/// The return, exchange order or carrier ticket that was started for a ticket.
+model OrderTicketLink {
+  id        String      @id @default(cuid())
+  companyId String
+  ticketId  String
+  kind      String      // RETURN / EXCHANGE / CARRIER
+  targetId  String      // return_requests.id / orders.id / the carrier's own ticket number
+  label     String?
+  provider  String?
+  createdAt DateTime    @default(now())
+  ticket    OrderTicket @relation(fields: [ticketId], references: [id], onDelete: Cascade)
+
+  @@unique([ticketId, kind, targetId])
+  @@index([kind, targetId])
+  @@map("order_ticket_links")
+}
