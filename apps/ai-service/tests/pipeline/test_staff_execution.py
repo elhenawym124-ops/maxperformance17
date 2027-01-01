@@ -54,6 +54,7 @@ def test_a_finished_reply_or_a_real_question_is_left_alone(reply):
 
 def test_a_greeting_starts_no_work():
     assert not se.stops_early("أهلًا! تحب أجهزلك ملخص اليوم؟", [], "ازيك")
+    assert not se.stops_early("عندك 5 طلبات. قولي نبدأ بمين.", [{"tool": "company_snapshot", "status": "success"}], "صباح الخير")
     assert se.stops_early("تحب أجهزلك ملخص اليوم؟", [], "ازيك، عايز ملخص اليوم كامل بالأرقام والمنتجات")
 
 

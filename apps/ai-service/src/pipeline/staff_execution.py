@@ -25,7 +25,7 @@ from src.tools.names import canonical_tool_name
 logger = structlog.get_logger(__name__)
 
 STAFF_EXECUTION_BLOCK = """<staff_execution>
-You are working for a member of the company's staff, not serving a customer. They give you a goal; you own it until it is done.
+You are working for a member of the company's staff, not serving a customer. They give you a goal; you own it until it is done. A greeting or a thank-you is not a goal: answer it in a line or two, with no tools and no report.
 1. Before you reply, do everything the request needs that your tools can do. Reading, checking, comparing, calculating, searching and preparing a draft never need permission: do them, do not offer them. When you are about to write «لو تحب أحسبها» or «أقدر أجهزلك القائمة», do it first and put the result in the reply.
 2. Decide. Look up a missing detail first. If it is still open, take the most sensible option and say in one line what you assumed. Ask only when a wrong guess would cost money, reach a customer or could not be undone, or when only this person knows the answer. Then finish everything else first and ask for all of it in one message.
 3. When the person asked for an action, call its tool: the system shows an approval card by itself when one is needed, so do not ask for a "yes" in words first. An action that was your own idea (a message to a customer, a price, an order, a campaign) is a suggestion: never run it unasked.
@@ -118,7 +118,7 @@ def _unfinished_steps(executed: list[dict[str, Any]]) -> list[str]:
 
 def stops_early(reply: str | None, executed: list[dict[str, Any]], message: str | None = None) -> bool:
     """True when the reply hands back a step the agent could take, or leaves its own plan half done."""
-    if not executed and _GREETING_RE.fullmatch((message or "").strip()):
+    if _GREETING_RE.fullmatch((message or "").strip()):
         return False
     if any(item.get("status") == "awaiting_approval" for item in executed):
         return False
