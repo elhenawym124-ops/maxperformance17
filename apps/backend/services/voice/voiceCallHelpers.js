@@ -94,62 +94,22 @@ function nextWindowStart(settings = {}, now = new Date()) {
 }
 
 /**
- * Safely resolve Voice API credentials from PostgreSQL (public.ai_keys)
- * Strictly conforms to platform security law: never read AI keys from .env
+ * What a real call needs: the provider's key and the number we call from. Null while either is missing.
+ * Only a key of this very company counts. A platform key would let every merchant call at our expense.
  */
-async function resolveVoiceCredentials(companyId, provider = 'VAPI') {
-  const prisma = getSharedPrismaClient();
-  const providerUpper = String(provider).toUpperCase();
-
-  try {
-    const rows = await prisma.$queryRawUnsafe(
-      `SELECT id, "apiKey", name, "keyType", "companyId" 
-       FROM public.ai_keys 
-       WHERE ("companyId" = $1 OR "keyType" = 'CENTRAL')
-         AND (provider::text ILIKE $2 OR name ILIKE $3)
-         AND "isActive" = true 
-       ORDER BY priority ASC LIMIT 1`,
-      companyId,
-      `%${providerUpper}%`,
-      `%${providerUpper}%`
-    );
-
-    if (rows && rows.length > 0) {
-      return {
-        apiKey: rows[0].apiKey,
-        keyId: rows[0].id,
-        keyName: rows[0].name,
-      };
-    }
-  } catch (error) {
-    console.warn('[VOICE-CALL] Could not resolve key from ai_keys:', error.message);
-  }
-
-  try {
-    const company = await prisma.company.findUnique({
-      where: { id: companyId },
-      select: { settings: true },
-    });
-    if (company?.settings) {
-      const parsedSettings = typeof company.settings === 'string' ? JSON.parse(company.settings) : company.settings;
-      const voiceConfig = parsedSettings.voiceIntegration || parsedSettings.vapi || {};
-      if (voiceConfig.apiKey) {
-        return { apiKey: voiceConfig.apiKey, keyId: 'company_settings', keyName: 'Company Voice Key' };
-      }
-    }
-  } catch (err) {
-    console.warn('[VOICE-CALL] Could not read company settings:', err.message);
-  }
-
-  return null;
-}
-
-/** What a real call needs: the provider's key (public.ai_keys) and the number we call from. Null while either is missing. */
 async function resolveRealCalling(companyId) {
-  const phoneNumberId = process.env.VAPI_PHONE_NUMBER_ID;
-  if (!phoneNumberId) return null;
-  const credentials = await resolveVoiceCredentials(companyId, 'VAPI');
-  return credentials?.apiKey ? { apiKey: credentials.apiKey, phoneNumberId } : null;
+  const prisma = getSharedPrismaClient();
+  const [company, key] = await Promise.all([
+    prisma.company.findUnique({ where: { id: companyId }, select: { settings: true } }),
+    prisma.aiKey.findFirst({
+      where: { companyId, isActive: true, name: { contains: 'vapi', mode: 'insensitive' } },
+      orderBy: { priority: 'asc' },
+      select: { apiKey: true },
+    }),
+  ]);
+  const settings = typeof company?.settings === 'string' ? JSON.parse(company.settings || '{}') : (company?.settings || {});
+  const phoneNumberId = settings.voiceSettings?.phoneNumberId;
+  return key?.apiKey && phoneNumberId ? { apiKey: key.apiKey, phoneNumberId } : null;
 }
 
 module.exports = {
@@ -157,6 +117,5 @@ module.exports = {
   normalizeCallingPhone,
   isCallingWindowPermitted,
   nextWindowStart,
-  resolveVoiceCredentials,
   resolveRealCalling,
 };

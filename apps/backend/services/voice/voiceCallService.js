@@ -12,7 +12,6 @@ const {
   normalizeCallingPhone,
   isCallingWindowPermitted,
   nextWindowStart,
-  resolveVoiceCredentials,
   resolveRealCalling,
 } = require('./voiceCallHelpers');
 const { CALL_URL, buildCallRequest, createCallSecret } = require('./vapiCall');
@@ -656,7 +655,6 @@ module.exports = {
   normalizeCallingPhone,
   isCallingWindowPermitted,
   nextWindowStart,
-  resolveVoiceCredentials,
   dispatchOrderConfirmationCall,
   handleVoiceToolCall,
   handleVoiceCallCompleted,

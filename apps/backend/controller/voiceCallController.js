@@ -287,6 +287,7 @@ async function updateVoiceSettings(req, res) {
       'intervalMinutes',
       'provider',
       'simulatedOutcome',
+      'phoneNumberId',
     ];
 
     const payload = {};

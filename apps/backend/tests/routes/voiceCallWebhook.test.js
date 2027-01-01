@@ -1,6 +1,4 @@
 /** A whole AI call with the provider replaced: we dial, it answers with what the customer said. */
-process.env.VAPI_PHONE_NUMBER_ID = 'pn_test';
-
 const ledger = new Map();
 const unique = () => Object.assign(new Error('Unique constraint'), { code: 'P2002' });
 const mockPrisma = {
@@ -19,7 +17,7 @@ const mockPrisma = {
     delete: jest.fn(async ({ where }) => ledger.delete(where.idempotencyKey)),
   },
   aiRuntimeQueueJob: { findUnique: jest.fn().mockResolvedValue(null), updateMany: jest.fn().mockResolvedValue({ count: 0 }) },
-  $queryRawUnsafe: jest.fn(),
+  aiKey: { findFirst: jest.fn() },
   $transaction: jest.fn((run) => run(mockPrisma)),
 };
 jest.mock('../../services/sharedDatabase', () => ({ getSharedPrismaClient: jest.fn(() => mockPrisma), safeQuery: jest.fn((run) => run()) }));
@@ -57,10 +55,10 @@ beforeEach(() => {
   const noon = new Date();
   const hour = Number(new Intl.DateTimeFormat('en-GB', { timeZone: 'Africa/Cairo', hour: '2-digit', hourCycle: 'h23' }).format(noon));
   mockPrisma.company.findUnique.mockResolvedValue({
-    name: 'متجر التجربة', timezone: 'Africa/Cairo', settings: JSON.stringify({ voiceSettings: { provider: 'VAPI', startHour: hour, endHour: (hour + 2) % 24 } }),
+    name: 'متجر التجربة', timezone: 'Africa/Cairo', settings: JSON.stringify({ voiceSettings: { provider: 'VAPI', phoneNumberId: 'pn_test', startHour: hour, endHour: (hour + 2) % 24 } }),
   });
   mockPrisma.order.findFirst.mockResolvedValue(order);
-  mockPrisma.$queryRawUnsafe.mockResolvedValue([{ id: 'k1', apiKey: 'provider-key', name: 'VAPI' }]);
+  mockPrisma.aiKey.findFirst.mockResolvedValue({ apiKey: 'provider-key' });
   axios.post.mockResolvedValue({ data: { id: 'call_1', status: 'queued' } });
   ['error', 'warn', 'log'].forEach((level) => jest.spyOn(console, level).mockImplementation(() => {}));
 });
@@ -79,10 +77,12 @@ describe('starting a call', () => {
   });
 
   test('never pretends: real calls without a key or a number are refused', async () => {
-    mockPrisma.$queryRawUnsafe.mockResolvedValue([]);
+    mockPrisma.aiKey.findFirst.mockResolvedValue(null);
     await expect(dial()).rejects.toThrow('لسه مش متاحة');
     expect(axios.post).not.toHaveBeenCalled();
     expect(mockPrisma.order.update).not.toHaveBeenCalled();
+    // A key of the platform or of another company is never used for this one.
+    expect(mockPrisma.aiKey.findFirst.mock.calls[0][0].where.companyId).toBe('comp_1');
   });
 
   test('a call the provider refused can be tried again', async () => {
