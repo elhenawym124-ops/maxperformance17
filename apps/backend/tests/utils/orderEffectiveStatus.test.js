@@ -75,6 +75,17 @@ describe('utils/orderEffectiveStatus', () => {
         })
       ).toBe('SHIPPED');
     });
+
+    test('out-for-delivery, partial delivery, final shortage and lost stay terminal', () => {
+      for (const status of ['OUT_FOR_DELIVERY', 'PARTIALLY_DELIVERED', 'SHORTAGE_FAILED', 'LOST']) {
+        expect(
+          computeEffectiveOrderStatus({
+            status,
+            metadata: JSON.stringify({ preparationStatus: 'PREPARING' }),
+          })
+        ).toBe(status);
+      }
+    });
   });
 
   describe('getMappedRegularOrderStatus', () => {
@@ -100,6 +111,10 @@ describe('utils/orderEffectiveStatus', () => {
       const counts = await getEffectiveOrderStatusCounts(prisma, 'comp_1');
       expect(prisma.$queryRawUnsafe).toHaveBeenCalledTimes(1);
       expect(counts).toEqual({ PENDING: 12, DELAYED_WITH_CAPTAIN: 3 });
+      const sql = prisma.$queryRawUnsafe.mock.calls[0][0];
+      expect(sql).toContain("'PARTIALLY_DELIVERED'");
+      expect(sql).toContain("'SHORTAGE_FAILED'");
+      expect(sql).toContain("'OUT_FOR_DELIVERY'");
     });
 
     test('normalizes empty effective status to PENDING', async () => {

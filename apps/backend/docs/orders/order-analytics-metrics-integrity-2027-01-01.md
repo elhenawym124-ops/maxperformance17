@@ -16,3 +16,12 @@ Fixed the inconsistencies found on `/orders/analytics` (last 30 days and previou
 - Frontend Jest: `analyticsCalculations.test.ts`, `OrdersAnalyticsData.test.ts` (12/12 passed).
 - Frontend Vitest: `OrdersAnalytics.test.tsx`, `OrdersMetricsStrip.test.tsx` (8/8 passed).
 - Local browser verification against the production-proxied fixture: bucket sum 10 orders / 16 pieces, COD 1,200 vs total realized 1,500, in-transit value 800, lost value 350, lifecycle includes `WITH_THE_CAPTAIN` with 2 pieces, zero console/network errors.
+
+## Terminal Failure and Shipping-Lost Follow-up
+
+- `SHORTAGE_FAILED` (عجز نهائي) and `LOST` (مفقود في الشحن) are now terminal loss statuses. They are excluded from in-transit, warehouse and pending buckets, included in the cancelled/lost bucket, and their order value is part of lost revenue.
+- `STOCK_SHORTAGE` remains an open stock-shortage status (needs procurement/follow-up), not a final loss.
+- `LOST` is also tracked separately as shipping loss: `metrics.shippingLostOrders`, `metrics.shippingLostRevenue`, and per-carrier `lostOrders` / `lostValue` (shown in the carrier row as «مفقود بالشحن»).
+- `orderEffectiveStatus` now preserves terminal/prep-complete statuses (`OUT_FOR_DELIVERY`, `PARTIALLY_DELIVERED`, `SHORTAGE_FAILED`, `REJECTED`, `FAILED`) so stale preparation metadata cannot remap them to `PROCESSING`.
+- The company dashboard stage map now places `SHORTAGE_FAILED` and `LOST` in `lost`, so dashboard sales exclude them consistently.
+- UI labels reflect the wider loss bucket: «ملغي/فاقد» and «فاقد (ملغي/مرتجع/مفقود)».

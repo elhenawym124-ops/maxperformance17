@@ -16,6 +16,8 @@ describe("OrdersLogisticsPerformance Suite", () => {
         inTransitOrders: 15,
         codCollected: 45000,
         avgDeliveryDays: 2.5,
+        lostOrders: 2,
+        lostValue: 950,
       },
     ],
     branchList: [
@@ -58,6 +60,7 @@ describe("OrdersLogisticsPerformance Suite", () => {
 
     // Carrier name
     expect(screen.getByText("بوسطة")).toBeInTheDocument();
+    expect(screen.getByText("مفقود بالشحن:")).toBeInTheDocument();
     // Payment method
     expect(screen.getAllByText("الدفع عند الاستلام (COD)")[0]).toBeInTheDocument();
   });

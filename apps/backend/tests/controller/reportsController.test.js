@@ -300,6 +300,107 @@ describe('reportsController - getDetailedOrderReport & getSalesReport', () => {
       expect(data.statusDistribution).toEqual({ READY: 2, CONFIRMED: 1, PENDING: 2 });
     });
 
+    test('treats final shortage and shipping-lost orders as terminal losses, not in transit', async () => {
+      const baseOrder = {
+        metadata: null,
+        customStatusCode: null,
+        paymentMethod: 'CASH',
+        paymentStatus: 'PENDING',
+        subtotal: 0,
+        shipping: 0,
+        governorate: 'القاهرة',
+        city: 'القاهرة',
+        turboBranchName: null,
+        turboTrackingNumber: null,
+        createdAt: new Date('2026-10-10T10:00:00Z'),
+      };
+      const turboShipment = (status) => ({
+        status,
+        cost: 50,
+        shippingCompany: { name: 'Turbo' },
+      });
+      const orders = [
+        {
+          ...baseOrder,
+          id: 'shortage',
+          orderNumber: 'ORD-SHORTAGE',
+          status: 'SHORTAGE_FAILED',
+          total: 300,
+          turboShipmentId: 'T-SHORTAGE',
+          turboShipmentStatus: 'turbo_sent',
+          shipments: [turboShipment('CANCELLED')],
+          orderItems: [{ quantity: 2 }],
+        },
+        {
+          ...baseOrder,
+          id: 'lost',
+          orderNumber: 'ORD-LOST',
+          status: 'LOST',
+          total: 500,
+          turboShipmentId: 'T-LOST',
+          turboShipmentStatus: 'lost',
+          shipments: [turboShipment('LOST')],
+          orderItems: [{ quantity: 1 }],
+        },
+        {
+          ...baseOrder,
+          id: 'transit',
+          orderNumber: 'ORD-TRANSIT',
+          status: 'SHIPPED',
+          total: 200,
+          turboShipmentId: 'T-TRANSIT',
+          turboShipmentStatus: 'in_transit',
+          shipments: [turboShipment('SHIPPED')],
+          orderItems: [{ quantity: 1 }],
+        },
+      ];
+
+      mockPrisma.order.findMany.mockResolvedValue(orders);
+      mockPrisma.guestOrder.findMany.mockResolvedValue([]);
+      mockPrisma.orderItem.aggregate.mockResolvedValue({ _sum: { quantity: 4 } });
+
+      const req = {
+        user: { companyId: 'comp-1' },
+        query: { startDate: '2026-10-10', endDate: '2026-10-10' },
+      };
+      const res = { json: jest.fn(), status: jest.fn().mockReturnThis() };
+
+      await getDetailedOrderReport(req, res);
+      const data = res.json.mock.calls[0][0].data;
+
+      expect(data.funnel).toMatchObject({
+        deliveredOrders: 0,
+        inTransitOrders: 1,
+        inTransitPieces: 1,
+        unprocessedOrders: 0,
+        cancelledOrders: 2,
+        cancelledPieces: 3,
+        returnedOrders: 0,
+      });
+      expect(data.metrics).toMatchObject({
+        cancelledOrders: 2,
+        cancelledRevenue: 800,
+        shippingLostOrders: 1,
+        shippingLostRevenue: 500,
+        pendingOrders: 1,
+      });
+      expect(data.effectiveStatusDistribution).toEqual({
+        SHORTAGE_FAILED: 1,
+        LOST: 1,
+        SHIPPED: 1,
+      });
+      const turbo = data.shippingPerformance.find((carrier) => carrier.name.includes('Turbo'));
+      expect(turbo).toMatchObject({
+        totalOrders: 3,
+        deliveredOrders: 0,
+        returnedOrders: 0,
+        inTransitOrders: 1,
+        cancelledOrders: 1,
+        lostOrders: 1,
+        lostValue: 500,
+      });
+    });
+
     test('accurately calculates duplicateStats including avoidedRevenue and topDuplicates', async () => {
       const orders = [
         {

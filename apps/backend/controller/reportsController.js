@@ -951,6 +951,8 @@ const getDetailedOrderReport = async (req, res) => {
         let pendingFulfillmentCount = 0;
         let uncollectedCodAmount = 0;
         let inTransitRevenue = 0;
+        let shippingLostOrders = 0;
+        let shippingLostRevenue = 0;
 
         let duplicateOrdersCount = 0;
         let duplicateAvoidedRevenue = 0;
@@ -1019,12 +1021,18 @@ const getDetailedOrderReport = async (req, res) => {
                                 ['DELIVERED', 'PARTIALLY_DELIVERED', 'COMPLETED'].includes(rawStatus) ||
                                 turboStatus.includes('delivered') || turboStatus.includes('remitted');
 
-            const CANCELLED_STATUSES = ['CANCELLED', 'REJECTED', 'FAILED']
+            const isShippingLost = ['LOST'].includes(effectiveStatus) ||
+                ['LOST'].includes(rawStatus) ||
+                turboStatus.includes('lost') ||
+                turboStatus.includes('مفقود');
+
+            const CANCELLED_STATUSES = ['CANCELLED', 'REJECTED', 'FAILED', 'SHORTAGE_FAILED', 'LOST']
                 .concat(treatDuplicateAsCancelled ? ['DUPLICATE_ORDER'] : []);
             const isCancelled = !isDelivered && (
                 CANCELLED_STATUSES.includes(effectiveStatus) ||
                 CANCELLED_STATUSES.includes(rawStatus) ||
-                turboStatus.includes('cancelled')
+                turboStatus.includes('cancelled') ||
+                isShippingLost
             );
 
             const isReturned = !isDelivered && !isCancelled && (
@@ -1037,6 +1045,11 @@ const getDetailedOrderReport = async (req, res) => {
                 ['SHIPPED', 'OUT_FOR_DELIVERY', 'IN_TRANSIT'].includes(effectiveStatus) ||
                 ['SHIPPED', 'OUT_FOR_DELIVERY', 'IN_TRANSIT'].includes(rawStatus) ||
                 isDelivered || isReturned;
+
+            if (isShippingLost) {
+                shippingLostOrders += 1;
+                shippingLostRevenue += total;
+            }
 
             let funnelKey = 'unprocessed';
             if (isDelivered) funnelKey = 'delivered';
@@ -1134,6 +1147,8 @@ const getDetailedOrderReport = async (req, res) => {
                         totalRevenue: 0,
                         codCollected: 0,
                         uncollectedCash: 0,
+                        lostOrders: 0,
+                        lostValue: 0,
                         lostShipping: 0
                     };
                 }
@@ -1144,6 +1159,10 @@ const getDetailedOrderReport = async (req, res) => {
                     shippingMap[carrierName].codCollected += total;
                 } else if (isReturned) {
                     shippingMap[carrierName].returnedOrders += 1;
+                    shippingMap[carrierName].lostShipping += (shipping > 0 ? shipping : 45);
+                } else if (isShippingLost) {
+                    shippingMap[carrierName].lostOrders += 1;
+                    shippingMap[carrierName].lostValue += total;
                     shippingMap[carrierName].lostShipping += (shipping > 0 ? shipping : 45);
                 } else if (isCancelled) {
                     shippingMap[carrierName].cancelledOrders += 1;
@@ -1409,6 +1428,8 @@ const getDetailedOrderReport = async (req, res) => {
                     deliveredRevenue,
                     returnedRevenue,
                     cancelledRevenue,
+                    shippingLostOrders,
+                    shippingLostRevenue,
                     codOrdersCount,
                     codOrdersRevenue,
                     codDeliveredCount,

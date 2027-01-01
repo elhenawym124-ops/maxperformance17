@@ -53,7 +53,7 @@ describe("OrdersMetricsStrip", () => {
     expect(screen.getByText("معلق بالشحن")).toBeInTheDocument();
     expect(screen.getByText("معلق بالمخزن")).toBeInTheDocument();
     expect(screen.getByText("تحتاج متابعة")).toBeInTheDocument();
-    expect(screen.getByText("ملغي")).toBeInTheDocument();
+    expect(screen.getByText("ملغي/فاقد")).toBeInTheDocument();
     expect(screen.getByText("مرتجع")).toBeInTheDocument();
   });
 

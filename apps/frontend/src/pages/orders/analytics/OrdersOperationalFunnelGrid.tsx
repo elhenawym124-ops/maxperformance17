@@ -112,15 +112,15 @@ export const OrdersOperationalFunnelGrid: React.FC<OrdersOperationalFunnelGridPr
         />
 
         <OrdersOperationalStageCard
-          title="ملغي"
-          statusKey="CANCELLED"
+          title="ملغي/فاقد"
+          statusKey="CANCELLED,SHORTAGE_FAILED,LOST"
           icon={XCircleIcon}
           percentage={cancelledPct}
           ordersCount={cancelledOrders}
           piecesCount={cancelledPieces}
-          subLabel="طلب ملغي"
-          piecesLabel="قطعة ملغاة"
-          tooltip="انقر لتصفية الطلبات الملغاة"
+          subLabel="طلب ملغي أو فاقد"
+          piecesLabel="قطعة فاقدة"
+          tooltip="انقر لتصفية الطلبات الملغاة أو الفاقدة"
           variant="rose"
           onFilterStatus={onFilterStatus}
         />

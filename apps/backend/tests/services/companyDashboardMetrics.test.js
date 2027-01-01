@@ -55,6 +55,16 @@ describe('summarizeOrders', () => {
     const { stages } = metrics.summarizeOrders([row({ status: 'DELAYED_WITH_CAPTAIN', systemStatus: 'SHIPPED' })]);
     expect(stages.find((s) => s.stage === 'shipping')).toMatchObject({ orders: 1, statuses: ['DELAYED_WITH_CAPTAIN'] });
   });
+
+  it('treats final shortage and shipping-lost orders as lost, not preparing', () => {
+    const { totals, stages } = metrics.summarizeOrders([
+      row({ status: 'SHORTAGE_FAILED', systemStatus: 'SHORTAGE_FAILED', sales: 300 }),
+      row({ status: 'LOST', systemStatus: 'LOST', sales: 400 }),
+    ]);
+    expect(stages.find((s) => s.stage === 'lost').orders).toBe(2);
+    expect(stages.find((s) => s.stage === 'preparing').orders).toBe(0);
+    expect(totals).toMatchObject({ orders: 2, sales: 0, soldOrders: 0 });
+  });
 });
 
 describe('buildTimeline', () => {

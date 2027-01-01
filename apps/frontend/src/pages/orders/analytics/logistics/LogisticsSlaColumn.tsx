@@ -104,6 +104,12 @@ export const LogisticsSlaColumn: React.FC<LogisticsSlaColumnProps> = ({
                     <span className="text-muted-foreground text-[10px]">مرتجع:</span>
                     <strong className="text-destructive dark:text-destructive font-semibold">{carrier.returnedOrders}</strong>
                   </span>
+                  {Boolean(carrier.lostOrders) && (
+                    <span className="flex items-center gap-1">
+                      <span className="text-muted-foreground text-[10px]">مفقود بالشحن:</span>
+                      <strong className="text-destructive dark:text-destructive font-semibold">{carrier.lostOrders}</strong>
+                    </span>
+                  )}
                   <span className="flex items-center gap-1">
                     <span className="text-muted-foreground text-[10px]">بالطريق:</span>
                     <strong className="text-foreground dark:dark:text-muted-foreground">{carrier.inTransitOrders}</strong>

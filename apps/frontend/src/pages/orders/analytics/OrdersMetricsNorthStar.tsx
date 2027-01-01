@@ -121,7 +121,7 @@ export const OrdersMetricsNorthStar: React.FC<OrdersMetricsNorthStarProps> = Rea
             <div
               className="h-full bg-destructive transition-all duration-300"
               style={{ width: `${cancelledPct}%` }}
-              title={`ملغي: ${cancelledOrders} (${cancelledPct}%)`}
+              title={`ملغي/فاقد: ${cancelledOrders} (${cancelledPct}%)`}
             />
             <div
               className="h-full bg-destructive transition-all duration-300"

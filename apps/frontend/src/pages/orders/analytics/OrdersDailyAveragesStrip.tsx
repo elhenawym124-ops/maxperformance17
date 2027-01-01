@@ -123,7 +123,7 @@ export const OrdersDailyAveragesStrip: React.FC<OrdersDailyAveragesStripProps> =
               <div className="p-2 sm:p-2.5 rounded-lg bg-white dark:dark:bg-muted border border-destructive/20 text-center shadow-2xs">
                 <span className="block text-[10px] font-medium text-destructive dark:text-destructive truncate flex items-center justify-center gap-0.5 mb-0.5">
                   <XMarkIcon className="h-2.5 w-2.5" />
-                  <span>ملغي يومياً</span>
+                  <span>ملغي/فاقد يومياً</span>
                 </span>
                 <span className="text-base sm:text-lg font-black tabular-nums text-destructive dark:text-destructive">
                   {avgCancelledPerDay}
@@ -201,7 +201,7 @@ export const OrdersDailyAveragesStrip: React.FC<OrdersDailyAveragesStripProps> =
                 </span>
               </div>
               <div className="flex flex-col min-w-0">
-                <span className="text-[10px] text-muted-foreground font-medium truncate">فاقد (ملغي ومرتجع)</span>
+                <span className="text-[10px] text-muted-foreground font-medium truncate">فاقد (ملغي/مرتجع/مفقود)</span>
                 <span className="font-bold tabular-nums text-destructive dark:text-destructive text-xs truncate">
                   {formatPrice(lostRevenue)}
                 </span>

@@ -11,6 +11,8 @@ export interface OrderMetrics {
   deliveredRevenue?: number;
   returnedRevenue?: number;
   cancelledRevenue?: number;
+  shippingLostOrders?: number;
+  shippingLostRevenue?: number;
   codOrdersCount?: number;
   codOrdersRevenue?: number;
   codDeliveredCount?: number;
@@ -71,6 +73,8 @@ export interface ShippingPerformance {
   codCollected: number;
   uncollectedCash?: number;
   lostShipping: number;
+  lostOrders?: number;
+  lostValue?: number;
 }
 
 export interface BranchPerformance {
