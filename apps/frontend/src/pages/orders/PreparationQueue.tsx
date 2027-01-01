@@ -7,6 +7,10 @@ import PreparationQueueDialogsContainer from "./preparation/components/Preparati
 import { usePreparationQueueController } from "./preparation/usePreparationQueueController";
 import PreparationCarrierFilterBar from "./preparation/components/PreparationCarrierFilterBar";
 import PreparationHiddenNotice from "./preparation/components/PreparationHiddenNotice";
+import { PreparationRequestsContext } from "./preparation/requests/context";
+import { usePreparationRequests } from "./preparation/requests/usePreparationRequests";
+import PreparationRequestDialog from "./preparation/requests/PreparationRequestDialog";
+import PreparationRequestsPanel from "./preparation/requests/PreparationRequestsPanel";
 
 export const PreparationQueue: React.FC = () => {
   const {
@@ -22,7 +26,10 @@ export const PreparationQueue: React.FC = () => {
     dialogsProps,
   } = usePreparationQueueController();
 
+  const requestsState = usePreparationRequests();
+
   return (
+    <PreparationRequestsContext.Provider value={requestsState}>
     <div className="space-y-3">
       {isMerchantUser ? (
         <MerchantOperationsSummary
@@ -37,12 +44,16 @@ export const PreparationQueue: React.FC = () => {
         carrierFilterSlot={<PreparationCarrierFilterBar {...carrierFilterProps} />}
       />
       <PreparationHiddenNotice {...hiddenNoticeProps} />
-      <PreparationQueueTableSection
-        selectionBarProps={selectionBarProps}
-        ordersContainerProps={ordersContainerProps}
-      />
+      <PreparationRequestsPanel>
+        <PreparationQueueTableSection
+          selectionBarProps={selectionBarProps}
+          ordersContainerProps={ordersContainerProps}
+        />
+      </PreparationRequestsPanel>
       <PreparationQueueDialogsContainer {...dialogsProps} />
+      <PreparationRequestDialog />
     </div>
+    </PreparationRequestsContext.Provider>
   );
 };
 

@@ -65,8 +65,13 @@ router.post('/', verifyToken.authenticateToken, verifyToken.requireRole(STATUS_R
       }
 
       try {
-        await orderService.updateOrderStatus(orderNumber, companyId, status, 'تحديث جماعي من ملف Excel', userId, userName);
-        results.push({ orderNumber, status, success: true });
+        const order = await orderService.updateOrderStatus(orderNumber, companyId, status, 'تحديث جماعي من ملف Excel', userId, userName);
+        results.push({
+          orderNumber,
+          status,
+          success: true,
+          ...(order?.preparationRequest ? { message: 'مستني رد التجهيز' } : {})
+        });
       } catch (error) {
         results.push({ orderNumber, status, success: false, message: error.message || 'فشل التحديث' });
       }

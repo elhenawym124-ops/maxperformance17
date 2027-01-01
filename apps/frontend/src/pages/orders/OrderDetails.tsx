@@ -1,4 +1,6 @@
 import React from "react";
+import { toast } from "sonner";
+import { useTranslation } from "react-i18next";
 import { OrderDetailsHeaderWrapper } from "./components/OrderDetailsHeaderWrapper";
 import OrderDetailsMainContent from "./components/OrderDetailsMainContent";
 import OrderDetailsSidebar from "./components/OrderDetailsSidebar";
@@ -6,6 +8,8 @@ import OrderReturnCard from "./components/OrderReturnCard";
 import { InOrderCompany } from "../../components/orders/InOrderCompany";
 import OrderCallTimeline from "../../components/orders/OrderCallTimeline";
 import { OrderDetailsModalsHost } from "./components/OrderDetailsModalsHost";
+import OrderPreparationRequestBanner from "./components/OrderPreparationRequestBanner";
+import { useOrderPrepRequests } from "./preparation/requests/useOrderPrepRequests";
 import { OrderDetailsNotFound } from "./components/OrderDetailsNotFound";
 import { useOrderDetailsController } from "./hooks/useOrderDetailsController";
 import { AreaCarrierProvider } from "../../components/ui/areaCarrier";
@@ -17,6 +21,7 @@ import {
 export { isCancellationStatus, getLatestCancellationReason };
 
 export const OrderDetails: React.FC = () => {
+  const { t } = useTranslation();
   const {
     order,
     setOrder,
@@ -89,6 +94,17 @@ export const OrderDetails: React.FC = () => {
     unlinkShipment,
     turboLoading,
   } = useOrderDetailsController();
+  const prepRequests = useOrderPrepRequests(order?.orderNumber, {
+    skip: isMerchant,
+    refreshKey: order,
+  });
+
+  const held = prepRequests.pending;
+  const canEdit = canEditOrderDetails && !held;
+  const unlessHeld = (print: () => void) => () => {
+    if (!held) return print();
+    toast.error(t(held.type === "CANCEL" ? "preparation.requests.heldCancel" : "preparation.requests.heldEdit"));
+  };
 
   if (loading) {
     return (
@@ -104,18 +120,26 @@ export const OrderDetails: React.FC = () => {
 
   return (
     <div className="w-full px-0 sm:px-6 lg:px-8 py-2 sm:py-6 pb-8">
+      <OrderPreparationRequestBanner
+        pending={prepRequests.pending}
+        rejected={prepRequests.rejected}
+        onChanged={async () => {
+          await fetchOrderDetails();
+          await prepRequests.refetch();
+        }}
+      />
       {/* Header */}
       <OrderDetailsHeaderWrapper
         order={order}
-        canEditOrderDetails={canEditOrderDetails}
-        isEditing={canEditOrderDetails && isEditing}
+        canEditOrderDetails={canEdit}
+        isEditing={canEdit && isEditing}
         setIsEditing={setIsEditing}
         updating={updating}
         editForm={editForm}
         setEditForm={setEditForm}
         saveChanges={saveChanges}
-        handlePrintInvoice={handlePrintInvoice}
-        handlePrintPreparationSlip={handlePrintPreparationSlip}
+        handlePrintInvoice={unlessHeld(handlePrintInvoice)}
+        handlePrintPreparationSlip={unlessHeld(handlePrintPreparationSlip)}
         setShowTicketModal={setShowTicketModal}
         isMerchant={isMerchant}
         canUpdateOrderStatus={canUpdateOrderStatus}
@@ -161,7 +185,7 @@ export const OrderDetails: React.FC = () => {
         {/* RIGHT COLUMN (Main Info) */}
         <OrderDetailsMainContent
           order={order}
-          canEditOrderDetails={canEditOrderDetails}
+          canEditOrderDetails={canEdit}
           isEditing={isEditing}
           editForm={editForm}
           setEditForm={setEditForm}
@@ -181,7 +205,7 @@ export const OrderDetails: React.FC = () => {
         {/* LEFT COLUMN (Sidebar) */}
         <OrderDetailsSidebar
           order={order}
-          canEditOrderDetails={canEditOrderDetails}
+          canEditOrderDetails={canEdit}
           isEditing={isEditing}
           editForm={editForm}
           setEditForm={setEditForm}
@@ -221,7 +245,7 @@ export const OrderDetails: React.FC = () => {
       {/* Action & Shipment Modals */}
       <OrderDetailsModalsHost
         order={order}
-        canEditOrderDetails={canEditOrderDetails}
+        canEditOrderDetails={canEdit}
         canUpdateOrderStatus={canUpdateOrderStatus}
         canUpdatePaymentStatus={canUpdatePaymentStatus}
         showAddProductModal={showAddProductModal}

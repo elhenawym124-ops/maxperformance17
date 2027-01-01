@@ -269,12 +269,16 @@ export const useWorkspaceOrderActions = ({
         );
 
         if ((response.data as any)?.success) {
+          const prepRequest = (response.data as any)?.data?.preparationRequest;
           const workflowPending =
             (response.data as any)?.data?.workflowStatus === "pending";
-          if (workflowPending) {
+          if (workflowPending || prepRequest) {
             setOrders(prevOrders);
             setSelectedOrderId(prevSelectedId);
-            toast.info(t("orders.workspacePendingApproval"));
+            toast.info(
+              (prepRequest && (response.data as any)?.message) ||
+                t("orders.workspacePendingApproval"),
+            );
             await fetchOrders({ silent: true });
           } else {
             const isUnconfirmed =

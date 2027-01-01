@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useCompanyApi } from "../../../services/companyApi";
 import { toast } from "sonner";
+import i18n from "../../../i18n";
 import { tToast } from "../../../utils/i18n-toast";
 import { OrderDetailsType } from "../types";
 import {
@@ -96,7 +97,13 @@ export const useOrderDetailsSave = ({
         notes: editForm.notes,
       };
 
-      await apiClient.put(`/orders-new/simple/${encodedOrderNumber}`, detailsBody);
+      const detailsRes: any = await apiClient.put(
+        `/orders-new/simple/${encodedOrderNumber}`,
+        detailsBody,
+      );
+      let prepRequestBody: any = detailsRes?.data?.data?.preparationRequest
+        ? detailsRes.data
+        : null;
 
       // 2. Update Items
       const itemsToUpdate = editForm.items || [];
@@ -147,7 +154,7 @@ export const useOrderDetailsSave = ({
           newSubtotal + currentShipping + currentTax - currentDiscount,
         );
 
-        await apiClient.put(`/orders-new/simple/${encodedOrderNumber}/items`, {
+        const itemsRes: any = await apiClient.put(`/orders-new/simple/${encodedOrderNumber}/items`, {
           items: newItems,
           subtotal: newSubtotal,
           total: newTotal,
@@ -156,11 +163,18 @@ export const useOrderDetailsSave = ({
           discount: currentDiscount,
           discountReason: editForm.discountReason?.trim() || null,
         });
+        if (itemsRes?.data?.data?.preparationRequest) {
+          prepRequestBody = itemsRes.data;
+        }
       }
 
       await fetchOrderDetails();
       setIsEditing(false);
-      tToast.success("orderDetails.success_save_a5c2");
+      if (prepRequestBody) {
+        toast.info(prepRequestBody.message || i18n.t("preparation.requests.bannerEdit"));
+      } else {
+        tToast.success("orderDetails.success_save_a5c2");
+      }
       return true;
     } catch (e: any) {
       console.error("Save error:", e);

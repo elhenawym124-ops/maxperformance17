@@ -1261,6 +1261,9 @@ const autoCreateNonTurboShipmentsForOrder = async (prisma, orderOrId, companyId,
 
   const orderId = typeof orderOrId === 'string' ? orderOrId : orderOrId?.id;
   if (!orderId) return { skipped: true, reason: 'MISSING_ORDER_ID' };
+  if (await require('./preparationRequests').isWaiting({ prisma, companyId, orderId })) {
+    return { skipped: true, reason: 'PREPARATION_REQUEST_PENDING' };
+  }
 
   // Unified distribution groups take precedence over the legacy per-carrier path.
   if (prisma.shippingDistributionGroup?.findFirst) {

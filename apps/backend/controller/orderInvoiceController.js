@@ -285,7 +285,13 @@ const bulkGenerateInvoices = async (req, res) => {
 
     // استخدام النسخة المحسّنة مع batch operations
     const { bulkGenerateInvoicesOptimized } = require('../services/orderInvoiceServiceOptimized');
-    const results = await bulkGenerateInvoicesOptimized(orderIds, userId);
+    const waiting = await require('../services/preparationRequests').waitingOrderIds({
+      companyId: req.user?.effectiveCompanyId || req.user?.companyId, orderRefs: orderIds.map(String),
+    });
+    const results = await bulkGenerateInvoicesOptimized(orderIds.filter((id) => !waiting.has(String(id))), userId);
+    for (const id of orderIds.filter((ref) => waiting.has(String(ref)))) {
+      results.failed.push({ orderId: id, error: 'الأوردر واقف: عليه طلب مستني رد التجهيز', code: 'PREPARATION_REQUEST_PENDING' });
+    }
 
     const endTime = Date.now();
     const duration = endTime - startTime;

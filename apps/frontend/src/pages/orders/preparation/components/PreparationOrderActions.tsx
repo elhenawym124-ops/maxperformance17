@@ -9,6 +9,8 @@ import {
   XCircle,
 } from "lucide-react";
 import { Link } from "react-router-dom";
+import { usePendingRequestFor } from "../requests/context";
+import { PendingRequestTag } from "../requests/RequestTags";
 import type {
   PreparationOrder,
   PreparationQueueSettings,
@@ -53,6 +55,7 @@ const PreparationOrderActions = ({
   onPrintPreparationSlip,
 }: PreparationOrderActionsProps) => {
   const { t } = useTranslation();
+  const heldRequest = usePendingRequestFor(order.orderNumber);
   const merchantFulfillment = order.merchantFulfillment;
   const canPrepare = merchantFulfillment?.canPrepare !== false;
   const isPrinting = printingOrderNumber === order.orderNumber;
@@ -61,6 +64,14 @@ const PreparationOrderActions = ({
     !isProblemHeld &&
     order.stage !== "READY_TO_SHIP" &&
     order.normalizedStatus !== preparationSettings.handoffStatus;
+
+  if (heldRequest) {
+    return (
+      <div className="flex items-center gap-2 border-t border-border/60 pt-2.5">
+        <PendingRequestTag type={heldRequest.type} />
+      </div>
+    );
+  }
 
   if (!canPrepare) {
     return (

@@ -207,6 +207,12 @@ const isSystemBulkStatusNote = (note) => {
   );
 };
 
+/** Guest-only orders have no requests, but a cancelled one must not go on either. */
+const assertGuestAlive = (guestOrder) => {
+  const { isDeadOrder, fail } = require('./preparationRequests');
+  if (isDeadOrder(guestOrder)) throw fail('الأوردر ملغي. رجّعه "مؤكد" الأول لو هيتجهز تاني', 409, 'ORDER_CANCELLED');
+};
+
 const updatePreparationOrderStatus = async ({
   orderIdentifier,
   companyId,
@@ -244,6 +250,7 @@ const updatePreparationOrderStatus = async ({
   });
 
   if (order) {
+    await require('./preparationRequests').assertCanMove({ prisma, companyId, order });
     const currentMetadata = parsePreparationJsonObject(order.metadata);
     const previousPreparationStatus =
       typeof currentMetadata.preparationStatus === 'string'
@@ -368,6 +375,7 @@ const updatePreparationOrderStatus = async ({
   });
 
   if (guestOrder) {
+    assertGuestAlive(guestOrder);
     const currentMetadata = parsePreparationJsonObject(guestOrder.metadata);
     const previousPreparationStatus =
       typeof currentMetadata.preparationStatus === 'string'
@@ -2857,6 +2865,7 @@ module.exports = {
   assertPreparationStockRule,
   assertPreparationHoldRule,
   // exported for regression tests (prep-stage-notify)
+  assertGuestAlive,
   updatePreparationOrderStatus,
   notifyPreparationStageChange,
   getEffectivePreparationStatus,

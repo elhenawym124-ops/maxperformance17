@@ -213,6 +213,22 @@ router.use((req, res, next) => {
 // permission is the one held in the company whose order changes.
 const canChangePayment = requireDbPermission(['orders.status.change', 'orders.edit']);
 
+const preparationRequests = require('../services/preparationRequests');
+router.use('/preparation/requests', require('./preparationRequestRoutes'));
+
+const requestActor = (req) => ({
+  id: req.user?.id || null,
+  name: `${req.user?.firstName || ''} ${req.user?.lastName || ''}`.trim() || req.user?.email || null,
+});
+const pendingMessage = (order) => (order.preparationRequest
+  ? 'الطلب وصل للتجهيز، والأوردر واقف لحد ما يردوا'
+  : 'تم تقديم طلب تغيير الحالة للمراجعة.');
+const sendEditRequest = (res, request) => res.json({
+  success: true,
+  message: 'التعديل وصل للتجهيز، والأوردر واقف لحد ما يردوا',
+  data: { preparationRequest: { id: request.id, type: request.type, status: request.status } },
+});
+
 
 // const prisma = getSharedPrismaClient(); // ❌ Removed to prevent early loading issues
 
@@ -1339,6 +1355,7 @@ const updateAnyOrderStatus = async ({
     });
 
     if (order) {
+      await preparationRequests.assertCanMove({ prisma, companyId, order });
       const currentMetadata = parseOrderMetadata(order.metadata);
 
       const previousPreparationStatus =
@@ -1493,6 +1510,7 @@ const updateAnyOrderStatus = async ({
     });
 
     if (guestOrder) {
+      preparationQueueService.assertGuestAlive(guestOrder);
       const currentMetadata = parseOrderMetadata(guestOrder.metadata);
       const previousPreparationStatus =
         typeof currentMetadata.preparationStatus === 'string'
@@ -1615,6 +1633,10 @@ const updateAnyOrderStatus = async ({
       false,
       { skipTransitionValidation, confirmationSource: options.confirmationSource }
     );
+
+    if (order?.workflowStatus === 'pending') {
+      return { orderType: 'regular', order, workflowStatus: 'pending', requestId: order.workflowRequestId };
+    }
 
     // 🛡️ CRITICAL FIX: Synchronize status to twin guest order if it exists (especially for TRASH / RESTORE)
     if (order?.orderNumber) {
@@ -6436,6 +6458,7 @@ router.post('/simple/:orderNumber/status', verifyToken.authenticateToken, requir
       }
 
       if (PREPARATION_ONLY_STATUSES.has(statusUpper)) {
+        await preparationRequests.assertCanMove({ companyId, order });
         const currentMetadata = parseOrderMetadata(order.metadata);
         const previousPreparationStatus =
           typeof currentMetadata.preparationStatus === 'string'
@@ -6651,8 +6674,9 @@ router.post('/simple/:orderNumber/status', verifyToken.authenticateToken, requir
       if (updatedOrder?.workflowStatus === 'pending') {
         return res.json({
           success: true,
-          message: 'تم تقديم طلب تغيير الحالة للمراجعة.',
+          message: pendingMessage(updatedOrder),
           data: {
+            preparationRequest: updatedOrder.preparationRequest,
             orderType: 'regular',
             orderNumber,
             workflowStatus: 'pending',
@@ -10082,8 +10106,9 @@ router.patch('/:orderNumber/status', verifyToken.authenticateToken, async (req, 
     if (order?.workflowStatus === 'pending') {
       return res.json({
         success: true,
-        message: 'تم تقديم طلب تغيير الحالة للمراجعة.',
+        message: pendingMessage(order),
         data: {
+          preparationRequest: order.preparationRequest,
           workflowStatus: 'pending',
           requestId: order.workflowRequestId
         }
@@ -10176,7 +10201,19 @@ router.post('/:orderNumber/cancel', verifyToken.authenticateToken, requireDbPerm
     }
     // ----------------------------
 
-    const order = await orderService.cancelOrder(orderNumber, companyId, reason);
+    const userName = `${req.user?.firstName || ''} ${req.user?.lastName || ''}`.trim() || 'System';
+    const order = await orderService.cancelOrder(orderNumber, companyId, reason, req.user?.id, userName);
+    if (order?.workflowStatus === 'pending') {
+      return res.json({
+        success: true,
+        message: pendingMessage(order),
+        data: {
+          preparationRequest: order.preparationRequest,
+          workflowStatus: 'pending',
+          requestId: order.workflowRequestId
+        }
+      });
+    }
 
     res.json({
       success: true,
@@ -10889,7 +10926,9 @@ router.put('/simple/:orderNumber', verifyToken.authenticateToken, async (req, re
         governorate,
         metadataPatch,
       },
+      actor: requestActor(req),
     });
+    if (result.preparationRequest) return sendEditRequest(res, result.preparationRequest);
 
     try {
       if (socketService?.getIO()) {
@@ -10978,7 +11017,7 @@ router.put('/simple/:orderNumber', verifyToken.authenticateToken, async (req, re
     } else {
       console.warn(`⚠️ [ORDER-UPDATE] Rejected (${statusCode}):`, error.message);
     }
-    const message = statusCode === 400 || statusCode === 404 || statusCode === 403
+    const message = [400, 403, 404, 409].includes(statusCode)
       ? error.message
       : 'فشل تحديث الأوردر';
     res.status(statusCode).json({ success: false, message, error: error.message });
@@ -11270,180 +11309,22 @@ router.put('/simple/:orderNumber/items', verifyToken.authenticateToken, async (r
     });
 
     if (regularOrder) {
-      // 🔒 قفل تعديل بيانات الأوردر (لكل حالة): تعديل المنتجات/الأسعار — لو
-      // الحالة الحالية غير مسموح تعديل بياناتها، نرفض.
-      const { assertOrderStatusEditable } = require('../utils/orderStatusLock');
-      await assertOrderStatusEditable(getSharedPrismaClient(), companyId, regularOrder.customStatusCode || regularOrder.status);
-
-      const oldDiscount = Number(regularOrder.discount) || 0;
-      const nextDiscount = discount !== undefined ? Math.max(0, parseFloat(discount) || 0) : oldDiscount;
-      const currentMetadata = safeParseOrderMetadata(regularOrder.metadata);
-      if (discountReason !== undefined) {
-        currentMetadata.discountReason = discountReason ? String(discountReason).trim() : null;
-      } else if (nextDiscount > 0 && !currentMetadata.discountReason) {
-        currentMetadata.discountReason = 'خصم يدوي';
-      }
-
-      const calculatedTotal = Number.isFinite(Number(total))
-        ? Number(total)
-        : Math.max(0, (Number(subtotal) || 0) + (Number(shipping) || 0) + (Number(tax) || 0) - nextDiscount);
-
-      const { computeOrderItemsDiff } = require('../utils/orderDiffHelper');
-      const oldOrderItems = await getSharedPrismaClient().orderItem.findMany({
-        where: { orderId: regularOrder.id }
+      const input = { items, total, subtotal, tax, shipping, discount, discountReason };
+      const actor = requestActor(req);
+      const gate = await preparationRequests.gateEdit({
+        companyId, order: regularOrder, part: { items: input }, actor,
       });
-      const oldTotals = {
-        total: Number(regularOrder.total) || 0,
-        subtotal: Number(regularOrder.subtotal) || 0,
-        shipping: Number(regularOrder.shipping) || 0,
-      };
-      const newTotals = {
-        total: calculatedTotal,
-        subtotal: Number(subtotal) || 0,
-        shipping: Number(shipping) || 0,
-      };
-      const itemDiffs = computeOrderItemsDiff(oldOrderItems, items, oldTotals, newTotals);
-      if (nextDiscount !== oldDiscount) {
-        itemDiffs.push(`الخصم: ${oldDiscount} ← ${nextDiscount}${currentMetadata.discountReason ? ` (${currentMetadata.discountReason})` : ''}`);
-      }
-      let itemsReason = 'تعديل منتجات الطلب';
-      if (itemDiffs.length > 0) {
-        itemsReason = `تعديل منتجات الطلب:\n• ${itemDiffs.join('\n• ')}`;
+      if (gate.request) return sendEditRequest(res, gate.request);
+      if (!gate.direct) {
+        // 🔒 قفل تعديل بيانات الأوردر (لكل حالة): تعديل المنتجات/الأسعار — لو
+        // الحالة الحالية غير مسموح تعديل بياناتها، نرفض.
+        const { assertOrderStatusEditable } = require('../utils/orderStatusLock');
+        await assertOrderStatusEditable(getSharedPrismaClient(), companyId, regularOrder.customStatusCode || regularOrder.status);
       }
 
-      // Transaction: Delete old items, Create new items, Update totals
-      await getSharedPrismaClient().$transaction(async (prisma) => {
-        // Delete existing items
-        await prisma.orderItem.deleteMany({
-          where: { orderId: regularOrder.id }
-        });
+      const { updateRegularOrderItems } = require('../services/orderItemsUpdateService');
+      const { waybill } = await updateRegularOrderItems({ companyId, order: regularOrder, input, actor });
 
-        // Create new items
-        for (const item of items) {
-          // التحقق من وجود المنتج والمتغير قبل إضافته
-          let validProductId = null;
-          let validVariantId = null;
-
-          if (item.productId) {
-            try {
-              const product = await prisma.product.findUnique({
-                where: { id: item.productId },
-                select: { id: true, companyId: true }
-              });
-
-              if (product && product.companyId === companyId) {
-                validProductId = item.productId;
-              } else {
-                // If productId is not a Product ID, check if it's a ProductVariant ID
-                const variantAsProduct = await prisma.productVariant.findUnique({
-                  where: { id: item.productId },
-                  include: { product: true }
-                });
-                if (variantAsProduct && variantAsProduct.product?.companyId === companyId) {
-                  validProductId = variantAsProduct.productId;
-                  validVariantId = variantAsProduct.id;
-                } else {
-                  console.log(`⚠️ [ORDER-UPDATE] Product ${item.productId} not found or belongs to different company, using null`);
-                }
-              }
-            } catch (productError) {
-              console.log(`⚠️ [ORDER-UPDATE] Error checking product ${item.productId}:`, productError.message);
-            }
-          }
-
-          const candidateVariantId = item.variantId || item.metadata?.variantId;
-          if (candidateVariantId && !validVariantId) {
-            try {
-              const variant = await prisma.productVariant.findUnique({
-                where: { id: candidateVariantId }
-              });
-              if (variant) {
-                validVariantId = variant.id;
-                if (!validProductId && variant.productId) {
-                  validProductId = variant.productId;
-                }
-              }
-            } catch (variantError) {
-              console.log(`⚠️ [ORDER-UPDATE] Error checking variant ${candidateVariantId}:`, variantError.message);
-            }
-          }
-
-          await prisma.orderItem.create({
-            data: {
-              orderId: regularOrder.id,
-              productId: validProductId, // null إذا لم يكن المنتج موجوداً
-              variantId: validVariantId,
-              quantity: item.quantity,
-              price: item.price,
-              total: item.total,
-              productName: item.productName || item.name || null, // ✅ FIX: Persist product details
-              productColor: item.productColor || item.color || null, // ✅ FIX: Persist product details
-              productSize: item.productSize != null ? String(item.productSize) : (item.size != null ? String(item.size) : null), // ✅ FIX: Persist product details
-              productImage: item.productImage || item.image || item.metadata?.image || null,
-              productDetails: item.productDetails || item.details || null, // ✅ FIX: Persist product details
-              productSku: item.productSku || item.sku || null,
-              metadata: JSON.stringify(item.metadata || {})
-            }
-          });
-        }
-
-        // Update Order Totals
-        await prisma.order.update({
-          where: { id: regularOrder.id },
-          data: {
-            total: calculatedTotal,
-            subtotal,
-            tax,
-            shipping,
-            discount: nextDiscount,
-            metadata: JSON.stringify(currentMetadata),
-            updatedAt: new Date()
-          }
-        });
-
-        // Also synchronize existing OrderInvoice if already generated for this order
-        await prisma.orderInvoice.updateMany({
-          where: { orderId: regularOrder.id },
-          data: {
-            subtotal,
-            tax,
-            shipping,
-            discount: nextDiscount,
-            totalAmount: calculatedTotal,
-            updatedAt: new Date()
-          }
-        });
-
-        // Synchronize twin GuestOrder if it exists
-        const twinGuestOrder = await prisma.guestOrder.findFirst({
-          where: { orderNumber: regularOrder.orderNumber, companyId }
-        });
-        if (twinGuestOrder) {
-          const guestMetadata = safeParseOrderMetadata(twinGuestOrder.metadata);
-          if (discountReason !== undefined) {
-            guestMetadata.discountReason = discountReason ? String(discountReason).trim() : null;
-          } else if (nextDiscount > 0 && !guestMetadata.discountReason) {
-            guestMetadata.discountReason = currentMetadata.discountReason || 'خصم يدوي';
-          }
-          await prisma.guestOrder.update({
-            where: { id: twinGuestOrder.id },
-            data: {
-              items: JSON.stringify(items),
-              total: subtotal,
-              shippingCost: shipping,
-              discountAmount: nextDiscount,
-              finalTotal: calculatedTotal,
-              metadata: JSON.stringify(guestMetadata),
-              updatedAt: new Date()
-            }
-          });
-        }
-      }, {
-        maxWait: 30000,
-        timeout: 30000
-      });
-
-      // Socket Emit
       if (socketService?.getIO()) {
         socketService.getIO().to(`company_${companyId}`).emit('order:updated', {
           orderNumber,
@@ -11453,24 +11334,11 @@ router.put('/simple/:orderNumber/items', verifyToken.authenticateToken, async (r
         });
       }
 
-      // --- LOG MODIFICATION ---
-      try {
-        await getSharedPrismaClient().orderStatusHistory.create({
-          data: {
-            orderId: regularOrder.id,
-            status: regularOrder.status,
-            oldStatus: regularOrder.status,
-            reason: itemsReason,
-            changedBy: req.user?.id || 'SYSTEM',
-            userName: req.user ? `${req.user.firstName || ''} ${req.user.lastName || ''}`.trim() : 'النظام'
-          }
-        });
-      } catch (logError) {
-        console.error('❌ [ORDER-UPDATE] Error logging items modification:', logError);
-      }
-      // ------------------------
-
-      return res.json({ success: true, message: 'Order items updated successfully' });
+      return res.json({
+        success: true,
+        message: 'Order items updated successfully',
+        data: { waybill }
+      });
     }
 
     // Try Guest Order
@@ -11568,7 +11436,7 @@ router.put('/simple/:orderNumber/items', verifyToken.authenticateToken, async (r
   } catch (error) {
     console.error('❌ Error updating order items:', error);
     const statusCode = error.statusCode || 500;
-    const message = statusCode === 403
+    const message = statusCode === 403 || statusCode === 409
       ? error.message
       : 'فشل تحديث منتجات الأوردر';
     res.status(statusCode).json({ success: false, message, error: error.message });

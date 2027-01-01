@@ -2395,8 +2395,15 @@ class OrderService {
         if (!notes) notes = 'تم نقل الطلب إلى سلة المحذوفات';
       }
 
+      if (!options?.preparationDecision) {
+        const waiting = await require('./preparationRequests').gateStatusChange({
+          prisma: this.getPrisma(), companyId, order, status, reason: notes, userId, userName,
+        });
+        if (waiting) return waiting;
+      }
+
       // 🛡️ Late Cancellation Intercept
-      if (status === 'CANCELLED' && order.company?.settings) {
+      if (status === 'CANCELLED' && order.company?.settings && !options?.preparationDecision) {
         try {
           const settingsObj = typeof order.company.settings === 'string' 
             ? JSON.parse(order.company.settings) 
@@ -2932,6 +2939,12 @@ class OrderService {
                 data: { status: 'CANCELLED' },
               }).catch((shipCancelErr) => {
                 console.warn(`⚠️ [SHIPMENT-CANCEL-SYNC] Failed cancelling unpicked shipment for ${orderNumber}:`, shipCancelErr.message);
+              });
+            }
+            // 'SYSTEM' is a carrier telling us it cancelled. An approved request cancels the waybill itself.
+            if (status === 'CANCELLED' && userId !== 'SYSTEM' && !options?.preparationDecision) {
+              await require('./preparationRequests').cancelWaybillOf({
+                prisma: prismaForCancel, order, reason: notes, actor: { id: userId, name: userName },
               });
             }
           }
@@ -3672,14 +3685,14 @@ class OrderService {
   }
 
   // إلغاء الطلب
-  async cancelOrder(orderNumber, companyId, reason = null) {
+  async cancelOrder(orderNumber, companyId, reason = null, userId = null, userName = null) {
     return await this.updateOrderStatus(
       orderNumber,
       companyId,
       'CANCELLED',
       reason || 'تم إلغاء الطلب',
-      null,
-      null
+      userId,
+      userName
     );
   }
 
@@ -3979,6 +3992,10 @@ class OrderService {
       if (parsedOrderMeta.discountApprovalStatus === 'PENDING_APPROVAL') {
         console.log(`ℹ️ [TURBO-AUTO] Skipping shipment creation for ${order.orderNumber}: discount approval pending`);
         return { skipped: true, reason: 'DISCOUNT_APPROVAL_PENDING' };
+      }
+
+      if (await require('./preparationRequests').isWaiting({ prisma, companyId, orderId: order.id })) {
+        return { skipped: true, reason: 'PREPARATION_REQUEST_PENDING' };
       }
 
       // Idempotency: skip if already has Turbo shipment or tracking code

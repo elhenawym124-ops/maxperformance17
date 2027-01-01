@@ -58,6 +58,7 @@ export interface PreparationSettingsState {
   prioritizeShortageOrders: boolean;
   notifyOnPreparing: boolean;
   notifyOnPackaged: boolean;
+  changeRequests: boolean;
   notifyOnReadyToShip: boolean;
   preparingSlaHours: number;
   packingSlaHours: number;
@@ -127,6 +128,7 @@ export const DEFAULT_SETTINGS: PreparationSettingsState = {
   prioritizeShortageOrders: true,
   notifyOnPreparing: false,
   notifyOnPackaged: true,
+  changeRequests: false,
   notifyOnReadyToShip: true,
   preparingSlaHours: 6,
   packingSlaHours: 4,

@@ -2166,6 +2166,13 @@ try {
   console.error("❌ [SCHEDULED-ORDER-CRON] Failed to start scheduled order cron:", error);
 }
 
+// Cancel and edit requests the warehouse left without an answer
+try {
+  require("./cron/preparationRequestCron").startPreparationRequestCron();
+} catch (error) {
+  console.error("❌ [PREP-REQUEST-CRON] Failed to start:", error);
+}
+
 // Start Order Status Auto-Change cron (rule-based)
 try {
   const { startOrderStatusAutoChangeCron } = require("./cron/orderStatusAutoChangeCron");

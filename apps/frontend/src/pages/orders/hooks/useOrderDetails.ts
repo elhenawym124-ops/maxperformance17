@@ -195,6 +195,14 @@ export const useOrderDetails = (orderNumber: string | undefined) => {
         },
       );
       if (response.data.success) {
+        if (response.data.data?.preparationRequest) {
+          await fetchOrderDetails();
+          toast.info(
+            response.data.message || i18n.t("preparation.requests.bannerCancel"),
+          );
+          return true;
+        }
+
         if (response.data.data?.workflowStatus === "pending") {
           toast.success(
             response.data.message || i18n.t("orderDetails.msg_911a"),

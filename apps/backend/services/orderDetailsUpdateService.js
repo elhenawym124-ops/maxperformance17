@@ -441,7 +441,8 @@ class OrderDetailsUpdateService {
     };
   }
 
-  async updateOrderDetails({ orderIdentifier, companyId, input = {} } = {}) {
+  /** `fromRequest`: the warehouse already approved it, and the caller updates the waybill once at the end. */
+  async updateOrderDetails({ orderIdentifier, companyId, input = {}, actor = {}, fromRequest = false } = {}) {
     if (!orderIdentifier || !companyId) {
       const error = new Error('Order identifier and companyId are required');
       error.statusCode = 400;
@@ -456,8 +457,16 @@ class OrderDetailsUpdateService {
     if (regularOrder) {
       // 🔒 قفل تعديل بيانات الأوردر (لكل حالة): لو الحالة الحالية غير مسموح
       // تعديل بياناتها، نرفض أي تعديل (اسم/تليفون/عنوان/ملاحظات/ميتا).
-      const { assertOrderStatusEditable } = require('../utils/orderStatusLock');
-      await assertOrderStatusEditable(prisma, companyId, regularOrder.customStatusCode || regularOrder.status);
+      const gate = fromRequest
+        ? { direct: true }
+        : await require('./preparationRequests').gateEdit({ prisma, companyId, order: regularOrder, part: { details: input }, actor });
+      if (gate.request) {
+        return { orderType: 'regular', orderNumber: regularOrder.orderNumber, preparationRequest: gate.request };
+      }
+      if (!gate.direct) {
+        const { assertOrderStatusEditable } = require('../utils/orderStatusLock');
+        await assertOrderStatusEditable(prisma, companyId, regularOrder.customStatusCode || regularOrder.status);
+      }
 
       const diffDetails = computeCustomerDetailsDiff(regularOrder, input);
       const { metadata, shippingAddress, updateData } = this.buildRegularUpdateData(regularOrder, input);
@@ -480,7 +489,9 @@ class OrderDetailsUpdateService {
           },
         },
       });
-      const turboSync = await this.syncTurboForRegularOrder(updatedOrder, companyId, updatedOrder.orderNumber);
+      const turboSync = fromRequest
+        ? null
+        : await this.syncTurboForRegularOrder(updatedOrder, companyId, updatedOrder.orderNumber);
 
       return this.buildRegularResult(updatedOrder, metadata, shippingAddress, updatedFields, turboSync, diffDetails);
     }

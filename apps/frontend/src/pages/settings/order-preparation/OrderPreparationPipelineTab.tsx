@@ -15,6 +15,8 @@ import {
 } from "@/components/ui/select";
 import { Separator } from "@/components/ui/separator";
 import { Label } from "@/components/ui/label";
+import { useTranslation } from "react-i18next";
+import { ToggleRow } from "./ToggleRow";
 import {
   PIPELINE_STAGES,
   type PreparationSettingsState,
@@ -26,6 +28,7 @@ export interface OrderPreparationPipelineTabProps {
   startingStatus: string;
   handoffStatus: string;
   defaultWarehouseId: string;
+  changeRequests?: boolean;
   preparationStatuses: StatusOption[];
   handoffStatuses: StatusOption[];
   warehouses: WarehouseOption[];
@@ -39,11 +42,13 @@ export const OrderPreparationPipelineTab: React.FC<OrderPreparationPipelineTabPr
   startingStatus,
   handoffStatus,
   defaultWarehouseId,
+  changeRequests = false,
   preparationStatuses,
   handoffStatuses,
   warehouses,
   onUpdateSetting,
 }) => {
+  const { t } = useTranslation();
   return (
     <div className="space-y-6">
       {/* Pipeline Stages Card */}
@@ -175,6 +180,11 @@ export const OrderPreparationPipelineTab: React.FC<OrderPreparationPipelineTabPr
               </Select>
             </div>
           </div>
+          <ToggleRow
+            title={t("preparation.requests.settingToggle")}
+            checked={changeRequests}
+            onChange={(v) => onUpdateSetting("changeRequests", v)}
+          />
         </CardContent>
       </Card>
     </div>

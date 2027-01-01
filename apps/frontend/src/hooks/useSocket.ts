@@ -2,6 +2,7 @@ import { useState, useEffect, useCallback } from "react";
 import { Socket } from "socket.io-client";
 import { buildWsUrl } from "../utils/urlHelper";
 import { socketService } from "../services/socketService";
+import type { PreparationRequestEvent } from "../pages/orders/preparation/requests/types";
 
 export interface SocketEvents {
   // رسائل جديدة
@@ -35,6 +36,7 @@ export interface SocketEvents {
   notification: (notification: any) => void;
   "notification:new": (notification: any) => void;
   "order:status_alert": (alert: any) => void;
+  "preparation:request": (data: PreparationRequestEvent) => void;
 }
 
 export interface UseSocketReturn {

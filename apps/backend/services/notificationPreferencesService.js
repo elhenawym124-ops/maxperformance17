@@ -22,6 +22,16 @@ const DEFAULT_NOTIFICATION_TYPES = [
     canDisable: true,
   },
   {
+    id: "preparation_request",
+    name: "طلب إلغاء أو تعديل وقت التجهيز",
+    description: "إشعار لما أوردر يقف مستني رد التجهيز",
+    category: "orders",
+    priority: "high",
+    defaultEnabled: true,
+    channels: ["push", "inApp", "browser"],
+    canDisable: true,
+  },
+  {
     id: "duplicate_order",
     name: "طلب مكرر",
     description: "إشعار عند رصد طلب مكرر من نفس العميل",

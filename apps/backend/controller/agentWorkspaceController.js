@@ -1817,6 +1817,33 @@ const updateOrderItems = async (req, res) => {
       const regularOrder = await prisma.order.findFirst({ where: { id, companyId } });
       if (!regularOrder) return res.status(404).json({ success: false, error: 'الطلب غير موجود' });
 
+      const gate = await require('../services/preparationRequests').gateEdit({
+        prisma,
+        companyId,
+        order: regularOrder,
+        part: {
+          items: {
+            items: items.map((item) => {
+              const quantity = Math.max(1, parseInt(item.quantity, 10) || 1);
+              const price = Math.max(0, parseFloat(item.price) || 0);
+              return { ...item, quantity, price, total: quantity * price };
+            }),
+            subtotal: calculatedSubtotal,
+            shipping: parsedShipping,
+            discount: parsedDiscount,
+            total: calculatedTotal
+          }
+        },
+        actor: { id: userId, name: `${req.user?.firstName || ''} ${req.user?.lastName || ''}`.trim() || null }
+      });
+      if (gate.request) {
+        return res.json({
+          success: true,
+          message: 'التعديل وصل للتجهيز، والأوردر واقف لحد ما يردوا',
+          data: { preparationRequest: { id: gate.request.id, type: gate.request.type, status: gate.request.status } }
+        });
+      }
+
       let savedOrderItems = [];
       let updatedNotes = notes;
 

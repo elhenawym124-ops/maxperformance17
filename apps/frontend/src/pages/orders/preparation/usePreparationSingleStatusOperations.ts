@@ -206,7 +206,7 @@ export const usePreparationSingleStatusOperations = ({
           "EMPLOYEE",
           "USER",
         ].includes(user?.role || "");
-        await apiClient.post(
+        const statusResponse = await apiClient.post(
           `/orders-new/simple/${encodeURIComponent(orderNumber)}/status`,
           {
             status: normalizedNextStatus,
@@ -222,6 +222,15 @@ export const usePreparationSingleStatusOperations = ({
             isOverride: canOverride,
           },
         );
+
+        const statusBody = (statusResponse as any)?.data;
+        if (statusBody?.data?.preparationRequest) {
+          toast.info(
+            statusBody.message || t("preparation.requests.bannerCancel"),
+          );
+          void fetchAll();
+          return true;
+        }
 
         updateLocalStatuses([orderNumber], normalizedNextStatus);
         toast.success(

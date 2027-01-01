@@ -1,6 +1,7 @@
 import { io, Socket } from "socket.io-client";
 import { buildWsUrl } from "../utils/urlHelper";
 import { tokenManager } from "../utils/tokenManager";
+import type { PreparationRequestEvent } from "../pages/orders/preparation/requests/types";
 import { getDeviceFingerprint, isExplicitlyPersonalDevice } from "../utils/deviceFingerprint";
 import {
   buildPatternEvents,
@@ -68,6 +69,7 @@ interface SocketEvents {
   }) => void;
   turbo_shipment_update: (data: any) => void;
   "order:updated": (data: any) => void;
+  "preparation:request": (data: PreparationRequestEvent) => void;
   "order:incomplete:new": (data: any) => void;
   "campaign:progress": (data: any) => void;
   // WhatsApp real-time events

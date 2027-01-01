@@ -8,6 +8,8 @@ import { SOURCE_LABEL_KEYS, type PreparationTableColumn } from "../../constants"
 import { getAgeLabel } from "../../helpers";
 import PreparationOrdersProblemCell from "./PreparationOrdersProblemCell";
 import PreparationCarrierBadge from "../PreparationCarrierBadge";
+import { usePendingRequestFor } from "../../requests/context";
+import { PendingRequestTag } from "../../requests/RequestTags";
 import type {
   PreparationOrder,
   ProblemHoldDetails,
@@ -50,6 +52,7 @@ export const PreparationOrdersTableRowMainCells: React.FC<PreparationOrdersTable
   onToggleExpanded,
 }) => {
   const { t } = useTranslation();
+  const heldRequest = usePendingRequestFor(order.orderNumber);
 
   return (
     <Fragment>
@@ -80,6 +83,7 @@ export const PreparationOrdersTableRowMainCells: React.FC<PreparationOrdersTable
         )}
 
         <div className="mt-0.5 flex flex-wrap items-center gap-1">
+          {heldRequest ? <PendingRequestTag type={heldRequest.type} /> : null}
           <span className="rounded border border-border/60 bg-muted/40 px-1.5 py-0.5 text-[10px] font-mono font-medium text-muted-foreground">
             {t(SOURCE_LABEL_KEYS[(order.sourceType || "unknown").toLowerCase()]) || order.sourceType}
           </span>
