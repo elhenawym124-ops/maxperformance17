@@ -23,6 +23,13 @@ describe("shipment sent by hand", () => {
     expect(screen.queryByText("حفظ بيانات الشحن اليدوي")).not.toBeInTheDocument();
   });
 
+  it("names the courier when it has a waybill number too", () => {
+    render(<UnifiedShippingCard order={order({ id: "s", carrierType: "MANUAL", status: "PENDING", trackingNumber: "A-1", metadata: JSON.stringify({ notes: "المندوب أحمد" }) })} />);
+    expect(screen.getByText("A-1")).toBeInTheDocument();
+    expect(screen.getByText("شحن يدوي")).toBeInTheDocument();
+    expect(screen.getByText("المندوب أحمد")).toBeInTheDocument();
+  });
+
   it("opens the order for shipping again once cancelled", () => {
     const { result } = renderHook(() => useShipmentDetection(order({ id: "s", carrierType: "MANUAL", status: "CANCELLED", trackingNumber: "A-1" }, { trackingNumber: "A-1" })));
     expect(result.current.existingTracking).toBeNull();

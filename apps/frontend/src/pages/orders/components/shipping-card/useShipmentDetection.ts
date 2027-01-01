@@ -21,7 +21,8 @@ export function useShipmentDetection(order: any) {
     shipment?.externalShipmentId ||
     null;
 
-  const isManualWithoutNumber = !existingTracking && isManualShipment(shipment);
+  const isManual = isManualShipment(shipment);
+  const isManualWithoutNumber = !existingTracking && isManual;
 
   const shipmentMeta = useMemo(() => {
     const meta = shipment?.metadata || order?.metadata;
@@ -130,7 +131,7 @@ export function useShipmentDetection(order: any) {
     (isMega ? "ميجا (Mega)" : null) ||
     (order?.carrierType && order.carrierType !== "MANUAL" ? order.carrierType : null) ||
     (shipment?.carrierType && shipment.carrierType !== "MANUAL" ? shipment.carrierType : null) ||
-    "شركة الشحن";
+    (isManual ? "شحن يدوي" : "شركة الشحن");
 
   const shipmentStatus =
     liveStatus?.statusLabel ||
@@ -142,6 +143,7 @@ export function useShipmentDetection(order: any) {
   return {
     shipment,
     existingTracking,
+    isManual,
     isManualWithoutNumber,
     shipmentMeta,
     liveStatus,

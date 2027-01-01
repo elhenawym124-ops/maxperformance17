@@ -43,6 +43,7 @@ const UnifiedShippingCard: React.FC<UnifiedShippingCardProps> = ({
     setCancelReason,
     shipment,
     existingTracking,
+    isManual,
     isManualWithoutNumber,
     shipmentMeta,
     liveStatus,
@@ -132,6 +133,9 @@ const UnifiedShippingCard: React.FC<UnifiedShippingCardProps> = ({
       </div>
 
       {/* Case 1: Order already has a shipment */}
+      {existingTracking && isManual && shipmentMeta?.notes ? (
+        <p className="break-words text-sm text-foreground">{shipmentMeta.notes}</p>
+      ) : null}
       {existingTracking ? (
         <ShippingTrackingView
           order={order}
