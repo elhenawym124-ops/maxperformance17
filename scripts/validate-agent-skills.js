@@ -53,9 +53,10 @@ for (const f of defFiles) {
   }
 }
 
-// 2. Scan manager_tools.py
-if (fs.existsSync(MANAGER_TOOLS_FILE)) {
-  const content = fs.readFileSync(MANAGER_TOOLS_FILE, "utf-8");
+// 2. Scan manager_tools.py and the skill loaders (load_skill, read_skill_resource)
+for (const file of [MANAGER_TOOLS_FILE, path.join(SKILLS_SRC_DIR, "integration.py")]) {
+  if (!fs.existsSync(file)) continue;
+  const content = fs.readFileSync(file, "utf-8");
   const matches = content.matchAll(/FunctionTool\(\s*\n?\s*name\s*=\s*"([^"]+)"/g);
   for (const m of matches) allCanonicalToolNames.add(m[1].replace(/\./g, "_"));
 }
