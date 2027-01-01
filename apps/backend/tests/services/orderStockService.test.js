@@ -147,8 +147,9 @@ describe('editing the products', () => {
   test('a product with sizes only: the size the store wrote as a color goes away with the edit', async () => {
     const sizes = [size('v40', '40', { name: '40' }), size('v41', '41', { name: '41' })];
     const s = await taken({ variants: sizes });
-    await edit(s, [{ ...TWO_40, productColor: '40', productSize: '41' }]);
+    await edit(s, [{ ...TWO_40, productColor: '40', productSize: '41', metadata: { image: 'x', color: '40', size: '40' } }]);
     expect(s.db.items[0]).toMatchObject({ variantId: 'v41', productColor: null, productSize: '41' });
+    expect(JSON.parse(s.db.items[0].metadata)).toMatchObject({ image: 'x', color: null, size: '41' });
 
     // The order page sends such a line with the size as its color alone.
     const t = await taken({ variants: sizes });

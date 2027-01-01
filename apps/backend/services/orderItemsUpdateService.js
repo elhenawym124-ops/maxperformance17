@@ -22,6 +22,15 @@ const sizeOf = (item) => {
 };
 const lineKey = (productId, variantId, color, size) => [productId || '', variantId || '', plain(color), plain(size)].join('|');
 
+/** The metadata keeps its own copies of the color and size, and some screens read them when the line has none. */
+const withWords = (metadata, { color, size }) => {
+  const next = { ...metadata };
+  for (const key of ['color', 'Color', 'productColor']) if (key in next) next[key] = color;
+  for (const key of ['size', 'Size', 'productSize']) if (key in next) next[key] = size;
+  if (next.originalData && typeof next.originalData === 'object') next.originalData = withWords(next.originalData, { color, size });
+  return next;
+};
+
 /**
  * The product and variant of every line, kept only when they belong to this company. On a line that was
  * changed, the color and size written on it decide which variant it is; a line nobody touched stays as it is.
@@ -56,7 +65,7 @@ const resolveLines = async (prisma, companyId, oldItems, items) => {
     line.variantId = picked?.id || null;
     // Other screens read the color and size from here as well.
     line.metadata = {
-      ...line.metadata,
+      ...withWords(line.metadata, { color, size }),
       variantId: line.variantId,
       attributeValues: { ...(color ? { اللون: color } : {}), ...(size ? { المقاس: size } : {}) },
     };
