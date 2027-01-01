@@ -2443,33 +2443,8 @@ async def process_with_skills(ctx: PipelineContext) -> PipelineContext:
             keep = checked_reply if len(executed) == checked_at else ""
             ctx.final_reply = keep or await _synthesize_fallback_reply(ctx, executed)
     elif provider_response.text:
-        from src.agents.response_guards import should_auto_continue_intent_ack
-
-        # Intent-Ack Auto-Continue: if on a staff/manager turn the model said "هفحص حالاً" with 0 tools called
-        # and did NOT ask the user a question, nudge once to execute immediately.
-        reply_text = provider_response.text
-        channel_low = str(getattr(ctx, "channel", "") or "").lower()
-        offered_now = _offered_tools(ctx) if getattr(ctx, "tool_specs", None) else []
-        if channel_low in ("dashboard", "merchant") and should_auto_continue_intent_ack(
-            reply_text,
-            executed_tool_count=len(executed),
-            has_available_tools=bool(offered_now),
-        ):
-            try:
-                logger.info("skills_pipeline_intent_ack_auto_continue_nudging")
-                nudge_msgs = [
-                    {"role": "system", "content": system_prompt},
-                    {"role": "user", "content": str(ctx.message or "")},
-                    {"role": "assistant", "content": reply_text},
-                    {"role": "user", "content": "نفّذ الفحص الآن مباشرة باستخدام الأدوات المتاحة دون انتظار."},
-                ]
-                nudged = await _raw_llm_call(ctx, nudge_msgs, tools=offered_now, tool_choice="auto")
-                if nudged.text and not nudged.tool_calls:
-                    reply_text = nudged.text
-            except Exception as nudge_err:
-                logger.warning("skills_pipeline_intent_ack_nudge_failed", error=str(nudge_err)[:160])
-        ctx.final_reply = reply_text
-        ctx.llm_response = reply_text
+        ctx.final_reply = provider_response.text
+        ctx.llm_response = provider_response.text
     else:
         logger.warning("skills_pipeline_empty_reply_no_tools")
         ctx.final_reply = ""
