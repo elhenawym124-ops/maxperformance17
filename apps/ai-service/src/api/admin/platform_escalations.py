@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import signal
 from typing import Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request
@@ -53,10 +54,20 @@ async def get_platform_escalations(
     return data
 
 
+def _service_is_stopping() -> bool:
+    """uvicorn answers SIGTERM itself: it stops once every open request has ended."""
+    server = getattr(signal.getsignal(signal.SIGTERM), "__self__", None)
+    return bool(getattr(server, "should_exit", False))
+
+
 @router.get("/platform-escalations/stream")
 async def stream_platform_escalations(request: Request):
+    # This stream never ends by itself, so a restart would wait for it while customers wait too.
+    async def is_over() -> bool:
+        return _service_is_stopping() or await request.is_disconnected()
+
     return StreamingResponse(
-        iter_escalation_events(request.is_disconnected),
+        iter_escalation_events(is_over),
         media_type="text/event-stream",
         headers={
             "Cache-Control": "no-cache, no-transform",

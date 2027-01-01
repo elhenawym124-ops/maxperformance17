@@ -141,3 +141,28 @@ def test_an_open_reply_is_finished_before_the_service_stops(server):
 @pytest.mark.skipif(sys.platform == "win32", reason="needs pgrep")
 def test_stopping_a_service_that_is_not_running_does_not_stop_the_deploy(server):
     assert _bash(server, "finish_open_replies\necho done").endswith("done")
+
+
+def test_the_endless_stream_ends_when_the_service_is_told_to_stop(monkeypatch):
+    import asyncio
+    import signal
+
+    import uvicorn
+
+    from src.api.admin.platform_escalations import stream_platform_escalations
+    from src.services.redis_client import redis_client
+
+    class Browser:
+        async def is_disconnected(self) -> bool:
+            return False
+
+    async def read() -> None:
+        stream = (await stream_platform_escalations(Browser())).body_iterator
+        assert "ready" in await anext(stream)
+        uvicorn_server.handle_exit(signal.SIGTERM, None)
+        assert [event async for event in stream] == []
+
+    uvicorn_server = uvicorn.Server(uvicorn.Config("app"))
+    monkeypatch.setattr(signal, "getsignal", lambda _sig: uvicorn_server.handle_exit)
+    monkeypatch.setattr(redis_client, "_client", None)
+    asyncio.run(asyncio.wait_for(read(), 5))
