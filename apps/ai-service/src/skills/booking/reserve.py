@@ -32,4 +32,5 @@ booking_reserve = Skill(
     input_schema=BookingReserveInput,
     handler=reserve_booking,
     internal_fields=["company_id"],
+    runs="booking_reserve",
 )

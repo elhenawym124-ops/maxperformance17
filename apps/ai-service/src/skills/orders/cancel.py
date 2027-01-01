@@ -25,4 +25,5 @@ cancel_order_skill = Skill(
     input_schema=CancelOrderInput,
     handler=cancel_order,
     internal_fields=["company_id"],
+    runs="order_cancel",
 )

@@ -1,6 +1,7 @@
 from __future__ import annotations
 from pydantic import BaseModel, Field
 from src.skills.base import Skill
+from src.tools.facts import ToolFacts
 
 
 class BookingPackagesInput(BaseModel):
@@ -55,4 +56,5 @@ booking_packages_skill = Skill(
     input_schema=BookingPackagesInput,
     handler=get_packages,
     internal_fields=["company_id"],
+    facts=ToolFacts("أسعار وباقات المركز", "read"),
 )

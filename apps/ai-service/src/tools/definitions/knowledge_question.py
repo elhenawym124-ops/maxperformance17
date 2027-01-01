@@ -7,6 +7,7 @@ from typing import Any
 import structlog
 from agent_framework import FunctionTool
 from pydantic import BaseModel, Field
+from src.tools.facts import ToolFacts
 from sqlalchemy import text
 
 logger = structlog.get_logger(__name__)
@@ -100,6 +101,7 @@ knowledge_ask_merchant_tool = FunctionTool(
     ),
     func=knowledge_ask_merchant,
     input_model=KnowledgeAskMerchantInput,
+    facts=ToolFacts("سؤال التاجر", "light", basic=True),
 )
 
 __all_tools__ = [knowledge_ask_merchant_tool]

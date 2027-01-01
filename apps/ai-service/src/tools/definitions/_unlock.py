@@ -4,6 +4,7 @@ from typing import Any
 
 from agent_framework import FunctionInvocationContext, FunctionTool
 from pydantic import BaseModel, Field
+from src.tools.facts import ToolFacts
 
 
 class UnlockAdvancedToolsInput(BaseModel):
@@ -131,6 +132,7 @@ unlock_advanced_tools_tool = FunctionTool(
     func=unlock_advanced_tools,
     input_model=UnlockAdvancedToolsInput,
     format_result=_format_unlock_advanced_tools,
+    facts=ToolFacts("فتح أدوات التحليل", "approval", basic=True),
 )
 
 __all_tools__ = [unlock_advanced_tools_tool]

@@ -7,6 +7,7 @@ from pydantic import BaseModel, Field
 
 from src.tools.definitions._helpers import _executed_result
 from src.tools.vector_product_search import vector_product_search
+from src.tools.facts import ToolFacts
 
 
 class InventoryCheckInput(BaseModel):
@@ -236,6 +237,7 @@ inventory_check_tool = FunctionTool(
     func=inventory_check,
     input_model=InventoryCheckInput,
     format_result=_format_inventory_check,
+    facts=ToolFacts("فحص المخزون", "read", basic=True),
 )
 
 inventory_adjust_tool = FunctionTool(
@@ -243,6 +245,7 @@ inventory_adjust_tool = FunctionTool(
     description="Propose adjusting inventory quantity. REQUIRES MERCHANT APPROVAL.",
     func=inventory_adjust,
     input_model=InventoryAdjustInput,
+    facts=ToolFacts("تعديل المخزون", "approval"),
 )
 
 __all_tools__ = [

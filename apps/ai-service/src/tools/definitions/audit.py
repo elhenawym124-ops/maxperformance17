@@ -4,6 +4,7 @@ from typing import Any
 
 from agent_framework import FunctionTool
 from pydantic import BaseModel, Field
+from src.tools.facts import ToolFacts
 
 
 class AuditReadInput(BaseModel):
@@ -33,6 +34,7 @@ audit_read_tool = FunctionTool(
     description="Read agent audit trail / decision log.",
     func=audit_read,
     input_model=AuditReadInput,
+    facts=ToolFacts("سجل القرارات", "read", unlockable=True),
 )
 
 __all_tools__ = [

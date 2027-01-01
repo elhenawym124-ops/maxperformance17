@@ -22,6 +22,7 @@ from src.tools.backend_client import (
     get_backend_client,
     strict_capability_identity,
 )
+from src.tools.facts import ToolFacts
 
 logger = structlog.get_logger(__name__)
 
@@ -719,7 +720,7 @@ store_design_read_tool = FunctionTool(
     func=store_design_read,
     input_model=StoreDesignReadInput,
     format_result=_format_design_read,
-    approval_mode="never_require",
+    facts=ToolFacts("شكل المتجر الحالي", "read", unlockable=True),
 )
 
 store_theme_search_tool = FunctionTool(
@@ -731,7 +732,7 @@ store_theme_search_tool = FunctionTool(
     func=store_theme_search,
     input_model=StoreThemeSearchInput,
     format_result=_format_theme_search,
-    approval_mode="never_require",
+    facts=ToolFacts("البحث في القوالب", "read", unlockable=True),
 )
 
 store_section_catalog_tool = FunctionTool(
@@ -743,7 +744,7 @@ store_section_catalog_tool = FunctionTool(
     func=store_section_catalog,
     input_model=StoreSectionCatalogInput,
     format_result=_format_section_catalog,
-    approval_mode="never_require",
+    facts=ToolFacts("أقسام المتجر المتاحة", "read", unlockable=True),
 )
 
 store_design_draft_save_tool = FunctionTool(
@@ -755,7 +756,8 @@ store_design_draft_save_tool = FunctionTool(
     func=store_design_draft_save,
     input_model=StoreDesignDraftSaveInput,
     format_result=_format_draft_save,
-    approval_mode="never_require",
+    # Visitors never see a draft.
+    facts=ToolFacts("حفظ مسودة التصميم", "direct"),
 )
 
 store_design_draft_discard_tool = FunctionTool(
@@ -766,7 +768,7 @@ store_design_draft_discard_tool = FunctionTool(
     func=store_design_draft_discard,
     input_model=StoreDesignDraftDiscardInput,
     format_result=_format_draft_discard,
-    approval_mode="never_require",
+    facts=ToolFacts("إلغاء مسودة التصميم", "direct"),
 )
 
 store_design_publish_tool = FunctionTool(
@@ -778,7 +780,8 @@ store_design_publish_tool = FunctionTool(
     func=store_design_publish,
     input_model=StoreDesignPublishInput,
     format_result=_format_publish,
-    approval_mode="always_require",
+    # Changes the live store.
+    facts=ToolFacts("نشر التصميم على المتجر", "approval"),
 )
 
 store_design_restore_tool = FunctionTool(
@@ -789,7 +792,8 @@ store_design_restore_tool = FunctionTool(
     func=store_design_restore,
     input_model=StoreDesignRestoreInput,
     format_result=_format_restore,
-    approval_mode="always_require",
+    # Changes the live store.
+    facts=ToolFacts("الرجوع لتصميم سابق", "approval"),
 )
 
 __all_tools__ = [

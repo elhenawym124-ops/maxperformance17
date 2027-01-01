@@ -18,6 +18,7 @@ import src.db.session as _db_mod
 from src.agents.compactor import DEFAULT_COMPACT_FIT_CHARS
 from src.tools.definitions._helpers import _executed_result
 from src.tools.repositories.competitor_repository import CompetitorRepository, identity_key
+from src.tools.facts import ToolFacts
 
 
 def fit_rows(rows: list[dict[str, Any]], max_chars: int = DEFAULT_COMPACT_FIT_CHARS) -> list[dict[str, Any]]:
@@ -1276,6 +1277,7 @@ competitor_search_tool = FunctionTool(
     description="Search tracked competitors by name or URL, or list all of them when query is empty.",
     func=competitor_search,
     input_model=CompetitorSearchInput,
+    facts=ToolFacts("البحث عن منافس", "read", unlockable=True),
 )
 
 competitor_get_products_tool = FunctionTool(
@@ -1283,6 +1285,7 @@ competitor_get_products_tool = FunctionTool(
     description="List a competitor's saved products, or every tracked competitor's products in one call when competitor_id is omitted. Use the single call for any report on all competitors. billing says what a price covers: monthly, yearly, or one_time for the whole course or package; without it the period was never recorded.",
     func=competitor_get_products,
     input_model=CompetitorGetProductsInput,
+    facts=ToolFacts("منتجات منافس", "read", unlockable=True),
 )
 
 competitor_price_compare_tool = FunctionTool(
@@ -1290,6 +1293,7 @@ competitor_price_compare_tool = FunctionTool(
     description="Compare a competitor's product prices with your own matching products. matchedBy=similar_name is a guess to confirm; yourProduct=null means no name matched, not that you do not offer it: check yourUnmatchedProducts first.",
     func=competitor_price_compare,
     input_model=CompetitorPriceCompareInput,
+    facts=ToolFacts("مقارنة الأسعار", "read", unlockable=True),
 )
 
 competitor_get_ads_tool = FunctionTool(
@@ -1297,6 +1301,7 @@ competitor_get_ads_tool = FunctionTool(
     description="View a competitor's saved ads. Ads are not re-checked after saving: status is as of lastSeen, and seenOnce=true means how long the ad ran is unknown. Never call an ad a winner or still running from this data.",
     func=competitor_get_ads,
     input_model=CompetitorGetAdsInput,
+    facts=ToolFacts("إعلانات منافس", "read", unlockable=True),
 )
 
 competitor_generate_report_tool = FunctionTool(
@@ -1304,6 +1309,7 @@ competitor_generate_report_tool = FunctionTool(
     description="Create a report about one competitor and save it in the competitor reports page. Needs the merchant's approval.",
     func=competitor_generate_report,
     input_model=CompetitorGenerateReportInput,
+    facts=ToolFacts("تقرير المنافسين", "approval"),
 )
 
 competitor_save_tool = FunctionTool(
@@ -1311,6 +1317,7 @@ competitor_save_tool = FunctionTool(
     description="Save a competitor with its products and ads in one step, or update prices of saved products. Save only data the merchant gave you or you read on a cited page. REQUIRES MERCHANT APPROVAL.",
     func=competitor_save,
     input_model=CompetitorSaveInput,
+    facts=ToolFacts("حفظ بيانات منافس", "approval"),
 )
 
 competitor_price_changes_tool = FunctionTool(
@@ -1318,6 +1325,7 @@ competitor_price_changes_tool = FunctionTool(
     description="List recorded competitor price increases and decreases over the last days, newest first.",
     func=competitor_price_changes,
     input_model=CompetitorPriceChangesInput,
+    facts=ToolFacts("تغيّر أسعار المنافسين", "read", unlockable=True),
 )
 
 competitor_auto_discover_tool = FunctionTool(
@@ -1325,6 +1333,7 @@ competitor_auto_discover_tool = FunctionTool(
     description="Discover untracked competitor candidates matching the company's industry specialty.",
     func=competitor_auto_discover,
     input_model=CompetitorAutoDiscoverInput,
+    facts=ToolFacts("اكتشاف منافسين جدد", "read", unlockable=True),
 )
 
 competitor_ad_library_search_tool = FunctionTool(
@@ -1336,6 +1345,7 @@ competitor_ad_library_search_tool = FunctionTool(
     ),
     func=competitor_ad_library_search,
     input_model=CompetitorAdLibrarySearchInput,
+    facts=ToolFacts("البحث الحي في مكتبة إعلانات Meta", "read", unlockable=True),
 )
 
 competitor_schedule_tracking_tool = FunctionTool(
@@ -1347,6 +1357,7 @@ competitor_schedule_tracking_tool = FunctionTool(
     ),
     func=competitor_schedule_tracking,
     input_model=CompetitorScheduleTrackingInput,
+    facts=ToolFacts("جدولة متابعة المنافسين الدورية", "approval"),
 )
 
 __all_tools__ = [

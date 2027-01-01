@@ -8,6 +8,7 @@ from agent_framework import FunctionTool
 from pydantic import BaseModel, Field, model_validator
 
 from src.tools.definitions._helpers import _executed_result
+from src.tools.facts import ToolFacts
 
 
 class ReturnRequestsListInput(BaseModel):
@@ -1016,6 +1017,7 @@ return_requests_list_tool = FunctionTool(
     func=return_requests_list,
     input_model=ReturnRequestsListInput,
     format_result=_format_return_requests_list,
+    facts=ToolFacts("طلبات المرتجعات", "read", only=("staff",), unlockable=True),
 )
 
 return_request_get_tool = FunctionTool(
@@ -1023,6 +1025,7 @@ return_request_get_tool = FunctionTool(
     description="Get full details, contact attempts, activity log, and WhatsApp notification summary of one return request by ID or order number. Internal merchant/admin review tool only.",
     func=return_request_get,
     input_model=ReturnRequestGetInput,
+    facts=ToolFacts("تفاصيل طلب مرتجع", "read", only=("staff",), unlockable=True),
 )
 
 return_options_list_tool = FunctionTool(
@@ -1030,6 +1033,7 @@ return_options_list_tool = FunctionTool(
     description="List valid return reasons, shipping companies, financial return types (علي الراسل / علي العميل), and responsibleParty values for updating a return on /returns.",
     func=return_options_list,
     input_model=ReturnOptionsListInput,
+    facts=ToolFacts("خيارات المرتجعات", "read", only=("staff",), unlockable=True),
 )
 
 return_request_update_tool = FunctionTool(
@@ -1037,6 +1041,7 @@ return_request_update_tool = FunctionTool(
     description="Update a return request review decision on /returns (is_reviewed, responsible_party, reason_id, return_type_id, shipping_company_id, shipping_return_cost, settlement_amount, refund_amount, customer_notes, admin_notes). Internal merchant/admin tool only.",
     func=return_request_update,
     input_model=ReturnRequestUpdateInput,
+    facts=ToolFacts("تحديث طلب مرتجع", "direct", only=("staff",)),
 )
 
 return_contact_record_tool = FunctionTool(
@@ -1044,6 +1049,7 @@ return_contact_record_tool = FunctionTool(
     description="Record a customer contact attempt (PHONE or WHATSAPP) inside a return request on /returns. Internal merchant/admin tool only.",
     func=return_contact_record,
     input_model=ReturnContactRecordInput,
+    facts=ToolFacts("تسجيل تواصل مرتجع", "direct", only=("staff",)),
 )
 
 return_courier_audit_tool = FunctionTool(
@@ -1052,6 +1058,7 @@ return_courier_audit_tool = FunctionTool(
     func=return_courier_audit,
     input_model=ReturnCourierAuditInput,
     format_result=_format_return_courier_audit,
+    facts=ToolFacts("مطابقة المرتجع مع الشحن", "read", only=("staff",), unlockable=True),
 )
 
 class ReturnExchangeRequestCreateInput(BaseModel):
@@ -1214,6 +1221,8 @@ return_exchange_request_create_tool = FunctionTool(
     func=return_exchange_request_create,
     input_model=ReturnExchangeRequestCreateInput,
     format_result=_format_return_exchange_request_create,
+    # Only files a request for review, after checking the customer's phone. Never a refund.
+    facts=ToolFacts("طلب استبدال أو استرجاع", "direct"),
 )
 
 __all_tools__ = [

@@ -9,24 +9,19 @@ from __future__ import annotations
 from datetime import UTC, datetime, timedelta
 from typing import Any
 
+from src.tools.facts import ToolNames
 from src.tools.names import canonical_tool_name
-from src.tools.runtime_inventory import (
-    ASKER_ONLY_TOOLS,
-    OWNER_WHATSAPP_TOOLS,
-    SELF_EDIT_ONLY_TOOLS,
-    SIGNED_IN_USER_TOOLS,
-)
 
 LENT_HOURS = 24
 _LENT_KEY = "lent_tools"
 
 # Each of these either widens what agents may do or is handed out by who is asking, so the page is the only way.
-_NEVER_REQUESTED: frozenset[str] = (
-    SELF_EDIT_ONLY_TOOLS
-    | OWNER_WHATSAPP_TOOLS
-    | SIGNED_IN_USER_TOOLS
-    | ASKER_ONLY_TOOLS
-    | {"agent_spawn", "unlock_advanced_tools", "search_tools", "platform_tools_catalog"}
+_NEVER_REQUESTED = ToolNames(
+    lambda facts: bool({"training", "owner_chat", "signed_in", "asker"} & {*facts.only}),
+    "agent_spawn",
+    "unlock_advanced_tools",
+    "search_tools",
+    "platform_tools_catalog",
 )
 # MCP servers have their own allowlist; desktop tools act on somebody's own computer.
 _NEVER_REQUESTED_PREFIXES = ("mcp_", "desktop_")

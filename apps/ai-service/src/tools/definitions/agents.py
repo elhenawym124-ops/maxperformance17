@@ -6,6 +6,7 @@ from agent_framework import FunctionTool
 from pydantic import BaseModel, Field
 
 from src.tools.backend_client import BackendAPIError, get_backend_client
+from src.tools.facts import ToolFacts
 
 
 class AgentDirectoryInput(BaseModel):
@@ -206,6 +207,7 @@ agent_directory_tool = FunctionTool(
     description="List the AI agents working in this company, or the MaxP agents it can hire with their price. Look here before saying an agent exists or is missing. READ-ONLY.",
     func=agent_directory,
     input_model=AgentDirectoryInput,
+    facts=ToolFacts("قائمة الوكلاء", "read"),
 )
 
 agent_spawn_tool = FunctionTool(
@@ -213,6 +215,7 @@ agent_spawn_tool = FunctionTool(
     description="Hire a ready-made MaxP agent for this company. Take template_slug from agent_directory(show='market') and tell the merchant its price. REQUIRES MERCHANT APPROVAL.",
     func=agent_spawn,
     input_model=AgentSpawnInput,
+    facts=ToolFacts("تعيين وكيل جديد", "approval", always_ask=True),
 )
 
 agent_handoff_to_tool = FunctionTool(
@@ -221,6 +224,7 @@ agent_handoff_to_tool = FunctionTool(
     func=agent_handoff_to,
     input_model=AgentHandoffToInput,
     format_result=_format_agent_handoff_to,
+    facts=ToolFacts("تحويل لوكيل آخر", "light", basic=True),
 )
 
 __all_tools__ = [

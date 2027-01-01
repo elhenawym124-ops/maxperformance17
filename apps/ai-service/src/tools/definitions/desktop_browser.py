@@ -11,6 +11,7 @@ from typing import Any, Literal
 
 from agent_framework import FunctionTool
 from pydantic import BaseModel, Field
+from src.tools.facts import ToolFacts
 
 
 class _DesktopInput(BaseModel):
@@ -664,6 +665,7 @@ desktop_bridge_status_tool = FunctionTool(
     description="Check if MaxP Agent Studio Desktop is online for this company and inspect active client browser profiles and local MCP servers.",
     func=desktop_bridge_status,
     input_model=DesktopBridgeStatusInput,
+    facts=ToolFacts("فحص اتصال تطبيق الديسكتوب", "read", unlockable=True),
 )
 
 desktop_browser_open_tool = FunctionTool(
@@ -674,6 +676,7 @@ desktop_browser_open_tool = FunctionTool(
     ),
     func=desktop_browser_open,
     input_model=DesktopBrowserOpenInput,
+    facts=ToolFacts("فتح رابط في المتصفح المكتبي", "light", unlockable=True),
 )
 
 desktop_browser_snapshot_tool = FunctionTool(
@@ -684,6 +687,7 @@ desktop_browser_snapshot_tool = FunctionTool(
     ),
     func=desktop_browser_snapshot,
     input_model=DesktopBrowserSnapshotInput,
+    facts=ToolFacts("قراءة صفحة المتصفح المكتبي", "read", unlockable=True),
 )
 
 desktop_browser_screenshot_tool = FunctionTool(
@@ -694,6 +698,7 @@ desktop_browser_screenshot_tool = FunctionTool(
     ),
     func=desktop_browser_screenshot,
     input_model=DesktopBrowserScreenshotInput,
+    facts=ToolFacts("لقطة شاشة من المتصفح المكتبي", "read", unlockable=True),
 )
 
 desktop_browser_act_tool = FunctionTool(
@@ -708,7 +713,13 @@ desktop_browser_act_tool = FunctionTool(
     ),
     func=desktop_browser_act,
     input_model=DesktopBrowserActInput,
-    approval_mode="always_require",
+    facts=ToolFacts(
+        "التحكم في المتصفح المكتبي", "approval",
+        read_actions=(
+            "BACK", "EXTRACT_TABLE", "FOCUS_TAB", "FORWARD", "GOTO", "LIST_DOWNLOADS", "LIST_PROFILES", "LIST_TABS",
+            "RELOAD", "SCROLL", "WAIT", "WAIT_NETWORK_IDLE",
+        ),
+    ),
 )
 
 desktop_local_mcp_list_tool = FunctionTool(
@@ -716,6 +727,7 @@ desktop_local_mcp_list_tool = FunctionTool(
     description="List available tools from persistent local stdio MCP servers configured on MaxP Agent Studio Desktop.",
     func=desktop_local_mcp_list,
     input_model=DesktopLocalMcpListInput,
+    facts=ToolFacts("قائمة أدوات MCP المحلية", "read", unlockable=True),
 )
 
 desktop_local_mcp_call_tool = FunctionTool(
@@ -723,7 +735,7 @@ desktop_local_mcp_call_tool = FunctionTool(
     description="Invoke a tool on a persistent local stdio MCP server running in MaxP Agent Studio Desktop. Read-only calls run directly; write calls require approval.",
     func=desktop_local_mcp_call,
     input_model=DesktopLocalMcpCallInput,
-    approval_mode="always_require",
+    facts=ToolFacts("تشغيل أداة MCP محلية", "approval"),
 )
 
 desktop_workspace_list_tool = FunctionTool(
@@ -731,6 +743,7 @@ desktop_workspace_list_tool = FunctionTool(
     description="List authorized files inside the sandboxed Local Workspace folder configured in MaxP Agent Studio Desktop (read-only).",
     func=desktop_workspace_list,
     input_model=DesktopWorkspaceListInput,
+    facts=ToolFacts("استعراض مجلد العمل المحلي", "read", unlockable=True),
 )
 
 desktop_workspace_read_tool = FunctionTool(
@@ -738,6 +751,7 @@ desktop_workspace_read_tool = FunctionTool(
     description="Read a safe preview of a CSV/TXT or image file inside the sandboxed Local Workspace folder configured in MaxP Agent Studio Desktop (read-only).",
     func=desktop_workspace_read,
     input_model=DesktopWorkspaceReadInput,
+    facts=ToolFacts("قراءة ملف من مجلد العمل المحلي", "read", unlockable=True),
 )
 
 desktop_workspace_write_tool = FunctionTool(
@@ -749,7 +763,7 @@ desktop_workspace_write_tool = FunctionTool(
     ),
     func=desktop_workspace_write,
     input_model=DesktopWorkspaceWriteInput,
-    approval_mode="always_require",
+    facts=ToolFacts("حفظ ملف في مجلد العمل المحلي", "approval"),
 )
 
 __all_tools__ = [

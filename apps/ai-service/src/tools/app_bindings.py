@@ -11,6 +11,7 @@ wrong entry silently disables a tool for tenants that never bought the app.
 
 from __future__ import annotations
 
+from src.tools.facts import facts_of
 from src.tools.names import canonical_tool_name
 
 # Prefix -> marketplace app slug. A prefix rule keeps new education_* tools
@@ -21,10 +22,6 @@ _APP_PREFIXES: tuple[tuple[str, str], ...] = (
     ("facebook_ad_", "facebook-ads-pro"),
 )
 
-# Exact-name bindings for tools whose name doesn't share the app prefix.
-_EXACT_APP_TOOLS: dict[str, str] = {
-    "orders_campaign_attribution_report": "campaign-attribution",
-}
 
 
 def app_slug_for_tool(name: str | None) -> str | None:
@@ -33,9 +30,9 @@ def app_slug_for_tool(name: str | None) -> str | None:
     if not canonical:
         return None
 
-    exact = _EXACT_APP_TOOLS.get(canonical)
-    if exact:
-        return exact
+    facts = facts_of(canonical)
+    if facts and facts.app:
+        return facts.app
 
     for prefix, app_slug in _APP_PREFIXES:
         if canonical.startswith(prefix):

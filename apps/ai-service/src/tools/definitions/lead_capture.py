@@ -6,6 +6,7 @@ from agent_framework import FunctionTool
 from pydantic import BaseModel, Field
 
 from src.tools.backend_client import BackendAPIError, get_backend_client
+from src.tools.facts import ToolFacts
 
 # Live-chat lead capture: a free, reversible CRM write (attach the number the
 # customer just typed). It must execute immediately — routing it through the
@@ -124,6 +125,8 @@ customer_upsert_by_phone_tool = FunctionTool(
     ),
     func=customer_upsert_by_phone,
     input_model=CustomerUpsertByPhoneInput,
+    # The customer just typed the number: a reversible backfill, and waiting would leave the lead without a phone.
+    facts=ToolFacts("حفظ رقم العميل", "direct"),
 )
 
 __all_tools__ = [customer_upsert_by_phone_tool]

@@ -35,6 +35,7 @@ except ImportError:
 
     def Field(default=None, description=""):  # type: ignore
         return default
+from src.tools.facts import ToolFacts
 
 
 ALLOWED_CATEGORIES: frozenset[str] = frozenset({
@@ -150,7 +151,7 @@ support_ticket_link_tool = FunctionTool(
     func=support_ticket_link,
     input_model=SupportTicketLinkInput,
     format_result=_format_support_ticket_link,
-    approval_mode="never_require",
+    facts=ToolFacts("رابط تذكرة دعم", "read"),
 )
 
 __all_tools__ = [

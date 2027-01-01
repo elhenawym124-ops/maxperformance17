@@ -43,4 +43,5 @@ create_confirmed_order_skill = Skill(
     input_schema=CreateConfirmedOrderInput,
     handler=create_confirmed_order,
     internal_fields=["company_id"],
+    runs="order_create_confirmed",
 )

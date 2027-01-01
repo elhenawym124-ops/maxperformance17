@@ -9,14 +9,10 @@ from src.tools.definitions.agency import (
     AgencyClientAdProfileGetInput,
     AgencyClientAdProfileUpdateInput,
     AgencyCreateClientAdDraftInput,
-    AgencyExecuteClientAdActionInput,
-    AgencyPortfolioAdsDigestInput,
     AgencyPublishClientAdInput,
     agency_client_ad_profile_get,
     agency_client_ad_profile_update,
     agency_create_client_ad_draft,
-    agency_execute_client_ad_action,
-    agency_portfolio_ads_digest,
     agency_publish_client_ad,
 )
 from src.tools.definitions.facebook_ads import (
@@ -39,7 +35,6 @@ async def test_agency_multi_client_ad_tools_route_to_client_scoped_endpoints():
                 platforms={"tiktok": {"advertiserId": "tt_1"}},
             )
         )
-        await agency_portfolio_ads_digest(AgencyPortfolioAdsDigestInput(company_id="ag_1", days=7))
         await agency_create_client_ad_draft(
             AgencyCreateClientAdDraftInput(
                 company_id="ag_1",
@@ -53,23 +48,13 @@ async def test_agency_multi_client_ad_tools_route_to_client_scoped_endpoints():
             )
         )
         await agency_publish_client_ad(AgencyPublishClientAdInput(company_id="ag_1", client_id="cli_1", draft_id="d_1"))
-        await agency_execute_client_ad_action(
-            AgencyExecuteClientAdActionInput(
-                company_id="ag_1",
-                client_id="cli_1",
-                action_type="PAUSE",
-                campaign_id="camp_1",
-            )
-        )
 
     calls = mock_client._request.await_args_list
-    assert len(calls) == 6
+    assert len(calls) == 4
     assert calls[0].args == ("GET", "/api/v1/agency/clients/cli_1/ad-profile")
     assert calls[1].args == ("PUT", "/api/v1/agency/clients/cli_1/ad-profile")
-    assert calls[2].args == ("GET", "/api/v1/agency/ads/portfolio-digest")
-    assert calls[3].args == ("POST", "/api/v1/agency/clients/cli_1/ads/draft")
-    assert calls[4].args == ("POST", "/api/v1/agency/clients/cli_1/ads/publish")
-    assert calls[5].args == ("POST", "/api/v1/agency/clients/cli_1/ads/action")
+    assert calls[2].args == ("POST", "/api/v1/agency/clients/cli_1/ads/draft")
+    assert calls[3].args == ("POST", "/api/v1/agency/clients/cli_1/ads/publish")
     for call in calls:
         assert call.kwargs["headers"] == {"x-company-id": "ag_1"}
 

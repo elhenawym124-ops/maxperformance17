@@ -8,6 +8,7 @@ from pydantic import BaseModel, Field
 import src.db.session as _db_mod
 from src.tools.definitions._helpers import _executed_result
 from src.tools.repositories.target_repository import TargetRepository
+from src.tools.facts import ToolFacts
 
 
 class OrderTargetSettingsInput(BaseModel):
@@ -95,6 +96,7 @@ order_target_settings_tool = FunctionTool(
     description="Retrieve or configure store daily and weekly order targets, revenue targets, and alert settings.",
     func=order_target_settings,
     input_model=OrderTargetSettingsInput,
+    facts=ToolFacts("إعدادات المستهدف", "direct", unlockable=True),
 )
 
 order_target_progress_tool = FunctionTool(
@@ -103,6 +105,7 @@ order_target_progress_tool = FunctionTool(
     func=order_target_progress,
     input_model=OrderTargetProgressInput,
     format_result=_format_target_progress,
+    facts=ToolFacts("التقدم نحو المستهدف", "read", unlockable=True),
 )
 
 __all_tools__ = [

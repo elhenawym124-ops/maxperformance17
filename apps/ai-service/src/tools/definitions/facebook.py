@@ -6,6 +6,7 @@ from agent_framework import FunctionTool
 from pydantic import BaseModel, Field
 
 from src.tools.definitions.governance import send_facebook_reply
+from src.tools.facts import ToolFacts
 
 
 class FacebookReplyInput(BaseModel):
@@ -35,6 +36,8 @@ facebook_reply_tool = FunctionTool(
     description="Send a direct Facebook Messenger text or image reply to a customer.",
     func=facebook_reply,
     input_model=FacebookReplyInput,
+    # Answering the live conversation is the agent's job; message_broadcast is the one that waits.
+    facts=ToolFacts("رد فيسبوك وانستجرام", "direct"),
 )
 
 __all_tools__ = [

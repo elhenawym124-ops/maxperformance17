@@ -12,6 +12,7 @@ from agent_framework import FunctionTool
 from pydantic import BaseModel, Field
 
 from src.tools.definitions.competitor import fit_rows
+from src.tools.facts import ToolFacts
 
 
 class CompetitorInstagramInspectInput(BaseModel):
@@ -533,6 +534,7 @@ competitor_instagram_inspect_tool = FunctionTool(
     ),
     func=competitor_instagram_inspect,
     input_model=CompetitorInstagramInspectInput,
+    facts=ToolFacts("تحليل إنستجرام منافس", "read", unlockable=True),
 )
 
 competitor_youtube_analyze_tool = FunctionTool(
@@ -543,6 +545,7 @@ competitor_youtube_analyze_tool = FunctionTool(
     ),
     func=competitor_youtube_analyze,
     input_model=CompetitorYouTubeAnalyzeInput,
+    facts=ToolFacts("تحليل يوتيوب وتعليقات منافس", "read", unlockable=True),
 )
 
 competitor_scan_tech_tool = FunctionTool(
@@ -553,6 +556,7 @@ competitor_scan_tech_tool = FunctionTool(
     ),
     func=competitor_scan_tech,
     input_model=CompetitorScanTechInput,
+    facts=ToolFacts("فحص تقنيات موقع منافس", "read", unlockable=True),
 )
 
 competitor_battlecard_tool = FunctionTool(
@@ -563,6 +567,7 @@ competitor_battlecard_tool = FunctionTool(
     ),
     func=competitor_battlecard,
     input_model=CompetitorBattlecardInput,
+    facts=ToolFacts("بطاقة المعركة التنافسية", "read", unlockable=True),
 )
 
 competitor_timeline_tool = FunctionTool(
@@ -573,6 +578,7 @@ competitor_timeline_tool = FunctionTool(
     ),
     func=competitor_timeline,
     input_model=CompetitorTimelineInput,
+    facts=ToolFacts("الخط الزمني للمنافس", "read", unlockable=True),
 )
 
 competitor_ad_creative_analyze_tool = FunctionTool(
@@ -583,6 +589,7 @@ competitor_ad_creative_analyze_tool = FunctionTool(
     ),
     func=competitor_ad_creative_analyze,
     input_model=CompetitorAdCreativeAnalyzeInput,
+    facts=ToolFacts("تحليل إعلانات وHooks المنافس", "read", unlockable=True),
 )
 
 competitor_google_maps_check_tool = FunctionTool(
@@ -593,6 +600,7 @@ competitor_google_maps_check_tool = FunctionTool(
     ),
     func=competitor_google_maps_check,
     input_model=CompetitorGoogleMapsCheckInput,
+    facts=ToolFacts("تقييمات خرائط جوجل للمنافس", "read", unlockable=True),
 )
 
 competitor_tiktok_ad_library_search_tool = FunctionTool(
@@ -604,6 +612,7 @@ competitor_tiktok_ad_library_search_tool = FunctionTool(
     ),
     func=competitor_tiktok_ad_library_search,
     input_model=CompetitorTikTokAdLibrarySearchInput,
+    facts=ToolFacts("رادار مكتبة إعلانات تيك توك", "read", unlockable=True),
 )
 
 competitor_google_ads_transparency_tool = FunctionTool(
@@ -615,6 +624,7 @@ competitor_google_ads_transparency_tool = FunctionTool(
     ),
     func=competitor_google_ads_transparency,
     input_model=CompetitorGoogleAdsTransparencyInput,
+    facts=ToolFacts("رادار إعلانات جوجل الشفافة", "read", unlockable=True),
 )
 
 __all_tools__ = [

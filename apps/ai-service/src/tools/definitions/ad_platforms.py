@@ -13,6 +13,7 @@ from agent_framework import FunctionTool
 from pydantic import BaseModel, Field
 
 from src.tools.backend_client import BackendAPIError, get_backend_client
+from src.tools.facts import ToolFacts
 
 
 async def _call_backend(
@@ -320,6 +321,7 @@ tiktok_ads_status_tool = FunctionTool(
     description="Check TikTok Ads OAuth 2.1 connection status and connected advertiser accounts.",
     func=tiktok_ads_status,
     input_model=TikTokAdsStatusInput,
+    facts=ToolFacts("حالة ربط إعلانات تيك توك", "read", unlockable=True),
 )
 
 tiktok_ads_campaigns_list_tool = FunctionTool(
@@ -327,6 +329,7 @@ tiktok_ads_campaigns_list_tool = FunctionTool(
     description="List TikTok Ads campaigns with status, objective, and daily budget.",
     func=tiktok_ads_campaigns_list,
     input_model=TikTokAdsCampaignsListInput,
+    facts=ToolFacts("حملات تيك توك", "read", unlockable=True),
 )
 
 tiktok_ads_report_tool = FunctionTool(
@@ -334,6 +337,7 @@ tiktok_ads_report_tool = FunctionTool(
     description="Get TikTok Ads campaign performance report (spend, impressions, clicks, conversions, CPL).",
     func=tiktok_ads_report,
     input_model=TikTokAdsReportInput,
+    facts=ToolFacts("تقرير إعلانات تيك توك", "read", unlockable=True),
 )
 
 tiktok_ads_forms_list_tool = FunctionTool(
@@ -341,6 +345,7 @@ tiktok_ads_forms_list_tool = FunctionTool(
     description="List TikTok Instant Lead Forms for the connected advertiser.",
     func=tiktok_ads_forms_list,
     input_model=TikTokAdsFormsListInput,
+    facts=ToolFacts("نماذج تيك توك", "read", unlockable=True),
 )
 
 tiktok_ads_update_status_tool = FunctionTool(
@@ -348,7 +353,7 @@ tiktok_ads_update_status_tool = FunctionTool(
     description="Enable or disable TikTok Ads campaigns. REQUIRES MERCHANT APPROVAL.",
     func=tiktok_ads_update_status,
     input_model=TikTokAdsUpdateStatusInput,
-    approval_mode="always_require",
+    facts=ToolFacts("تشغيل أو إيقاف حملة تيك توك", "approval"),
 )
 
 tiktok_ads_update_budget_tool = FunctionTool(
@@ -356,7 +361,7 @@ tiktok_ads_update_budget_tool = FunctionTool(
     description="Update TikTok campaign daily budget with ±25% spend safety guardrail. REQUIRES MERCHANT APPROVAL.",
     func=tiktok_ads_update_budget,
     input_model=TikTokAdsUpdateBudgetInput,
-    approval_mode="always_require",
+    facts=ToolFacts("تعديل ميزانية حملة تيك توك", "approval"),
 )
 
 tiktok_ads_mcp_execute_tool = FunctionTool(
@@ -364,7 +369,7 @@ tiktok_ads_mcp_execute_tool = FunctionTool(
     description="Call any official TikTok Business MCP tool (~372 Marketing API tools). Read tools execute directly; writes require merchant approval.",
     func=tiktok_ads_mcp_execute,
     input_model=TikTokAdsMcpExecuteInput,
-    approval_mode="always_require",
+    facts=ToolFacts("أداة إعلانات تيك توك", "approval"),
 )
 
 google_ads_status_tool = FunctionTool(
@@ -372,6 +377,7 @@ google_ads_status_tool = FunctionTool(
     description="Check Google Ads connection status and configured customer ID.",
     func=google_ads_status,
     input_model=GoogleAdsStatusInput,
+    facts=ToolFacts("حالة ربط إعلانات جوجل", "read", unlockable=True),
 )
 
 google_ads_campaigns_list_tool = FunctionTool(
@@ -379,6 +385,7 @@ google_ads_campaigns_list_tool = FunctionTool(
     description="List Google Ads campaigns with status, channel type, and daily budget.",
     func=google_ads_campaigns_list,
     input_model=GoogleAdsCampaignsListInput,
+    facts=ToolFacts("حملات جوجل", "read", unlockable=True),
 )
 
 google_ads_report_tool = FunctionTool(
@@ -386,6 +393,7 @@ google_ads_report_tool = FunctionTool(
     description="Get Google Ads campaign performance report (spend, clicks, conversions, CPA, ROAS).",
     func=google_ads_report,
     input_model=GoogleAdsReportInput,
+    facts=ToolFacts("تقرير إعلانات جوجل", "read", unlockable=True),
 )
 
 google_ads_update_status_tool = FunctionTool(
@@ -393,7 +401,7 @@ google_ads_update_status_tool = FunctionTool(
     description="Enable or pause a Google Ads campaign. REQUIRES MERCHANT APPROVAL.",
     func=google_ads_update_status,
     input_model=GoogleAdsUpdateStatusInput,
-    approval_mode="always_require",
+    facts=ToolFacts("تشغيل أو إيقاف حملة جوجل", "approval"),
 )
 
 google_ads_update_budget_tool = FunctionTool(
@@ -401,7 +409,7 @@ google_ads_update_budget_tool = FunctionTool(
     description="Update a Google Ads campaign budget with ±25% spend safety guardrail. REQUIRES MERCHANT APPROVAL.",
     func=google_ads_update_budget,
     input_model=GoogleAdsUpdateBudgetInput,
-    approval_mode="always_require",
+    facts=ToolFacts("تعديل ميزانية حملة جوجل", "approval"),
 )
 
 meta_ads_mcp_call_tool = FunctionTool(
@@ -414,7 +422,7 @@ meta_ads_mcp_call_tool = FunctionTool(
     ),
     func=meta_ads_mcp_call,
     input_model=MetaAdsMcpCallInput,
-    approval_mode="always_require",
+    facts=ToolFacts("أداة إعلانات ميتا", "approval"),
 )
 
 ads_cross_platform_summary_tool = FunctionTool(
@@ -422,6 +430,7 @@ ads_cross_platform_summary_tool = FunctionTool(
     description="Get a unified cross-platform advertising summary across Meta Ads, TikTok Ads, and Google Ads over an optional date_from/date_to range (defaults to today).",
     func=ads_cross_platform_summary,
     input_model=AdsCrossPlatformSummaryInput,
+    facts=ToolFacts("ملخص كل المنصات الإعلانية", "read", unlockable=True),
 )
 
 __all_tools__ = [

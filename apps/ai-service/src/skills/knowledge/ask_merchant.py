@@ -1,6 +1,7 @@
 from __future__ import annotations
 from pydantic import BaseModel, Field
 from src.skills.base import Skill
+from src.tools.facts import ToolFacts
 
 
 class AskMerchantInput(BaseModel):
@@ -25,4 +26,5 @@ ask_merchant_skill = Skill(
     input_schema=AskMerchantInput,
     handler=ask_merchant,
     internal_fields=["company_id"],
+    facts=ToolFacts("سؤال التاجر", "light"),
 )

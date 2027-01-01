@@ -7,6 +7,7 @@ from pydantic import BaseModel, Field
 
 from src.tools.definitions._helpers import _executed_result
 from src.tools.shipping_appointments import appointment_info
+from src.tools.facts import ToolFacts
 
 
 class ShippingThreadListInput(BaseModel):
@@ -369,6 +370,7 @@ shipping_thread_list_tool = FunctionTool(
     func=shipping_thread_list,
     input_model=ShippingThreadListInput,
     format_result=_format_thread_list,
+    facts=ToolFacts("مراسلات شركات الشحن", "read", unlockable=True, carrier="carrier_tickets"),
 )
 
 shipping_thread_get_tool = FunctionTool(
@@ -376,6 +378,7 @@ shipping_thread_get_tool = FunctionTool(
     description="Get conversation details and full message logs for a carrier ticket thread.",
     func=shipping_thread_get,
     input_model=ShippingThreadGetInput,
+    facts=ToolFacts("قراءة مراسلة شركة الشحن", "read", unlockable=True, carrier="carrier_tickets"),
 )
 
 shipping_thread_reply_tool = FunctionTool(
@@ -383,6 +386,7 @@ shipping_thread_reply_tool = FunctionTool(
     description="Send a message reply to an open shipping ticket/thread with the carrier. Requires merchant approval.",
     func=shipping_thread_reply,
     input_model=ShippingThreadReplyInput,
+    facts=ToolFacts("رد على شركة الشحن", "approval", carrier="carrier_tickets"),
 )
 
 shipping_customer_answer_tool = FunctionTool(
@@ -391,6 +395,7 @@ shipping_customer_answer_tool = FunctionTool(
     func=shipping_customer_answer,
     input_model=ShippingCustomerAnswerInput,
     format_result=_format_customer_answer,
+    facts=ToolFacts("رد على استفسار شحنة", "read", unlockable=True),
 )
 
 __all_tools__ = [

@@ -5,6 +5,7 @@ from typing import Any
 import structlog
 from agent_framework import FunctionTool
 from pydantic import BaseModel, Field
+from src.tools.facts import ToolFacts
 
 logger = structlog.get_logger(__name__)
 
@@ -109,6 +110,7 @@ delegate_task_tool = FunctionTool(
     func=delegate_task,
     input_model=DelegateTaskInput,
     format_result=_format_delegate_task,
+    facts=ToolFacts("تكليف وكيل بمهمة", "light"),
 )
 
 __all_tools__ = [

@@ -24,6 +24,7 @@ from src.pipeline.staff_execution import (
 )
 from src.pipeline.stopped_tool import _auto_flag_unbacked_enabled, hand_over_if_promised
 from src.pipeline.customer_reply_guards import hand_over_unbacked_followup_promise
+from src.tools.facts import ToolNames
 from src.tools.agent_budget import (
     STAFF_RUN_MIN_ROUNDS,
     STAFF_RUN_MIN_TOOL_CALLS,
@@ -63,25 +64,7 @@ _NON_CUSTOMER_IDS = {"", "anonymous", "merchant_admin"}
 # Write tools that stay human-gated even when the agent runs in "open" mode:
 # irreversible money movement, cancellations, and self-edits (an agent that can
 # rewrite its own skills unattended has left its own boundaries).
-OPEN_MODE_BLOCKED_TOOLS = frozenset(
-    {
-        "order_refund",
-        "support_refund",
-        "payment_execute",
-        "order_cancel",
-        "cancel_order",
-        "workspace_app_manage",
-        "manage_agent_skill",
-        "update_agent_identity",
-        "update_agent_instructions",
-        "update_agent_capabilities",
-        "record_learned_rule",
-        "report_platform_request",
-        "email_send",
-        "hr_employee_status_update",
-        "agent_spawn",
-    }
-)
+OPEN_MODE_BLOCKED_TOOLS = ToolNames(lambda facts: facts.always_ask, "payment_execute")
 
 # Tools that edit the running agent itself: they receive the verified agent id
 # (and role, for the playbook category) from the pipeline context, overwriting

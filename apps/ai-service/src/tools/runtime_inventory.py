@@ -29,6 +29,8 @@ from __future__ import annotations
 import json
 from typing import Any
 
+from src.tools.facts import ToolNames
+
 # Bound for every role on the manager-chat path — see `_load_chat_agent`.
 MANAGER_CHAT_SELF_TOOLS: tuple[str, ...] = (
     "record_learned_rule",
@@ -46,73 +48,17 @@ MANAGER_CHAT_SELF_TOOLS: tuple[str, ...] = (
 
 # Tools that MUST NEVER be exposed or executed on customer channels or
 # customer_preview mode (OWASP ASI01 / ASI06 defense-in-depth).
-SELF_EDIT_ONLY_TOOLS: frozenset[str] = frozenset(
-    {
-        "read_agent_instructions",
-        "update_agent_instructions",
-        "update_agent_capabilities",
-        "record_learned_rule",
-        "manage_agent_skill",
-        "update_agent_identity",
-        "list_company_skills",
-        "inspect_channel_conversations",
-        "read_agent_quality_signals",
-        "report_platform_request",
-    }
-)
+SELF_EDIT_ONLY_TOOLS = ToolNames(lambda facts: "training" in facts.only)
 
 # Store-wide configuration and bulk operations mutations that stay available on
 # merchant/dashboard sessions but must NEVER execute from customer channels
 # or customer_preview mode (protection for customer-facing agents like ياسمين).
-MERCHANT_OPS_ONLY_TOOLS: frozenset[str] = frozenset(
-    {
-        "shipping_zone_set",
-        "shipping_company_connect",
-        "shipping_company_toggle",
-        "orders_bulk_status_update",
-        "facebook_broadcast_24h_manage",
-        "loyalty_retention_manage",
-        "growth_automation_manage",
-        "return_requests_list",
-        "return_request_get",
-        "return_options_list",
-        "return_request_update",
-        "return_contact_record",
-        "return_courier_audit",
-        "customer_chat_history",
-        "returns_requests_list",
-        "returns_request_get",
-        "returns_request_review",
-        "education_subject_create",
-        "education_package_create",
-        "education_package_update",
-        "education_package_update_price",
-        "education_demo_lead_workload",
-        "education_demo_lead_assign",
-        # Reads that cover every customer, not only the one in the conversation.
-        "education_funnel_stats",
-        "education_notification_logs",
-        "education_notification_rules_read",
-        "order_recent_list",
-        "facebook_ad_account_connect",
-        "facebook_ad_bulk_action",
-        "storefront_pixel_configure",
-        "product_update",
-        "product_configure_conversion",
-        "conversion_tool_toggle",
-        "conversion_tool_set_threshold",
-        "workspace_app_manage",
-        "email_send",
-        "browser_list_nodes",
-        "browser_list_tabs",
-        "browser_open_tab",
-        "browser_focus_tab",
-        "browser_read_page",
-        "browser_extract_table",
-        "browser_fill_and_click",
-        "browser_submit_form",
-        "order_payment_link",
-    }
+MERCHANT_OPS_ONLY_TOOLS = ToolNames(
+    lambda facts: "staff" in facts.only,
+    # Tools of the database catalog (catalog_seed.py), which have no definition in the code.
+    "returns_requests_list",
+    "returns_request_get",
+    "returns_request_review",
 )
 
 
@@ -123,15 +69,15 @@ MERCHANT_OPS_ONLY_TOOLS: frozenset[str] = frozenset(
 OWNER_WHATSAPP_CHANNEL = "whatsapp_admin"
 OWNER_TELEGRAM_CHANNEL = "telegram_admin"
 OWNER_DIRECT_CHANNELS: frozenset[str] = frozenset({OWNER_WHATSAPP_CHANNEL, OWNER_TELEGRAM_CHANNEL})
-OWNER_WHATSAPP_TOOLS: frozenset[str] = frozenset({"save_owner_knowledge"})
+OWNER_WHATSAPP_TOOLS = ToolNames(lambda facts: "owner_chat" in facts.only)
 
 
 # Read what the asking person may see in their other companies, so they are offered only where that person is
 # signed in (the dashboard and the apps) or linked their phone/Telegram. An allowlist, as above.
 SIGNED_IN_CHANNELS: frozenset[str] = frozenset({"dashboard", "merchant"})
-SIGNED_IN_USER_TOOLS: frozenset[str] = frozenset({"my_companies_read"})
+SIGNED_IN_USER_TOOLS = ToolNames(lambda facts: "signed_in" in facts.only)
 # Also need to know who is asking, but belong to one agent's job: a linked owner's other agents never get them.
-ASKER_ONLY_TOOLS: frozenset[str] = frozenset({"education_demo_lead_workload", "education_demo_lead_assign"})
+ASKER_ONLY_TOOLS = ToolNames(lambda facts: "asker" in facts.only)
 
 
 def signed_in_user(ctx: Any) -> str | None:

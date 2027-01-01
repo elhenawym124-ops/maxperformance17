@@ -4,6 +4,7 @@ from typing import Any
 import structlog
 from agent_framework import FunctionTool
 from pydantic import BaseModel, Field
+from src.tools.facts import ToolFacts
 from sqlalchemy import text
 
 logger = structlog.get_logger(__name__)
@@ -367,6 +368,7 @@ session_search_tool = FunctionTool(
     func=session_search,
     input_model=SessionSearchInput,
     format_result=_format_session_search,
+    facts=ToolFacts("البحث في المحادثات السابقة", "read"),
 )
 
 __all_tools__ = [

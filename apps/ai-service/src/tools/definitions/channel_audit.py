@@ -30,6 +30,7 @@ from sqlalchemy import text
 
 from src.observability.pii import redact_pii_deep
 from src.pipeline.agent_scope import current_agent_id
+from src.tools.facts import ToolFacts
 
 logger = structlog.get_logger(__name__)
 
@@ -1811,6 +1812,7 @@ inspect_channel_conversations_tool = FunctionTool(
     func=inspect_channel_conversations,
     input_model=InspectChannelConversationsInput,
     format_result=_format_inspect_channel_conversations,
+    facts=ToolFacts("فحص محادثات القنوات", "read", only=("training",)),
 )
 
 read_agent_quality_signals_tool = FunctionTool(
@@ -1824,6 +1826,7 @@ read_agent_quality_signals_tool = FunctionTool(
     func=read_agent_quality_signals,
     input_model=ReadAgentQualitySignalsInput,
     format_result=_format_read_agent_quality_signals,
+    facts=ToolFacts("تقرير جودة الوكيل", "read", only=("training",)),
 )
 
 __all_tools__ = [

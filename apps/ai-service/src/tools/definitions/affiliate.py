@@ -6,6 +6,7 @@ from pydantic import BaseModel, Field
 
 import src.db.session as _db_mod
 from src.tools.repositories.affiliate_repository import AffiliateRepository
+from src.tools.facts import ToolFacts
 
 
 class AffiliateGetLinkInput(BaseModel):
@@ -107,6 +108,7 @@ affiliate_get_link_tool = FunctionTool(
     func=affiliate_get_link,
     input_model=AffiliateGetLinkInput,
     format_result=_format_affiliate_link,
+    facts=ToolFacts("رابط التسويق بالعمولة", "read", basic=True),
 )
 
 affiliates_list_tool = FunctionTool(
@@ -114,6 +116,7 @@ affiliates_list_tool = FunctionTool(
     description="List affiliate partners, their codes, sales, status, and earnings for the company.",
     func=affiliates_list,
     input_model=AffiliatesListInput,
+    facts=ToolFacts("المسوقون بالعمولة", "read", unlockable=True),
 )
 
 affiliate_settings_read_tool = FunctionTool(
@@ -121,6 +124,7 @@ affiliate_settings_read_tool = FunctionTool(
     description="Read company affiliate program settings (commission rate, type, cookie duration, status).",
     func=affiliate_settings_read,
     input_model=AffiliateSettingsReadInput,
+    facts=ToolFacts("إعدادات التسويق بالعمولة", "read", unlockable=True),
 )
 
 __all_tools__ = [

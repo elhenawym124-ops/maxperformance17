@@ -34,6 +34,7 @@ except ImportError:
 
     def Field(default=None, description=""):  # type: ignore
         return default
+from src.tools.facts import ToolFacts
 
 
 HELP_GUIDES: dict[str, dict[str, Any]] = {
@@ -559,7 +560,7 @@ help_guide_tool = FunctionTool(
     func=help_guide,
     input_model=HelpGuideInput,
     format_result=_format_help_guide,
-    approval_mode="never_require",
+    facts=ToolFacts("دليل الاستخدام", "read"),
 )
 
 __all_tools__ = [

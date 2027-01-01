@@ -4,6 +4,7 @@ from typing import Any, Literal
 
 from agent_framework import FunctionTool
 from pydantic import BaseModel, Field, model_validator
+from src.tools.facts import ToolFacts
 
 
 class CustomerChatHistoryInput(BaseModel):
@@ -125,6 +126,7 @@ customer_chat_history_tool = FunctionTool(
     func=customer_chat_history,
     input_model=CustomerChatHistoryInput,
     format_result=_format_customer_chat_history,
+    facts=ToolFacts("سجل محادثات العميل", "read", only=("staff",), unlockable=True),
 )
 
 __all_tools__ = [

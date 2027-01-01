@@ -8,6 +8,7 @@ from pydantic import BaseModel, Field
 
 from src.config import get_settings
 from src.tools.backend_client import BackendAPIError, get_backend_client
+from src.tools.facts import ToolFacts
 
 logger = structlog.get_logger(__name__)
 
@@ -139,6 +140,7 @@ generate_social_image_tool = FunctionTool(
     ),
     func=generate_social_image,
     input_model=GenerateSocialImageInput,
+    facts=ToolFacts("إنشاء صورة", "light"),
 )
 
 edit_social_image_tool = FunctionTool(
@@ -149,6 +151,7 @@ edit_social_image_tool = FunctionTool(
     ),
     func=edit_social_image,
     input_model=EditSocialImageInput,
+    facts=ToolFacts("تعديل صورة أو كرياتيف", "light"),
 )
 
 __all_tools__ = [generate_social_image_tool, edit_social_image_tool]

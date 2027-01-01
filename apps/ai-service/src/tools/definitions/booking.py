@@ -6,6 +6,7 @@ from agent_framework import FunctionTool
 from pydantic import BaseModel, Field
 
 from src.tools import booking_tools
+from src.tools.facts import ToolFacts
 
 
 # ── 4 TOOLS ONLY ──
@@ -127,6 +128,7 @@ booking_info_tool = FunctionTool(
     func=booking_info,
     input_model=InfoInput,
     format_result=_format_booking_info,
+    facts=ToolFacts("معلومات المركز", "read"),
 )
 
 booking_slots_tool = FunctionTool(
@@ -135,6 +137,7 @@ booking_slots_tool = FunctionTool(
     func=booking_slots,
     input_model=SlotsInput,
     format_result=_format_booking_slots,
+    facts=ToolFacts("المواعيد المتاحة", "read"),
 )
 
 booking_reserve_tool = FunctionTool(
@@ -143,6 +146,8 @@ booking_reserve_tool = FunctionTool(
     func=booking_reserve,
     input_model=ReserveInput,
     format_result=_format_booking_reserve,
+    # A customer books in the chat and expects the slot at once.
+    facts=ToolFacts("حجز موعد", "direct"),
 )
 
 booking_status_tool = FunctionTool(
@@ -151,6 +156,8 @@ booking_status_tool = FunctionTool(
     func=booking_status,
     input_model=StatusInput,
     format_result=_format_booking_status,
+    # It can cancel an appointment.
+    facts=ToolFacts("حالة موعد", "approval"),
 )
 
 __all_tools__ = [

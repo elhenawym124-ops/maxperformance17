@@ -12,7 +12,6 @@ const assert = require('assert');
 const ROOT = path.resolve(__dirname, '../../../..');
 const AGENT_DIR = path.join(ROOT, 'apps/backend/agents/whatsapp-support-agent');
 const DEFS_DIR = path.join(ROOT, 'apps/ai-service/src/tools/definitions');
-const REGISTRY = path.join(ROOT, 'apps/ai-service/src/tools/registry.py');
 
 console.log('🧪 WhatsApp support agent — contract verification\n');
 
@@ -51,26 +50,18 @@ console.log(`  ✅ Targeting: ${scope}`);
 
 // 4) Tool registry truth (parsed from source — no python deps needed)
 const defined = new Set();
+const access = new Map();
 for (const file of fs.readdirSync(DEFS_DIR).filter((f) => f.endsWith('.py'))) {
   const src = fs.readFileSync(path.join(DEFS_DIR, file), 'utf8');
   for (const m of src.matchAll(/name="([a-z0-9_]+)"/g)) defined.add(m[1]);
+  // name="order_cancel", ..., facts=ToolFacts("إلغاء طلب", "approval", ...)
+  for (const m of src.matchAll(/name="([a-z0-9_]+)"(?:(?!name=")[\s\S])*?ToolFacts\(\s*"[^"]*",\s*"(\w+)"/g)) access.set(m[1], m[2]);
 }
-const regSrc = fs.readFileSync(REGISTRY, 'utf8');
-const setBlock = (name) => {
-  const lines = regSrc.split('\n');
-  const start = lines.findIndex((l) => l.startsWith(`${name}: set[str] = {`));
-  if (start === -1) return new Set();
-  const body = [];
-  for (let i = start + 1; i < lines.length; i += 1) {
-    if (lines[i].trim() === '}') break;
-    body.push(lines[i]);
-  }
-  return new Set([...body.join('\n').matchAll(/"([a-z0-9_]+)"/g)].map((m) => m[1]));
-};
-const writeTools = setBlock('WRITE_TOOL_NAMES');
-const directWrite = setBlock('DIRECT_WRITE_TOOL_NAMES');
-assert.ok(writeTools.size > 20, 'WRITE_TOOL_NAMES parse failed');
-assert.ok(directWrite.size > 5, 'DIRECT_WRITE_TOOL_NAMES parse failed');
+const withAccess = (kind) => new Set([...access].filter(([, value]) => value === kind).map(([name]) => name));
+const writeTools = withAccess('approval');
+const directWrite = withAccess('direct');
+assert.ok(writeTools.size > 20, 'approval tools parse failed');
+assert.ok(directWrite.size > 5, 'direct tools parse failed');
 
 const canon = (n) => String(n).trim().replace(/\./g, '_');
 const allowed = manifest.allowedTools.map(canon);

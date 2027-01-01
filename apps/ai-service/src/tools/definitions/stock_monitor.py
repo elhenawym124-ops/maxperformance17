@@ -7,6 +7,7 @@ from pydantic import BaseModel, Field
 
 import src.db.session as _db_mod
 from src.tools.repositories.stock_monitor_repository import StockMonitorRepository
+from src.tools.facts import ToolFacts
 
 
 class InventoryVariantStockScanInput(BaseModel):
@@ -99,6 +100,7 @@ inventory_variant_stock_scan_tool = FunctionTool(
     func=inventory_variant_stock_scan,
     input_model=InventoryVariantStockScanInput,
     format_result=_format_variant_stock_scan,
+    facts=ToolFacts("فحص مخزون المقاسات والألوان", "read", unlockable=True),
 )
 
 inventory_burn_rate_forecast_tool = FunctionTool(
@@ -107,6 +109,7 @@ inventory_burn_rate_forecast_tool = FunctionTool(
     func=inventory_burn_rate_forecast,
     input_model=InventoryBurnRateForecastInput,
     format_result=_format_burn_rate_forecast,
+    facts=ToolFacts("توقع نفاد المخزون", "read", unlockable=True),
 )
 
 __all_tools__ = [

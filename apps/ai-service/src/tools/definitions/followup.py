@@ -7,6 +7,7 @@ from agent_framework import FunctionTool
 from pydantic import BaseModel, Field
 
 from src.tools.backend_client import BackendAPIError, get_backend_client
+from src.tools.facts import ToolFacts
 
 logger = structlog.get_logger(__name__)
 
@@ -246,6 +247,8 @@ schedule_followup_tool = FunctionTool(
     func=schedule_followup,
     input_model=ScheduleFollowupInput,
     format_result=_format_schedule_followup,
+    # The customer asked to be contacted later; one conversation, never a broadcast.
+    facts=ToolFacts("جدولة متابعة", "direct"),
 )
 
 __all_tools__ = [schedule_followup_tool]

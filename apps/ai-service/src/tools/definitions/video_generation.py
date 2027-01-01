@@ -8,6 +8,7 @@ from agent_framework import FunctionTool
 from pydantic import BaseModel, Field
 
 from src.config import get_settings
+from src.tools.facts import ToolFacts
 
 logger = structlog.get_logger(__name__)
 
@@ -123,6 +124,7 @@ generate_marketing_video_tool = FunctionTool(
     ),
     func=generate_marketing_video,
     input_model=GenerateMarketingVideoInput,
+    facts=ToolFacts("إنشاء فيديو تسويقي", "light"),
 )
 
 check_video_status_tool = FunctionTool(
@@ -130,6 +132,7 @@ check_video_status_tool = FunctionTool(
     description="Check the current progress or retrieve the video URL of a previously queued video generation task.",
     func=check_video_status,
     input_model=CheckVideoStatusInput,
+    facts=ToolFacts("حالة إنشاء الفيديو", "read"),
 )
 
 __all_tools__ = [generate_marketing_video_tool, check_video_status_tool]

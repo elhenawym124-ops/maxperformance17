@@ -3,6 +3,7 @@ from __future__ import annotations
 from pydantic import BaseModel, Field
 
 from src.skills.base import Skill
+from src.tools.facts import ToolFacts
 
 
 class ManagementReportInput(BaseModel):
@@ -21,4 +22,5 @@ medical_center_management_skill = Skill(
     input_schema=ManagementReportInput,
     handler=get_management_report,
     internal_fields=["company_id"],
+    facts=ToolFacts("تقرير إدارة المركز الطبي", "read"),
 )

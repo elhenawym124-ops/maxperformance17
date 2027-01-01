@@ -20,6 +20,7 @@ from pydantic import BaseModel, Field
 
 from src.tools.app_scope import invalidate_company_apps
 from src.tools.backend_client import BackendAPIError, get_backend_client
+from src.tools.facts import ToolFacts
 
 logger = structlog.get_logger(__name__)
 
@@ -578,6 +579,7 @@ workspace_apps_list_tool = FunctionTool(
     ),
     func=workspace_apps_list,
     input_model=WorkspaceAppsListInput,
+    facts=ToolFacts("تطبيقات مساحة العمل", "read"),
 )
 
 workspace_app_manage_tool = FunctionTool(
@@ -590,7 +592,7 @@ workspace_app_manage_tool = FunctionTool(
     ),
     func=workspace_app_manage,
     input_model=WorkspaceAppManageInput,
-    approval_mode="always_require",
+    facts=ToolFacts("إدارة اشتراك تطبيق", "approval", only=("staff",), always_ask=True),
 )
 
 __all_tools__ = [

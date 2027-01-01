@@ -25,6 +25,7 @@ from src.tools.definitions.web import _log_audit_call
 from src.tools.repositories.competitor_repository import CompetitorRepository
 from src.web.core import fetch_page
 from src.web.obscura import is_obscura_enabled
+from src.tools.facts import ToolFacts
 
 MAX_PAGES = 4
 _SHOPIFY_PAGE = 50  # product pages carry full descriptions: larger pages exceed the 2 MB response cap
@@ -1308,6 +1309,7 @@ competitor_read_store_tool = FunctionTool(
     ),
     func=competitor_read_store,
     input_model=CompetitorReadStoreInput,
+    facts=ToolFacts("قراءة منتجات متجر منافس", "read", unlockable=True),
 )
 
 competitor_check_page_changes_tool = FunctionTool(
@@ -1319,6 +1321,7 @@ competitor_check_page_changes_tool = FunctionTool(
     ),
     func=competitor_check_page_changes,
     input_model=CompetitorCheckPageChangesInput,
+    facts=ToolFacts("رصد تغييرات صفحات المنافسين", "light", unlockable=True),
 )
 
 __all_tools__ = [competitor_read_store_tool, competitor_check_page_changes_tool]

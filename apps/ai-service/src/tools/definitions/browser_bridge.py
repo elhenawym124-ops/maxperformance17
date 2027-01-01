@@ -8,6 +8,7 @@ from agent_framework import FunctionTool
 from pydantic import BaseModel, Field
 
 from src.config import get_settings
+from src.tools.facts import ToolFacts
 
 logger = structlog.get_logger(__name__)
 
@@ -287,7 +288,7 @@ browser_list_nodes_tool = FunctionTool(
     description="List the browsers the current user has paired with the MaxP browser extension (their own only).",
     func=browser_list_nodes,
     input_model=BrowserListNodesInput,
-    approval_mode="never_require",
+    facts=ToolFacts("المتصفحات المربوطة", "read", only=("staff",), unlockable=True),
 )
 
 browser_list_tabs_tool = FunctionTool(
@@ -295,7 +296,7 @@ browser_list_tabs_tool = FunctionTool(
     description="List the open tabs on allowlisted sites of one of the current user's paired browsers.",
     func=browser_list_tabs,
     input_model=BrowserNodeTabInput,
-    approval_mode="never_require",
+    facts=ToolFacts("تبويبات المتصفح", "read", only=("staff",), unlockable=True),
 )
 
 browser_open_tab_tool = FunctionTool(
@@ -303,7 +304,7 @@ browser_open_tab_tool = FunctionTool(
     description="Open an allowlisted URL in a new tab on a specific paired MaxP browser node.",
     func=browser_open_tab,
     input_model=BrowserOpenTabInput,
-    approval_mode="never_require",
+    facts=ToolFacts("فتح صفحة في المتصفح", "light", only=("staff",), unlockable=True),
 )
 
 browser_focus_tab_tool = FunctionTool(
@@ -311,7 +312,7 @@ browser_focus_tab_tool = FunctionTool(
     description="Focus a specific tab ID on a paired MaxP browser node.",
     func=browser_focus_tab,
     input_model=BrowserFocusTabInput,
-    approval_mode="never_require",
+    facts=ToolFacts("الانتقال لتبويب في المتصفح", "light", only=("staff",), unlockable=True),
 )
 
 browser_read_page_tool = FunctionTool(
@@ -319,7 +320,7 @@ browser_read_page_tool = FunctionTool(
     description="Read a safe, redacted semantic DOM snapshot from an allowlisted tab on a paired browser node (strips hidden prompt-injection nodes and redacts passwords/OTP).",
     func=browser_read_page,
     input_model=BrowserReadPageInput,
-    approval_mode="never_require",
+    facts=ToolFacts("قراءة صفحة من المتصفح", "read", only=("staff",), unlockable=True),
 )
 
 browser_extract_table_tool = FunctionTool(
@@ -327,7 +328,7 @@ browser_extract_table_tool = FunctionTool(
     description="Extract visible HTML tables (prices, orders, tracking lists) as structured JSON from an allowlisted tab on a paired browser node.",
     func=browser_extract_table,
     input_model=BrowserNodeTabInput,
-    approval_mode="never_require",
+    facts=ToolFacts("قراءة جدول من المتصفح", "read", only=("staff",), unlockable=True),
 )
 
 browser_fill_and_click_tool = FunctionTool(
@@ -335,7 +336,7 @@ browser_fill_and_click_tool = FunctionTool(
     description="Fill form inputs and click a button on an allowlisted browser tab. TIER-2 SENSITIVE ACTION: requires merchant HITL approval before executing.",
     func=browser_fill_and_click,
     input_model=BrowserFillAndClickInput,
-    approval_mode="always_require",
+    facts=ToolFacts("تعبئة نموذج المتصفح والضغط", "approval", only=("staff",)),
 )
 
 browser_submit_form_tool = FunctionTool(
@@ -343,7 +344,7 @@ browser_submit_form_tool = FunctionTool(
     description="Submit an HTML form on an allowlisted browser tab. TIER-2 SENSITIVE ACTION: requires merchant HITL approval before executing.",
     func=browser_submit_form,
     input_model=BrowserSubmitFormInput,
-    approval_mode="always_require",
+    facts=ToolFacts("إرسال نموذج المتصفح", "approval", only=("staff",)),
 )
 
 __all_tools__ = [

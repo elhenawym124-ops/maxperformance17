@@ -7,6 +7,7 @@ from agent_framework import FunctionTool
 from pydantic import BaseModel, Field
 
 from src.tools.backend_client import BackendAPIError, get_backend_client
+from src.tools.facts import ToolFacts
 
 logger = structlog.get_logger(__name__)
 
@@ -141,6 +142,7 @@ export_report_visual_tool = FunctionTool(
     ),
     func=export_report_visual,
     input_model=ExportReportVisualInput,
+    facts=ToolFacts("تصدير تقرير كصورة أو PDF", "light", unlockable=True),
 )
 
 __all_tools__ = [export_report_visual_tool]

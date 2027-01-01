@@ -7,6 +7,7 @@ from pydantic import BaseModel, Field
 
 import src.db.session as _db_mod
 from src.tools.repositories.customer_repository import CustomerRepository
+from src.tools.facts import ToolFacts
 
 
 class CustomerInfoInput(BaseModel):
@@ -127,6 +128,7 @@ customer_info_tool = FunctionTool(
     func=customer_info,
     input_model=CustomerInfoInput,
     format_result=_format_customer_info,
+    facts=ToolFacts("بيانات العميل", "read", basic=True),
 )
 
 customer_top_buyers_tool = FunctionTool(
@@ -134,6 +136,7 @@ customer_top_buyers_tool = FunctionTool(
     description="List top buyers for a selected period.",
     func=customer_top_buyers,
     input_model=CustomerTopBuyersInput,
+    facts=ToolFacts("كبار العملاء", "read"),
 )
 
 customer_wallet_loyalty_read_tool = FunctionTool(
@@ -146,6 +149,7 @@ customer_wallet_loyalty_read_tool = FunctionTool(
     func=customer_wallet_loyalty_read,
     input_model=CustomerWalletLoyaltyReadInput,
     format_result=_format_customer_wallet_loyalty,
+    facts=ToolFacts("محفظة ونقاط العميل", "read", unlockable=True),
 )
 
 __all_tools__ = [

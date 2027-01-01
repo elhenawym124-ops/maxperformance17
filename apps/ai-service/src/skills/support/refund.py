@@ -23,4 +23,5 @@ support_refund = Skill(
     input_schema=RefundRequestInput,
     handler=request_refund,
     internal_fields=["company_id"],
+    runs="order_refund",
 )

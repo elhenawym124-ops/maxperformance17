@@ -25,6 +25,7 @@ from sqlalchemy import text
 
 import src.db.session as _db_mod
 from src.tools.backend_client import get_backend_client
+from src.tools.facts import ToolFacts
 
 logger = structlog.get_logger(__name__)
 
@@ -1215,6 +1216,10 @@ facebook_broadcast_24h_manage_tool = FunctionTool(
     ),
     func=facebook_broadcast_24h_manage,
     input_model=FacebookBroadcast24hManageInput,
+    facts=ToolFacts(
+        "رسائل ماسنجر الجماعية", "approval", only=("staff",),
+        read_actions=("GET_ANALYTICS", "LIST_CAMPAIGNS", "PREVIEW_ACTIVE_24H"),
+    ),
 )
 
 loyalty_retention_manage_tool = FunctionTool(
@@ -1226,6 +1231,12 @@ loyalty_retention_manage_tool = FunctionTool(
     ),
     func=loyalty_retention_manage,
     input_model=LoyaltyRetentionManageInput,
+    facts=ToolFacts(
+        "برنامج الولاء", "approval", only=("staff",),
+        read_actions=(
+            "CUSTOMER_PORTAL", "GET_NOTIFICATION_SCHEDULES", "LIST_CUSTOMERS", "OVERVIEW", "RE_ENGAGEMENT_PROSPECTS",
+        ),
+    ),
 )
 
 growth_automation_manage_tool = FunctionTool(
@@ -1237,6 +1248,12 @@ growth_automation_manage_tool = FunctionTool(
     ),
     func=growth_automation_manage,
     input_model=GrowthAutomationManageInput,
+    facts=ToolFacts(
+        "أتمتة واتساب", "approval", only=("staff",),
+        read_actions=(
+            "GET_FLOW_STEPS", "LIST_FLOWS", "LIST_META_TEMPLATES", "LIST_SCHEDULES", "READ_WHATSAPP_ENGINES",
+        ),
+    ),
 )
 
 __all_tools__ = [

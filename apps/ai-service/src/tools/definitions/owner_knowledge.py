@@ -13,6 +13,7 @@ from typing import Any, Literal
 import structlog
 from agent_framework import FunctionTool
 from pydantic import BaseModel, Field
+from src.tools.facts import ToolFacts
 
 logger = structlog.get_logger(__name__)
 
@@ -121,6 +122,8 @@ save_owner_knowledge_tool = FunctionTool(
     ),
     func=save_owner_knowledge,
     input_model=SaveOwnerKnowledgeInput,
+    # The owner is the one speaking.
+    facts=ToolFacts("حفظ معلومة من المالك", "direct", only=("owner_chat",)),
 )
 
 __all_tools__ = [save_owner_knowledge_tool]

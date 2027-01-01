@@ -6,6 +6,7 @@ from pathlib import Path
 from src.agents.loader import _discover_templates
 from src.agents.role_registry import get_role, validate_all
 from src.tools.names import canonical_tool_name
+from src.tools.facts import TOOL_FACTS
 from src.tools.registry import (
     ADVANCED_TOOL_NAMES,
     DIRECT_WRITE_TOOL_NAMES,
@@ -220,5 +221,5 @@ def test_marketplace_catalog_entry_matches_contract():
     categories = (backend / "services" / "agentCategoryService.js").read_text(encoding="utf-8")
     assert "CHANNEL_LISTER: 'operations'" in categories
     approvals = (backend / "utils" / "agentApprovalText.js").read_text(encoding="utf-8")
-    assert "channel_listing_publish: 'نشر المنتج على منصة البيع'" in approvals
+    assert TOOL_FACTS["channel_listing_publish"].label == "نشر المنتج على منصة البيع"
     assert "actionType === 'channel_listing_publish'" in approvals

@@ -10,6 +10,7 @@ from pydantic import BaseModel, Field
 
 from src.tools.backend_client import BackendAPIError, get_backend_client
 from src.tools.datetime_labels import DEFAULT_COMPANY_TIMEZONE, now_in, parse_datetime
+from src.tools.facts import ToolFacts
 
 logger = structlog.get_logger(__name__)
 
@@ -376,6 +377,7 @@ payment_settings_read_tool = FunctionTool(
     func=payment_settings_read,
     input_model=PaymentSettingsReadInput,
     format_result=_format_payment_settings_read,
+    facts=ToolFacts("إعدادات الدفع", "read", unlockable=True),
 )
 
 payment_methods_configure_tool = FunctionTool(
@@ -389,6 +391,7 @@ payment_methods_configure_tool = FunctionTool(
     func=payment_methods_configure,
     input_model=PaymentMethodsConfigureInput,
     format_result=_format_payment_methods_configure,
+    facts=ToolFacts("ضبط طرق الدفع", "approval"),
 )
 
 order_payment_link_tool = FunctionTool(
@@ -401,6 +404,7 @@ order_payment_link_tool = FunctionTool(
     func=order_payment_link,
     input_model=OrderPaymentLinkInput,
     format_result=_format_order_payment_link,
+    facts=ToolFacts("رابط تحصيل الطلب", "direct", only=("staff",)),
 )
 
 __all_tools__ = [

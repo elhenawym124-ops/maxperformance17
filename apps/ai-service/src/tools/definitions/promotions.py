@@ -8,6 +8,7 @@ from agent_framework import FunctionTool
 from pydantic import BaseModel, Field
 
 from src.tools.backend_client import get_backend_client
+from src.tools.facts import ToolFacts
 
 logger = structlog.get_logger(__name__)
 
@@ -401,6 +402,7 @@ offers_list_active_tool = FunctionTool(
     ),
     func=offers_list_active,
     input_model=OffersListActiveInput,
+    facts=ToolFacts("العروض النشطة", "read"),
 )
 
 coupon_validate_tool = FunctionTool(
@@ -408,6 +410,7 @@ coupon_validate_tool = FunctionTool(
     description="Arabic: اختبر كود خصم محدد: هل الكود لسه شغال؟ الحد الأدنى للطلب؟ استخدامات متبقية؟ قيمة الخصم؟ استخدمها لما العميل يطلب كود خصم أو عايز يتأكد من صلاحية كود.",
     func=coupon_validate,
     input_model=CouponValidateInput,
+    facts=ToolFacts("التحقق من كوبون", "read"),
 )
 
 __all_tools__ = [

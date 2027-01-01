@@ -6,214 +6,69 @@
 
 import { AGENT_TOOL_LABELS } from "./agentToolLabels";
 
-export const AGENT_TOOL_CATALOG: Record<string, { label: string; description: string }> = {
-  product_search: {
-    label: "بحث المنتجات",
-    description: "تدوّر على منتج بالاسم أو الوصف أو التصنيف وترجّع المتاح والأسعار.",
-  },
-  product_top_selling: {
-    label: "الأكثر مبيعاً",
-    description: "تستخرج المنتجات الأعلى مبيعاً في المتجر.",
-  },
-  product_performance: {
-    label: "أداء المنتجات",
-    description: "تقارن مبيعات المنتجات ومعدل تحويلها.",
-  },
-  category_list: {
-    label: "تصنيفات المتجر",
-    description: "تسرد التصنيفات وعدد المنتجات في كل تصنيف.",
-  },
-  customer_info: {
-    label: "بيانات العميل",
-    description: "تقرأ بيانات العميل وسجل شرائه مع تعمية رقم الهاتف.",
-  },
-  customer_top_buyers: {
-    label: "كبار العملاء",
-    description: "تستخرج العملاء الأعلى شراءً وقيمتهم الإجمالية.",
-  },
-  order_lookup: {
-    label: "البحث عن طلب",
-    description: "تدوّر على طلب برقمه أو برقم العميل وتعرض حالته.",
-  },
-  order_create_confirmed: {
-    label: "إنشاء طلب",
-    description: "تنشئ طلباً مؤكداً بعد موافقة التاجر.",
-  },
-  inventory_check: {
-    label: "فحص المخزون",
-    description: "تفحص الكميات وتنبّه على المنتجات القاربة على النفاد.",
-  },
-  discount_create_draft: {
-    label: "مسودة خصم",
-    description: "تجهّز مسودة خصم للمراجعة قبل التطبيق.",
-  },
-  shipping_rates: {
-    label: "أسعار الشحن",
-    description: "تحسب تكلفة الشحن ومدة التوصيل حسب المنطقة.",
-  },
-  whatsapp_send: {
-    label: "إرسال واتساب",
-    description: "ترسل رسالة واتساب للعميل في محادثته.",
-  },
-  email_send: {
-    label: "إرسال إيميل",
-    description: "ترسل رسالة من إيميل الشركة بعد موافقتك.",
-  },
-  facebook_reply: {
-    label: "رد فيسبوك وانستجرام",
-    description: "ترد على رسائل وتعليقات فيسبوك وانستجرام.",
-  },
-  knowledge_search: {
-    label: "البحث في المعرفة",
-    description: "تبحث في قواعد ومعرفة المتجر قبل الرد.",
-  },
-  knowledge_ask_merchant: {
-    label: "سؤال التاجر",
-    description: "تسأل التاجر عند نقص معلومة قبل الرد على العميل.",
-  },
-  knowledge_create_faq: {
-    label: "إضافة سؤال شائع",
-    description: "تحوّل سؤال العميل المتكرر إلى سؤال شائع في قاعدة المعرفة.",
-  },
-  abandoned_carts: {
-    label: "السلات المتروكة",
-    description: "تستخرج سلات العملاء المتروكة لمتابعتهم.",
-  },
-  offers_list_active: {
-    label: "العروض النشطة",
-    description: "تسرد العروض والحملات الشغالة حالياً.",
-  },
-  coupon_validate: {
-    label: "التحقق من كوبون",
-    description: "تتأكد من صلاحية كوبون الخصم وقيمته.",
-  },
-  // ── Self-edit & discovery tools ──
-  manage_agent_skill: {
-    label: "إدارة مهارة",
-    description: "تضيف أو تعدّل مهارة على الوكيل بعد موافقة التاجر.",
-  },
-  update_agent_identity: {
-    label: "تعديل الهوية",
-    description: "تغيّر اسم الوكيل أو هويته بعد موافقة التاجر.",
-  },
-  read_agent_instructions: {
-    label: "قراءة التعليمات",
-    description: "تقرأ ملفات الهوية وقواعد العمل الحالية للوكيل قبل اقتراح أي تعديل.",
-  },
-  update_agent_instructions: {
-    label: "تعديل التعليمات",
-    description: "تقترح تعديلاً جزئياً أو تحديثاً على ملفات الهوية أو قواعد العمل بعد موافقتك.",
-  },
-  inspect_channel_conversations: {
-    label: "فحص محادثات القنوات",
-    description: "تستعرض وتبحث وتقرأ محادثات العملاء الفعلية على واتساب وماسنجر وإنستجرام وتليجرام داخل وضع الإدارة فقط.",
-  },
-  read_agent_quality_signals: {
-    label: "تقرير جودة الوكيل",
-    description: "تجمع ملاحظات المراجع الشامل وأسئلة العملاء المعلقة وتضاربات البيانات وإحصائيات القنوات للوكيل.",
-  },
-  record_learned_rule: {
-    label: "تثبيت قاعدة",
-    description: "تسجّل قاعدة تشغيل جديدة من ملاحظة التاجر.",
-  },
-  report_platform_request: {
-    label: "رفع طلب للمنصة",
-    description: "ترفع مشكلة تقنية أو طلب ميزة غير متوفرة لفريق منصة MaxP بعد موافقة التاجر.",
-  },
-  list_company_skills: {
-    label: "استعراض مهارات الشركة",
-    description: "تعرض المهارات المسجلة للشركة والكتالوج المتاح للربط.",
-  },
-  search_tools: {
-    label: "البحث في الأدوات",
-    description: "تبحث عن الأدوات المتاحة في المنصة حسب الحاجة.",
-  },
-  // ── Agency, HR & Operations tools ──
-  agency_overview: {
-    label: "ملخص الوكالة",
-    description: "تعرض نظرة شاملة على العملاء والإيرادات والمتأخرات.",
-  },
-  agency_collections: {
-    label: "متابعة التحصيل",
-    description: "تعرض الفواتير المستحقة والمتأخرة لكل عميل.",
-  },
-  agency_clients: {
-    label: "قائمة عملاء الوكالة",
-    description: "تسرد عملاء الوكالة وحالة حساباتهم.",
-  },
-  agency_invoices: {
-    label: "فواتير الوكالة",
-    description: "تستعرض تفاصيل الفواتير والمدفوعات.",
-  },
-  agency_margins: {
-    label: "هوامش الربح",
-    description: "تحلل هامش الربح والأداء المالي لعملاء الوكالة.",
-  },
-  hr_attendance_today: {
-    label: "حضور اليوم",
-    description: "تقرأ سجل حضور وانصراف الفريق اليوم.",
-  },
-  hr_team_attendance: {
-    label: "حضور الفريق",
-    description: "تستعرض تقارير حضور وتأخير الموظفين.",
-  },
-  hr_monthly_attendance_report: {
-    label: "تقرير الحضور الشهري",
-    description: "تستعرض تقرير الحضور والانصراف والتأخير الشهري لكل الموظفين.",
-  },
-  hr_attendance_attempts_report: {
-    label: "تقرير محاولات البصمة والأجهزة",
-    description: "تستعرض محاولات البصمة الفاشلة والناجحة وأسبابها ومواقعها وأجهزة الموظفين.",
-  },
-  hr_employee_status_update: {
-    label: "تعديل حالة موظف",
-    description: "تنهي خدمة موظف أو توقف حسابه أو تعيد تفعيله بموافقة الإدارة.",
-  },
-  hr_leave_balance: {
-    label: "رصيد الإجازات",
-    description: "تفحص أرصدة الإجازات والطلبات.",
-  },
-  shipment_track: {
-    label: "تتبع الشحنة",
-    description: "تتتبع حالة الشحنة ومكان المندوب.",
-  },
-  delayed_orders_check: {
-    label: "الطلبات المتأخرة",
-    description: "ترصد الطلبات المتأخرة عن موعد التسليم.",
-  },
-  my_companies_read: {
-    label: "قراءة كل شركاتك",
-    description: "تقرأ مبيعات وطلبات ومحادثات عملاء شركاتك دون أي تعديل.",
-  },
-  sales_revenue: {
-    label: "تقرير المبيعات",
-    description: "تحلل إيرادات المتجر والطلبات خلال الفترة.",
-  },
-  order_summary: {
-    label: "ملخص الطلبات",
-    description: "تعرض توزيع الطلبات حسب الحالة.",
-  },
-  company_snapshot: {
-    label: "لقطة أداء الشركة",
-    description: "تجمع أهم المؤشرات اليومية للمتجر أو الشركة.",
-  },
+/** What a tool does, in one line. Its name comes from AGENT_TOOL_LABELS. */
+const AGENT_TOOL_DESCRIPTIONS: Record<string, string> = {
+  product_search: "تدوّر على منتج بالاسم أو الوصف أو التصنيف وترجّع المتاح والأسعار.",
+  product_top_selling: "تستخرج المنتجات الأعلى مبيعاً في المتجر.",
+  product_performance: "تقارن مبيعات المنتجات ومعدل تحويلها.",
+  category_list: "تسرد التصنيفات وعدد المنتجات في كل تصنيف.",
+  customer_info: "تقرأ بيانات العميل وسجل شرائه مع تعمية رقم الهاتف.",
+  customer_top_buyers: "تستخرج العملاء الأعلى شراءً وقيمتهم الإجمالية.",
+  order_lookup: "تدوّر على طلب برقمه أو برقم العميل وتعرض حالته.",
+  order_create_confirmed: "تنشئ طلباً مؤكداً بعد موافقة التاجر.",
+  inventory_check: "تفحص الكميات وتنبّه على المنتجات القاربة على النفاد.",
+  discount_create_draft: "تجهّز مسودة خصم للمراجعة قبل التطبيق.",
+  shipping_rates: "تحسب تكلفة الشحن ومدة التوصيل حسب المنطقة.",
+  whatsapp_send: "ترسل رسالة واتساب للعميل في محادثته.",
+  email_send: "ترسل رسالة من إيميل الشركة بعد موافقتك.",
+  facebook_reply: "ترد على رسائل وتعليقات فيسبوك وانستجرام.",
+  knowledge_search: "تبحث في قواعد ومعرفة المتجر قبل الرد.",
+  knowledge_ask_merchant: "تسأل التاجر عند نقص معلومة قبل الرد على العميل.",
+  knowledge_create_faq: "تحوّل سؤال العميل المتكرر إلى سؤال شائع في قاعدة المعرفة.",
+  abandoned_carts: "تستخرج سلات العملاء المتروكة لمتابعتهم.",
+  offers_list_active: "تسرد العروض والحملات الشغالة حالياً.",
+  coupon_validate: "تتأكد من صلاحية كوبون الخصم وقيمته.",
+  manage_agent_skill: "تضيف أو تعدّل مهارة على الوكيل بعد موافقة التاجر.",
+  update_agent_identity: "تغيّر اسم الوكيل أو هويته بعد موافقة التاجر.",
+  read_agent_instructions: "تقرأ ملفات الهوية وقواعد العمل الحالية للوكيل قبل اقتراح أي تعديل.",
+  update_agent_instructions: "تقترح تعديلاً جزئياً أو تحديثاً على ملفات الهوية أو قواعد العمل بعد موافقتك.",
+  inspect_channel_conversations:
+    "تستعرض وتبحث وتقرأ محادثات العملاء الفعلية على واتساب وماسنجر وإنستجرام وتليجرام داخل وضع الإدارة فقط.",
+  read_agent_quality_signals:
+    "تجمع ملاحظات المراجع الشامل وأسئلة العملاء المعلقة وتضاربات البيانات وإحصائيات القنوات للوكيل.",
+  record_learned_rule: "تسجّل قاعدة تشغيل جديدة من ملاحظة التاجر.",
+  report_platform_request: "ترفع مشكلة تقنية أو طلب ميزة غير متوفرة لفريق منصة MaxP بعد موافقة التاجر.",
+  list_company_skills: "تعرض المهارات المسجلة للشركة والكتالوج المتاح للربط.",
+  search_tools: "تبحث عن الأدوات المتاحة في المنصة حسب الحاجة.",
+  agency_overview: "تعرض نظرة شاملة على العملاء والإيرادات والمتأخرات.",
+  agency_collections: "تعرض الفواتير المستحقة والمتأخرة لكل عميل.",
+  agency_clients: "تسرد عملاء الوكالة وحالة حساباتهم.",
+  agency_invoices: "تستعرض تفاصيل الفواتير والمدفوعات.",
+  agency_margins: "تحلل هامش الربح والأداء المالي لعملاء الوكالة.",
+  hr_attendance_today: "تقرأ سجل حضور وانصراف الفريق اليوم.",
+  hr_team_attendance: "تستعرض تقارير حضور وتأخير الموظفين.",
+  hr_monthly_attendance_report: "تستعرض تقرير الحضور والانصراف والتأخير الشهري لكل الموظفين.",
+  hr_attendance_attempts_report: "تستعرض محاولات البصمة الفاشلة والناجحة وأسبابها ومواقعها وأجهزة الموظفين.",
+  hr_employee_status_update: "تنهي خدمة موظف أو توقف حسابه أو تعيد تفعيله بموافقة الإدارة.",
+  hr_leave_balance: "تفحص أرصدة الإجازات والطلبات.",
+  shipment_track: "تتتبع حالة الشحنة ومكان المندوب.",
+  delayed_orders_check: "ترصد الطلبات المتأخرة عن موعد التسليم.",
+  my_companies_read: "تقرأ مبيعات وطلبات ومحادثات عملاء شركاتك دون أي تعديل.",
+  sales_revenue: "تحلل إيرادات المتجر والطلبات خلال الفترة.",
+  order_summary: "تعرض توزيع الطلبات حسب الحالة.",
+  company_snapshot: "تجمع أهم المؤشرات اليومية للمتجر أو الشركة.",
 };
 
 /** Arabic label for a tool id (normalizing dotted/underscored forms), never returning empty. */
 export const getAgentToolLabel = (toolName: string): string => {
   const normalized = String(toolName || "").trim().toLowerCase().replace(/[.-]/g, "_");
-  return (
-    AGENT_TOOL_CATALOG[normalized]?.label ??
-    AGENT_TOOL_CATALOG[toolName]?.label ??
-    AGENT_TOOL_LABELS[normalized] ??
-    normalized.replace(/_/g, " ")
-  );
+  return AGENT_TOOL_LABELS[normalized] ?? normalized.replace(/_/g, " ");
 };
 
 /** Arabic one-liner for a tool id, or null when the catalogue has nothing better to say. */
 export const getAgentToolDescription = (toolName: string): string | null => {
   const normalized = String(toolName || "").trim().toLowerCase().replace(/[.-]/g, "_");
-  return AGENT_TOOL_CATALOG[normalized]?.description ?? AGENT_TOOL_CATALOG[toolName]?.description ?? null;
+  return AGENT_TOOL_DESCRIPTIONS[normalized] ?? null;
 };
 
 /** Channel id → Arabic label. Keys are lower-cased (the API mixes cases). */

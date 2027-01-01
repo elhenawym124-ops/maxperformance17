@@ -14,6 +14,7 @@ from agent_framework import FunctionTool
 from pydantic import BaseModel, Field
 
 from src.tools.names import canonical_tool_name
+from src.tools.facts import ToolFacts
 
 _log = structlog.get_logger(__name__)
 
@@ -145,7 +146,7 @@ search_tools_tool = FunctionTool(
     ),
     func=search_tools,
     input_model=SearchToolsInput,
-    approval_mode="never_require",
+    facts=ToolFacts("البحث في الأدوات", "read"),
 )
 
 
@@ -337,7 +338,7 @@ list_company_skills_tool = FunctionTool(
     ),
     func=list_company_skills,
     input_model=ListCompanySkillsInput,
-    approval_mode="never_require",
+    facts=ToolFacts("استعراض مهارات الشركة", "read", only=("training",)),
 )
 
 
@@ -404,7 +405,7 @@ platform_tools_catalog_tool = FunctionTool(
     description="Read the platform tool catalog: tool names, short descriptions, eligible roles, approval requirement, and whether enabled for your current role.",
     func=platform_tools_catalog,
     input_model=PlatformToolsCatalogInput,
-    approval_mode="never_require",
+    facts=ToolFacts("كتالوج أدوات المنصة", "read", unlockable=True),
 )
 
 TOOLS = [search_tools_tool, list_company_skills_tool, platform_tools_catalog_tool]

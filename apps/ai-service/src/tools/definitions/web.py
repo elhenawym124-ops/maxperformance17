@@ -24,6 +24,7 @@ from src.web.extract import html_to_markdown_text as _html_to_markdown_text
 from src.web.extract import wrap_untrusted as _wrap_untrusted
 from src.web.safety import BOT_USER_AGENT
 from src.web.safety import host_is_private as _is_private_host
+from src.tools.facts import ToolFacts
 
 logger = structlog.get_logger(__name__)
 
@@ -849,6 +850,7 @@ web_search_tool = FunctionTool(
     description="Search the internet for real-time information, market data, and verifiable references. Returns title, link, snippet, and date.",
     func=web_search,
     input_model=WebSearchInput,
+    facts=ToolFacts("البحث في الويب", "read"),
 )
 
 web_fetch_tool = FunctionTool(
@@ -862,6 +864,7 @@ web_fetch_tool = FunctionTool(
     ),
     func=web_fetch,
     input_model=WebFetchInput,
+    facts=ToolFacts("قراءة صفحة ويب", "read"),
 )
 
 __all_tools__ = [

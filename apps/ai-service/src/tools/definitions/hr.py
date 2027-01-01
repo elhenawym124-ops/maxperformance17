@@ -13,6 +13,7 @@ import src.db.session as _db_mod
 from src.tools.backend_client import BackendAPIError, get_backend_client
 from src.tools.datetime_labels import now_in, parse_datetime, resolve_tz
 from src.tools.repositories.hr_repository import HrRepository
+from src.tools.facts import ToolFacts
 
 
 def _format_hhmm(value: Any, tz_name: str = "Africa/Cairo") -> str:
@@ -93,6 +94,7 @@ hr_my_profile_tool = FunctionTool(
     func=hr_my_profile,
     input_model=HrMyProfileInput,
     format_result=_format_hr_my_profile,
+    facts=ToolFacts("ملف الموظف", "read", unlockable=True),
 )
 
 
@@ -154,6 +156,7 @@ hr_my_attendance_tool = FunctionTool(
     func=hr_my_attendance,
     input_model=HrMyAttendanceInput,
     format_result=_format_hr_my_attendance,
+    facts=ToolFacts("حضور الموظف", "read", unlockable=True),
 )
 
 
@@ -237,6 +240,7 @@ hr_leave_balance_tool = FunctionTool(
     func=hr_leave_balance,
     input_model=HrLeaveBalanceInput,
     format_result=_format_hr_leave_balance,
+    facts=ToolFacts("رصيد الإجازات", "read", unlockable=True),
 )
 
 
@@ -346,6 +350,7 @@ hr_leave_request_create_tool = FunctionTool(
     func=hr_leave_request_create,
     input_model=HrLeaveRequestCreateInput,
     format_result=_format_hr_leave_request_create,
+    facts=ToolFacts("طلب إجازة", "approval"),
 )
 
 
@@ -443,6 +448,7 @@ hr_permission_request_create_tool = FunctionTool(
     func=hr_permission_request_create,
     input_model=HrPermissionRequestCreateInput,
     format_result=_format_hr_permission_request_create,
+    facts=ToolFacts("طلب إذن", "approval"),
 )
 
 
@@ -527,6 +533,7 @@ hr_requests_status_tool = FunctionTool(
     func=hr_requests_status,
     input_model=HrRequestsStatusInput,
     format_result=_format_hr_requests_status,
+    facts=ToolFacts("حالة طلبات الموظف", "read", unlockable=True),
 )
 
 
@@ -593,6 +600,7 @@ hr_payslip_inquiry_tool = FunctionTool(
     func=hr_payslip_inquiry,
     input_model=HrPayslipInquiryInput,
     format_result=_format_hr_payslip_inquiry,
+    facts=ToolFacts("كشف الراتب", "read", unlockable=True),
 )
 
 
@@ -652,6 +660,7 @@ hr_attendance_today_tool = FunctionTool(
     func=hr_attendance_today,
     input_model=HrAttendanceTodayInput,
     format_result=_format_hr_attendance_today,
+    facts=ToolFacts("حضور اليوم", "read", unlockable=True),
 )
 
 
@@ -750,6 +759,7 @@ hr_team_attendance_tool = FunctionTool(
     func=hr_team_attendance,
     input_model=HrTeamAttendanceInput,
     format_result=_format_hr_team_attendance,
+    facts=ToolFacts("حضور الفريق", "read", unlockable=True),
 )
 
 
@@ -1316,6 +1326,7 @@ hr_monthly_attendance_report_tool = FunctionTool(
     func=hr_monthly_attendance_report,
     input_model=HrMonthlyAttendanceReportInput,
     format_result=_format_hr_monthly_attendance_report,
+    facts=ToolFacts("تقرير الحضور الشهري", "read", unlockable=True),
 )
 
 
@@ -1381,6 +1392,7 @@ hr_my_advances_tool = FunctionTool(
     func=hr_my_advances,
     input_model=HrMyAdvancesInput,
     format_result=_format_hr_my_advances,
+    facts=ToolFacts("سلف الموظف", "read", unlockable=True),
 )
 
 
@@ -1471,6 +1483,7 @@ hr_advance_request_create_tool = FunctionTool(
     func=hr_advance_request_create,
     input_model=HrAdvanceRequestCreateInput,
     format_result=_format_hr_advance_request_create,
+    facts=ToolFacts("طلب سلفة", "approval"),
 )
 
 
@@ -1701,6 +1714,7 @@ hr_attendance_attempts_report_tool = FunctionTool(
     func=hr_attendance_attempts_report,
     input_model=HrAttendanceAttemptsReportInput,
     format_result=_format_hr_attendance_attempts_report,
+    facts=ToolFacts("تقرير محاولات البصمة والأجهزة", "read", unlockable=True),
 )
 
 
@@ -1937,6 +1951,7 @@ hr_employee_status_update_tool = FunctionTool(
     func=hr_employee_status_update,
     input_model=HrEmployeeStatusUpdateInput,
     format_result=_format_hr_employee_status_update,
+    facts=ToolFacts("تعديل حالة موظف", "approval", always_ask=True),
 )
 
 

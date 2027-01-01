@@ -6,6 +6,7 @@ from agent_framework import FunctionTool
 from pydantic import BaseModel, Field
 
 from src.tools.backend_client import api_get, api_post
+from src.tools.facts import ToolFacts
 
 
 class InfoInput(BaseModel):
@@ -106,6 +107,7 @@ hotel_info_tool = FunctionTool(
     description="معلومات الفندق: عرض أنواع الغرف المتاحة مع الأسعار الأساسية (لكل غرفة PER_ROOM أو لكل شخص PER_PERSON)، السعة، والخدمات.",
     func=hotel_info,
     input_model=InfoInput,
+    facts=ToolFacts("معلومات الفندق", "read"),
 )
 
 hotel_check_availability_tool = FunctionTool(
@@ -113,6 +115,7 @@ hotel_check_availability_tool = FunctionTool(
     description="التحقق من توفر الغرف في تواريخ محددة: عرض الغرف المتاحة حسب النوع والسعر الفعلي (بما في ذلك الأسعار الموسمية). يعرض pricingModel (PER_ROOM = السعر للغرفة, PER_PERSON = السعر للشخص) و pricePerExtraAdult لسعر الشخص الإضافي.",
     func=hotel_check_availability,
     input_model=CheckAvailabilityInput,
+    facts=ToolFacts("الغرف المتاحة", "read"),
 )
 
 hotel_reserve_tool = FunctionTool(
@@ -120,6 +123,7 @@ hotel_reserve_tool = FunctionTool(
     description="متى تستخدم: فور تأكيد العميل للحجز بأي صياغة بأي لغة. لا تسأل مرتين — استخدمها مباشرة. تقوم بحجز غرفة أو أكثر لضيف في الفندق. تستخدم customer_name, customer_phone, check_in, check_out, property_id, rooms (array of objects), adults, children. البيانات يتم جمعها من المحادثة — لو العميل مدفعش حاجة أسأله مرة واحدة بس. تنبيه: property_id من hotel_info. rooms: array of objects: [{'roomTypeId': '...', 'roomId': '...', 'nightlyRate': 500}]، ويمكن استخدام roomTypeName بدلاً من roomTypeId.",
     func=hotel_reserve,
     input_model=ReserveInput,
+    facts=ToolFacts("حجز غرفة", "approval"),
 )
 
 hotel_my_reservations_tool = FunctionTool(
@@ -127,6 +131,7 @@ hotel_my_reservations_tool = FunctionTool(
     description="عرض حجوزات الضيف باستخدام رقم الهاتف.",
     func=hotel_my_reservations,
     input_model=MyReservationsInput,
+    facts=ToolFacts("حجوزات الضيف", "read"),
 )
 
 hotel_cancel_reservation_tool = FunctionTool(
@@ -134,6 +139,7 @@ hotel_cancel_reservation_tool = FunctionTool(
     description="إلغاء حجز موجود. فقط الحجوزات ذات الحالة PENDING أو CONFIRMED يمكن إلغاؤها.",
     func=hotel_cancel_reservation,
     input_model=CancelReservationInput,
+    facts=ToolFacts("إلغاء حجز فندقي", "approval"),
 )
 
 __all_tools__ = [

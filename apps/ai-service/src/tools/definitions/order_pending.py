@@ -24,6 +24,7 @@ from src.tools.repositories.order_repository import (
     OrderRepository,
     normalize_egyptian_mobile,
 )
+from src.tools.facts import ToolFacts
 
 logger = structlog.get_logger(__name__)
 
@@ -286,6 +287,8 @@ order_create_pending_tool = FunctionTool(
     ),
     func=order_create_pending,
     input_model=OrderCreatePendingInput,
+    # The PENDING status is the merchant's gate: waiting here would leave the customer without an order number.
+    facts=ToolFacts("تسجيل طلب قيد الانتظار", "direct"),
 )
 
 __all_tools__ = [order_create_pending_tool]

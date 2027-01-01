@@ -33,4 +33,5 @@ create_draft_order = Skill(
     input_schema=CreateDraftOrderInput,
     handler=create_draft_order,
     internal_fields=["company_id"],
+    runs="order_create_draft",
 )

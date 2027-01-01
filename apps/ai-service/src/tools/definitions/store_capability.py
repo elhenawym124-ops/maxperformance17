@@ -24,6 +24,7 @@ from src.tools.capability_policy import (
 )
 from src.tools.controls import TOOL_BLOCKED_MESSAGE, is_tool_blocked
 from src.tools.names import canonical_tool_name
+from src.tools.facts import ToolFacts
 
 # The only risk levels an LLM may invoke directly through the index tool;
 # write capabilities must go through their dedicated bridge tool + approval.
@@ -263,6 +264,7 @@ store_capability_tool = FunctionTool(
     ),
     func=store_capability,
     input_model=StoreCapabilityInput,
+    facts=ToolFacts("إمكانيات المتجر", "light"),
 )
 
 __all_tools__ = [store_capability_tool]

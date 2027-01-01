@@ -7,6 +7,7 @@ from agent_framework import FunctionTool
 from pydantic import BaseModel, Field
 
 from src.tools.backend_client import get_backend_client
+from src.tools.facts import ToolFacts
 
 logger = structlog.get_logger(__name__)
 
@@ -99,6 +100,7 @@ escalate_to_human_tool = FunctionTool(
     ),
     func=escalate_to_human,
     input_model=EscalateToHumanInput,
+    facts=ToolFacts("تحويل لموظف", "light"),
 )
 
 __all_tools__ = [escalate_to_human_tool]

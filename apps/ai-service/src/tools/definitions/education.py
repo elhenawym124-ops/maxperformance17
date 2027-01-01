@@ -7,6 +7,7 @@ from pydantic import BaseModel, Field, model_validator
 
 from src.pipeline.agent_scope import asking_user
 from src.tools import education_tools
+from src.tools.facts import ToolFacts
 
 
 class InfoInput(BaseModel):
@@ -341,6 +342,7 @@ education_demo_lead_workload_tool = FunctionTool(
     ),
     func=education_demo_lead_workload,
     input_model=DemoLeadWorkloadInput,
+    facts=ToolFacts("أحمال فريق ليدز الديمو داي", "read", only=("staff", "asker")),
 )
 
 education_demo_lead_assign_tool = FunctionTool(
@@ -354,6 +356,8 @@ education_demo_lead_assign_tool = FunctionTool(
     ),
     func=education_demo_lead_assign,
     input_model=DemoLeadAssignInput,
+    # Moves work between people.
+    facts=ToolFacts("توزيع ليدز الديمو داي", "approval", only=("staff", "asker")),
 )
 
 
@@ -369,6 +373,7 @@ education_branches_list_tool = FunctionTool(
     ),
     func=education_branches_list,
     input_model=BranchesInput,
+    facts=ToolFacts("الفروع والقاعات", "read"),
 )
 
 education_branch_location_tool = FunctionTool(
@@ -382,6 +387,8 @@ education_branch_location_tool = FunctionTool(
     ),
     func=education_branch_location,
     input_model=BranchLocationInput,
+    # One location pin the customer asked for.
+    facts=ToolFacts("إرسال موقع الفرع", "direct"),
 )
 
 demo_day_list_tool = FunctionTool(
@@ -393,6 +400,7 @@ demo_day_list_tool = FunctionTool(
     ),
     func=education_demo_day_list,
     input_model=DemoDayListInput,
+    facts=ToolFacts("فعاليات الديمو داي", "read"),
 )
 
 demo_day_create_tool = FunctionTool(
@@ -404,6 +412,8 @@ demo_day_create_tool = FunctionTool(
     ),
     func=education_demo_day_create,
     input_model=DemoDayCreateInput,
+    # Creating or moving an event sends WhatsApp notices to every registered parent.
+    facts=ToolFacts("إنشاء ديمو داي", "approval"),
 )
 
 demo_day_update_tool = FunctionTool(
@@ -414,6 +424,8 @@ demo_day_update_tool = FunctionTool(
     ),
     func=education_demo_day_update,
     input_model=DemoDayUpdateInput,
+    # Creating or moving an event sends WhatsApp notices to every registered parent.
+    facts=ToolFacts("تعديل ديمو داي", "approval"),
 )
 
 
@@ -426,6 +438,7 @@ education_info_tool = FunctionTool(
     ),
     func=education_info,
     input_model=InfoInput,
+    facts=ToolFacts("معلومات المركز التعليمي", "read"),
 )
 
 education_enroll_tool = FunctionTool(
@@ -433,6 +446,7 @@ education_enroll_tool = FunctionTool(
     description="تسجيل طالب جديد في باقة دراسية: البحث عن ولي الأمر بالهاتف أو إنشائه، إنشاء الطالب، والتسجيل في الباقة.",
     func=education_enroll,
     input_model=EnrollInput,
+    facts=ToolFacts("تسجيل طالب", "approval"),
 )
 
 education_schedule_session_tool = FunctionTool(
@@ -440,6 +454,7 @@ education_schedule_session_tool = FunctionTool(
     description="جدولة حصة جديدة لتسجيل موجود. يجب أن يكون للتسجيل ساعات متبقية كافية.",
     func=education_schedule_session,
     input_model=ScheduleSessionInput,
+    facts=ToolFacts("جدولة حصة", "approval"),
 )
 
 education_sessions_tool = FunctionTool(
@@ -447,6 +462,7 @@ education_sessions_tool = FunctionTool(
     description="عرض الحصص المسجلة لولي الأمر باستخدام رقم الهاتف. يعرض جميع الحصص القادمة والسابقة.",
     func=education_sessions,
     input_model=SessionsForPhoneInput,
+    facts=ToolFacts("حصص الطالب", "read"),
 )
 
 education_cancel_session_tool = FunctionTool(
@@ -454,6 +470,7 @@ education_cancel_session_tool = FunctionTool(
     description="إلغاء حصة مجدولة (فقط الحصص ذات الحالة SCHEDULED يمكن إلغاؤها).",
     func=education_cancel_session,
     input_model=CancelSessionInput,
+    facts=ToolFacts("إلغاء حصة", "approval"),
 )
 
 education_demo_day_book_tool = FunctionTool(
@@ -466,6 +483,8 @@ education_demo_day_book_tool = FunctionTool(
     ),
     func=education_demo_day_book,
     input_model=DemoDayBookInput,
+    # Free and reversible, and the parent expects a confirmed slot in the same conversation.
+    facts=ToolFacts("حجز ديمو داي", "direct"),
 )
 
 education_demo_day_request_tool = FunctionTool(
@@ -479,6 +498,8 @@ education_demo_day_request_tool = FunctionTool(
     ),
     func=education_demo_day_request,
     input_model=DemoDayRequestInput,
+    # The customer asks for it, no money, reversible.
+    facts=ToolFacts("تسجيل طلب ديمو داي (قائمة انتظار)", "direct"),
 )
 
 class UpdatePackagePriceInput(BaseModel):
@@ -511,6 +532,7 @@ education_package_update_price_tool = FunctionTool(
     ),
     func=education_package_update_price,
     input_model=UpdatePackagePriceInput,
+    facts=ToolFacts("تعديل سعر باقة", "approval", only=("staff",)),
 )
 
 
@@ -643,6 +665,7 @@ education_subject_create_tool = FunctionTool(
     ),
     func=education_subject_create,
     input_model=CreateSubjectInput,
+    facts=ToolFacts("إنشاء مسار أو مادة تعليمية", "approval", only=("staff",)),
 )
 
 education_package_create_tool = FunctionTool(
@@ -656,6 +679,8 @@ education_package_create_tool = FunctionTool(
     ),
     func=education_package_create,
     input_model=CreatePackageInput,
+    # Prices and the catalog belong to the merchant.
+    facts=ToolFacts("إنشاء باقة تعليمية", "approval", only=("staff",)),
 )
 
 education_package_update_tool = FunctionTool(
@@ -667,6 +692,7 @@ education_package_update_tool = FunctionTool(
     ),
     func=education_package_update,
     input_model=UpdatePackageInput,
+    facts=ToolFacts("تعديل باقة تعليمية", "approval", only=("staff",)),
 )
 
 
@@ -723,6 +749,8 @@ education_funnel_stats_tool = FunctionTool(
     description="(للفريق والإدارة فقط — مش لولي الأمر) قراءة إحصائيات فانل التعليم والديمو داي: عدد المسجلين، نسبة الحضور الفعلي، نسبة التحويل للاشتراك، وتكرار الشراء.",
     func=education_funnel_stats,
     input_model=FunnelStatsInput,
+    # Covers every customer, not only the one in the conversation.
+    facts=ToolFacts("إحصائيات التسجيل", "read", only=("staff",)),
 )
 
 education_notification_rules_read_tool = FunctionTool(
@@ -730,6 +758,8 @@ education_notification_rules_read_tool = FunctionTool(
     description="(للفريق والإدارة فقط — مش لولي الأمر) قراءة حالة أتمتة وجدولة إشعارات الواتساب للتعليم (أي الأحداث مفعلة/معطلة، القناة، وتوقيت التذكير).",
     func=education_notification_rules_read,
     input_model=NotificationRulesReadInput,
+    # Covers every customer, not only the one in the conversation.
+    facts=ToolFacts("قواعد الإشعارات", "read", only=("staff",)),
 )
 
 education_notification_logs_tool = FunctionTool(
@@ -737,6 +767,8 @@ education_notification_logs_tool = FunctionTool(
     description="(للفريق والإدارة فقط — مش لولي الأمر) قراءة سجل إرسال إشعارات الواتساب التعليمية مع حالات التسليم الفعلية (SENT / DELIVERED / READ / FAILED) وأسباب الفشل.",
     func=education_notification_logs,
     input_model=NotificationLogsInput,
+    # Covers every customer, not only the one in the conversation.
+    facts=ToolFacts("سجل الإشعارات", "read", only=("staff",)),
 )
 
 

@@ -25,25 +25,31 @@ from src.skills.promotions.offers_list import offers_list_active_skill
 from src.skills.medical_center_management.report import medical_center_management_skill
 
 
+ALL_SKILLS = (
+    product_search,
+    booking_reserve,
+    order_lookup,
+    create_draft_order,
+    support_refund,
+    support_complaint,
+    knowledge_search,
+    shipping_rates_skill,
+    cancel_order_skill,
+    create_confirmed_order_skill,
+    booking_info_skill,
+    booking_slots_skill,
+    booking_status_skill,
+    booking_packages_skill,
+    ask_merchant_skill,
+    inventory_check,
+    customer_info,
+    facebook_reply,
+    offers_list_active_skill,
+    medical_center_management_skill,
+)
+
+
 def register_all_skills() -> None:
     registry = get_skill_registry()
-    registry.register(product_search)
-    registry.register(booking_reserve)
-    registry.register(order_lookup)
-    registry.register(create_draft_order)
-    registry.register(support_refund)
-    registry.register(support_complaint)
-    registry.register(knowledge_search)
-    registry.register(shipping_rates_skill)
-    registry.register(cancel_order_skill)
-    registry.register(create_confirmed_order_skill)
-    registry.register(booking_info_skill)
-    registry.register(booking_slots_skill)
-    registry.register(booking_status_skill)
-    registry.register(booking_packages_skill)
-    registry.register(ask_merchant_skill)
-    registry.register(inventory_check)
-    registry.register(customer_info)
-    registry.register(facebook_reply)
-    registry.register(offers_list_active_skill)
-    registry.register(medical_center_management_skill)
+    for skill in ALL_SKILLS:
+        registry.register(skill)

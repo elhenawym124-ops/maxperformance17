@@ -9,6 +9,7 @@ import src.db.session as _db_mod
 from src.tools.definitions._helpers import _executed_result, _write_result
 from src.tools.repositories.order_repository import OrderRepository
 from src.tools.shipping_appointments import appointment_info
+from src.tools.facts import ToolFacts
 
 
 def _accept_order_id_aliases(cls, data):
@@ -753,6 +754,7 @@ order_lookup_tool = FunctionTool(
     func=order_lookup,
     input_model=OrderLookupInput,
     format_result=_format_order_lookup,
+    facts=ToolFacts("البحث عن طلب", "read", basic=True),
 )
 
 order_lookup_by_phone_tool = FunctionTool(
@@ -761,6 +763,7 @@ order_lookup_by_phone_tool = FunctionTool(
     func=order_lookup_by_phone,
     input_model=OrderLookupByPhoneInput,
     format_result=_format_order_lookup_by_phone,
+    facts=ToolFacts("طلبات العميل برقم الهاتف", "read"),
 )
 
 order_create_draft_tool = FunctionTool(
@@ -768,6 +771,7 @@ order_create_draft_tool = FunctionTool(
     description="Save a pending order for merchant review ONLY when the customer has NOT yet confirmed. Use this as a draft/quote step when you are still collecting order details. REQUIRES MERCHANT APPROVAL — do NOT use when customer already said اوكد/اكد/نعم/confirm.",
     func=order_create_draft,
     input_model=OrderCreateDraftInput,
+    facts=ToolFacts("مسودة طلب", "approval"),
 )
 
 order_create_confirmed_tool = FunctionTool(
@@ -775,6 +779,7 @@ order_create_confirmed_tool = FunctionTool(
     description="Create and confirm an order in the system immediately. USE THIS when the customer explicitly confirms with اوكد / اكد / نعم / confirm / تمام after you showed them the order summary. You MUST fill: customer_name, customer_phone, product_name, quantity, address. Pull all values from the conversation history — do NOT ask the customer again.",
     func=order_create_confirmed,
     input_model=OrderCreateConfirmedInput,
+    facts=ToolFacts("إنشاء طلب", "direct"),
 )
 
 order_summary_tool = FunctionTool(
@@ -782,6 +787,7 @@ order_summary_tool = FunctionTool(
     description="Get aggregate order summary, total order count, and revenue for a time period ('today', 'yesterday', 'week', 'month', 'all'). ALWAYS USE THIS tool when asked for the number or count of orders (e.g. 'عدد الأوردرات في آخر أسبوع', 'كام أوردر جالنا'). Returns the true totalOrders count without any list limits.",
     func=order_summary,
     input_model=OrderSummaryInput,
+    facts=ToolFacts("ملخص الطلبات", "read", unlockable=True),
 )
 
 order_recent_list_tool = FunctionTool(
@@ -789,6 +795,8 @@ order_recent_list_tool = FunctionTool(
     description="List and browse individual order records with customer and tracking details. Supports filtering by status ('CONFIRMED', 'PENDING', 'SHIPPED', 'DELIVERED', 'CANCELLED'), period ('today', 'yesterday', 'week', 'month', 'all'), or date. For order counts only, use order_summary instead.",
     func=order_recent_list,
     input_model=OrderRecentListInput,
+    # Covers every customer, not only the one in the conversation.
+    facts=ToolFacts("قائمة الطلبات", "read", only=("staff",), unlockable=True),
 )
 
 order_cancel_tool = FunctionTool(
@@ -796,6 +804,7 @@ order_cancel_tool = FunctionTool(
     description="Cancel a customer order. REQUIRES MERCHANT APPROVAL.",
     func=order_cancel,
     input_model=OrderCancelInput,
+    facts=ToolFacts("إلغاء طلب", "approval", always_ask=True),
 )
 
 order_postpone_tool = FunctionTool(
@@ -803,6 +812,7 @@ order_postpone_tool = FunctionTool(
     description="Postpone a customer order confirmation call to a future date requested by the customer. Does NOT change the order status. Requires until_date (YYYY-MM-DD) and reason.",
     func=order_postpone,
     input_model=OrderPostponeInput,
+    facts=ToolFacts("تأجيل تأكيد طلب", "light", unlockable=True),
 )
 
 order_confirm_tool = FunctionTool(
@@ -810,6 +820,7 @@ order_confirm_tool = FunctionTool(
     description="Confirm an existing order after the customer explicitly agrees on the order and the delivery address. This moves the order to CONFIRMED, notifies the customer, and hands it over to the shipping company. NEVER call this before the address is verified against the shipping company's map and the customer confirmed.",
     func=order_confirm,
     input_model=OrderConfirmInput,
+    facts=ToolFacts("تأكيد طلب", "direct"),
 )
 
 order_update_details_tool = FunctionTool(
@@ -817,6 +828,7 @@ order_update_details_tool = FunctionTool(
     description="Update an existing order's delivery address / customer contact details. Use after the customer provides a corrected address that matches the shipping company's governorate/area map. Pass structured shipping_address with keys: governorate, city/area, address, phone. NEVER invent locations not present in the shipping company map.",
     func=order_update_details,
     input_model=OrderUpdateDetailsInput,
+    facts=ToolFacts("تعديل بيانات طلب", "direct"),
 )
 
 order_refund_tool = FunctionTool(
@@ -824,6 +836,7 @@ order_refund_tool = FunctionTool(
     description="Process a refund for an order. REQUIRES MERCHANT APPROVAL.",
     func=order_refund,
     input_model=OrderRefundInput,
+    facts=ToolFacts("استرداد مبلغ طلب", "approval", always_ask=True),
 )
 
 __all_tools__ = [

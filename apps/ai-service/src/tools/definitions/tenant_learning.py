@@ -9,6 +9,7 @@ from pydantic import BaseModel, Field
 from src.pipeline.agent_scope import current_agent_id, current_agent_role
 from src.tools.runtime_inventory import agent_tools, barred_tools, change_tools, effective_chat_tools
 from src.tools.tool_requests import LENT_HOURS, approval_note, lend, request_refusal
+from src.tools.facts import ToolFacts
 
 logger = structlog.get_logger(__name__)
 
@@ -180,6 +181,7 @@ record_learned_rule_tool = FunctionTool(
     func=record_learned_rule,
     input_model=RecordLearnedRuleInput,
     format_result=_format_record_learned_rule,
+    facts=ToolFacts("تثبيت قاعدة", "approval", only=("training",), always_ask=True),
 )
 
 
@@ -578,6 +580,7 @@ manage_agent_skill_tool = FunctionTool(
     func=manage_agent_skill,
     input_model=ManageAgentSkillInput,
     format_result=_format_manage_agent_skill,
+    facts=ToolFacts("إدارة مهارة", "approval", only=("training",), always_ask=True),
 )
 
 
@@ -786,6 +789,7 @@ update_agent_identity_tool = FunctionTool(
     func=update_agent_identity,
     input_model=UpdateAgentIdentityInput,
     format_result=_format_update_agent_identity,
+    facts=ToolFacts("تعديل الهوية", "approval", only=("training",), always_ask=True),
 )
 
 
@@ -1603,6 +1607,7 @@ read_agent_instructions_tool = FunctionTool(
     func=read_agent_instructions,
     input_model=ReadAgentInstructionsInput,
     format_result=_format_read_agent_instructions,
+    facts=ToolFacts("قراءة التعليمات", "read", only=("training",)),
 )
 
 update_agent_instructions_tool = FunctionTool(
@@ -1616,6 +1621,7 @@ update_agent_instructions_tool = FunctionTool(
     func=update_agent_instructions,
     input_model=UpdateAgentInstructionsInput,
     format_result=_format_update_agent_instructions,
+    facts=ToolFacts("تعديل التعليمات", "approval", only=("training",), always_ask=True),
 )
 
 update_agent_capabilities_tool = FunctionTool(
@@ -1628,6 +1634,7 @@ update_agent_capabilities_tool = FunctionTool(
     func=update_agent_capabilities,
     input_model=UpdateAgentCapabilitiesInput,
     format_result=_format_update_agent_capabilities,
+    facts=ToolFacts("تعديل قدرات الوكيل", "approval", only=("training",), always_ask=True),
 )
 
 

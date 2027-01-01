@@ -15,6 +15,9 @@ permissions:
       - "apps/backend/controller/aiAgentChatController.js"
       - "apps/backend/prisma/schema/**"
       - "apps/frontend/src/App.tsx"
+      - "apps/frontend/src/lib/agentToolLabels.json"
+      - "apps/backend/utils/agentToolLabels.json"
+      - "apps/agent-desktop/src/renderer/lib/agentToolLabels.json"
       - "scripts/validate-agent-skills.js"
   # main is tested inside deploy.yml, which waits for the result.
   workflow_call:
@@ -30,6 +33,9 @@ permissions:
       - "apps/backend/controller/aiAgentChatController.js"
       - "apps/backend/prisma/schema/**"
       - "apps/frontend/src/App.tsx"
+      - "apps/frontend/src/lib/agentToolLabels.json"
+      - "apps/backend/utils/agentToolLabels.json"
+      - "apps/agent-desktop/src/renderer/lib/agentToolLabels.json"
       - "scripts/validate-agent-skills.js"
   workflow_dispatch:
 

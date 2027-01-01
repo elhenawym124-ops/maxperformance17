@@ -12,6 +12,7 @@ from src.tools.shipping_appointments import (
     appointment_info,
     is_delay_courier_ticket,
 )
+from src.tools.facts import ToolFacts
 
 
 def _carrier_label(value: Any) -> str:
@@ -1367,6 +1368,7 @@ shipping_rates_tool = FunctionTool(
     description="Get shipping rates and delivery info for a governorate, or omit governorate (or pass 'all') to list all configured shipping zones and governorate tiers in the store. Use this immediately when asked about delivery cost, shipping fees, or store shipping zones.",
     func=shipping_rates,
     input_model=ShippingRatesInput,
+    facts=ToolFacts("أسعار الشحن", "read", basic=True),
 )
 
 shipping_zone_set_tool = FunctionTool(
@@ -1375,6 +1377,7 @@ shipping_zone_set_tool = FunctionTool(
     func=shipping_zone_set,
     input_model=ShippingZoneSetInput,
     format_result=_format_shipping_zone_set,
+    facts=ToolFacts("ضبط سعر الشحن", "direct", only=("staff",)),
 )
 
 shipping_update_tool = FunctionTool(
@@ -1382,6 +1385,7 @@ shipping_update_tool = FunctionTool(
     description="Propose updating shipping address or class for an order. REQUIRES MERCHANT APPROVAL.",
     func=shipping_update,
     input_model=ShippingUpdateInput,
+    facts=ToolFacts("تعديل بيانات الشحن", "approval"),
 )
 
 shipping_company_governorates_tool = FunctionTool(
@@ -1389,6 +1393,7 @@ shipping_company_governorates_tool = FunctionTool(
     description="Get the SHIPPING COMPANY's canonical governorate map. Use this BEFORE confirming or editing an order address — the customer's address may use names not supported by the shipping company, so you must map it to this list. Then fetch areas with shipping_company_areas.",
     func=shipping_company_governorates,
     input_model=ShippingCompanyGovernoratesInput,
+    facts=ToolFacts("محافظات شركة الشحن", "read", carrier="carrier_area_map"),
 )
 
 shipping_company_areas_tool = FunctionTool(
@@ -1396,6 +1401,7 @@ shipping_company_areas_tool = FunctionTool(
     description="Get the SHIPPING COMPANY's areas for a governorate (pass the government id from shipping_company_governorates). Use to verify/correct the customer's area name before updating an order address.",
     func=shipping_company_areas,
     input_model=ShippingCompanyAreasInput,
+    facts=ToolFacts("مناطق شركة الشحن", "read", carrier="carrier_area_map"),
 )
 
 search_area_by_text_tool = FunctionTool(
@@ -1403,6 +1409,7 @@ search_area_by_text_tool = FunctionTool(
     description="Search the SHIPPING COMPANY's entire area map by free text (e.g. 'مدينة نصر' or 'المعادي'). Returns ranked matches with governorate + area + confidence. Use this when a customer's address has an area name but you are not sure which governorate it belongs to, or to resolve a free-text address into the shipping company's canonical governorate/area.",
     func=search_area_by_text,
     input_model=SearchAreaByTextInput,
+    facts=ToolFacts("البحث عن منطقة شحن", "read", carrier="carrier_area_map"),
 )
 
 shipping_ticket_categories_tool = FunctionTool(
@@ -1410,6 +1417,7 @@ shipping_ticket_categories_tool = FunctionTool(
     description="Get the list of supported ticket categories and inquiry types from the shipping company (e.g. delivery delay, address update, re-delivery request, cash on delivery inquiry).",
     func=shipping_ticket_categories,
     input_model=ShippingTicketCategoriesInput,
+    facts=ToolFacts("أنواع تذاكر الشحن", "read", carrier="carrier_tickets"),
 )
 
 shipping_ticket_list_tool = FunctionTool(
@@ -1417,6 +1425,7 @@ shipping_ticket_list_tool = FunctionTool(
     description="List active and past support tickets opened with the shipping company. Use to check open tickets, complaints, or inquiries regarding shipments.",
     func=shipping_ticket_list,
     input_model=ShippingTicketListInput,
+    facts=ToolFacts("تذاكر الشحن", "read", carrier="carrier_tickets"),
 )
 
 shipping_ticket_get_tool = FunctionTool(
@@ -1424,6 +1433,7 @@ shipping_ticket_get_tool = FunctionTool(
     description="Get full details, conversation messages, and status history of a specific shipping ticket by its ID.",
     func=shipping_ticket_get,
     input_model=ShippingTicketGetInput,
+    facts=ToolFacts("قراءة تذكرة شحن", "read", carrier="carrier_tickets"),
 )
 
 shipping_ticket_create_tool = FunctionTool(
@@ -1432,6 +1442,8 @@ shipping_ticket_create_tool = FunctionTool(
     func=shipping_ticket_create,
     input_model=ShippingTicketCreateInput,
     format_result=_format_shipping_ticket_create,
+    # Routine carrier work: no money, reversible.
+    facts=ToolFacts("فتح تذكرة شحن", "direct", carrier="carrier_tickets"),
 )
 
 shipping_ticket_reply_tool = FunctionTool(
@@ -1440,6 +1452,7 @@ shipping_ticket_reply_tool = FunctionTool(
     func=shipping_ticket_reply,
     input_model=ShippingTicketReplyInput,
     format_result=_format_shipping_ticket_reply,
+    facts=ToolFacts("رد على تذكرة شحن", "direct", carrier="carrier_tickets"),
 )
 
 shipment_track_tool = FunctionTool(
@@ -1448,6 +1461,7 @@ shipment_track_tool = FunctionTool(
     func=shipment_track,
     input_model=ShipmentTrackInput,
     format_result=_format_shipment_track,
+    facts=ToolFacts("تتبع الشحنة", "read"),
 )
 
 shipping_companies_list_tool = FunctionTool(
@@ -1455,6 +1469,7 @@ shipping_companies_list_tool = FunctionTool(
     description="List all shipping companies registered for the store (Bosta, Turbo, QP Express, manual couriers) with their activation status and credential status. ALWAYS use this tool first when the merchant asks about shipping carriers, linking shipping companies, or shipping integrations.",
     func=shipping_companies_list,
     input_model=ShippingCompaniesListInput,
+    facts=ToolFacts("شركات الشحن", "read", unlockable=True),
 )
 
 shipping_company_connect_tool = FunctionTool(
@@ -1463,6 +1478,7 @@ shipping_company_connect_tool = FunctionTool(
     func=shipping_company_connect,
     input_model=ShippingCompanyConnectInput,
     format_result=_format_shipping_company_connect,
+    facts=ToolFacts("ربط شركة شحن", "approval", only=("staff",)),
 )
 
 shipping_company_toggle_tool = FunctionTool(
@@ -1471,6 +1487,7 @@ shipping_company_toggle_tool = FunctionTool(
     func=shipping_company_toggle,
     input_model=ShippingCompanyToggleInput,
     format_result=_format_shipping_company_toggle,
+    facts=ToolFacts("تفعيل أو إيقاف شركة شحن", "approval", only=("staff",)),
 )
 
 async def delayed_orders_check(input_data: DelayedOrdersCheckInput) -> dict[str, Any]:
@@ -1590,6 +1607,7 @@ courier_status_tool = FunctionTool(
     func=courier_status,
     input_model=CourierStatusInput,
     format_result=_format_courier_status,
+    facts=ToolFacts("حالة المندوب", "read"),
 )
 
 
@@ -1599,6 +1617,7 @@ delayed_orders_check_tool = FunctionTool(
     func=delayed_orders_check,
     input_model=DelayedOrdersCheckInput,
     format_result=_format_delayed_orders_check,
+    facts=ToolFacts("الطلبات المتأخرة", "direct"),
 )
 
 shipment_conversation_list_tool = FunctionTool(
@@ -1606,6 +1625,7 @@ shipment_conversation_list_tool = FunctionTool(
     description="List direct shipment conversations (محادثات الشحنات) from Turbo, including courier postponement/return updates and unread shipment messages. Use this when asked about shipment chats (محادثات الشحنات) or courier updates on shipments.",
     func=shipment_conversation_list,
     input_model=ShipmentConversationListInput,
+    facts=ToolFacts("محادثات الشحنات", "read", unlockable=True, carrier="carrier_shipment_chat"),
 )
 
 shipment_conversation_get_tool = FunctionTool(
@@ -1613,6 +1633,7 @@ shipment_conversation_get_tool = FunctionTool(
     description="Get the full message history, attachments, and linked order details for a specific Turbo shipment conversation by its shipment/tracking code.",
     func=shipment_conversation_get,
     input_model=ShipmentConversationGetInput,
+    facts=ToolFacts("قراءة محادثة شحنة", "read", unlockable=True, carrier="carrier_shipment_chat"),
 )
 
 shipment_conversation_send_tool = FunctionTool(
@@ -1620,6 +1641,7 @@ shipment_conversation_send_tool = FunctionTool(
     description="Send a direct message to the Turbo courier or delivery branch inside a shipment conversation by shipment code.",
     func=shipment_conversation_send,
     input_model=ShipmentConversationSendInput,
+    facts=ToolFacts("رسالة لشركة الشحن", "direct", carrier="carrier_shipment_chat"),
 )
 
 __all_tools__ = [

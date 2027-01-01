@@ -379,6 +379,7 @@ def resolve_skill_context(
 
 
 from src.agents.role_registry import get_role, all_roles
+from src.tools.facts import ToolFacts
 
 ROLE_DOMAIN_MAP: dict[str, set[str]] = {
     k: {spec.domain, "GENERAL", *[s.upper() for s in spec.approval_policy.get("allowed_scopes", [])]}
@@ -803,7 +804,7 @@ load_skill_tool = FunctionTool(
         },
         "required": ["skill_id"],
     },
-    approval_mode="never_require",
+    facts=ToolFacts("فتح مهارة", "read"),
 )
 
 read_skill_resource_tool = FunctionTool(
@@ -818,7 +819,7 @@ read_skill_resource_tool = FunctionTool(
         },
         "required": ["skill_id", "resource_name"],
     },
-    approval_mode="never_require",
+    facts=ToolFacts("قراءة ملف مهارة", "read"),
 )
 
 SKILL_TOOLS: list[FunctionTool] = [load_skill_tool, read_skill_resource_tool]

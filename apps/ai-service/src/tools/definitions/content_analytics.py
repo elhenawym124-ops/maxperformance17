@@ -18,6 +18,7 @@ from agent_framework import FunctionTool
 from pydantic import BaseModel, Field
 
 from src.tools.backend_client import get_backend_client
+from src.tools.facts import ToolFacts
 
 logger = structlog.get_logger(__name__)
 
@@ -296,6 +297,7 @@ content_analytics_overview_tool = FunctionTool(
     ),
     func=content_analytics_overview,
     input_model=ContentAnalyticsOverviewInput,
+    facts=ToolFacts("ملخص نتائج المحتوى", "read", unlockable=True),
 )
 
 content_top_posts_tool = FunctionTool(
@@ -306,6 +308,7 @@ content_top_posts_tool = FunctionTool(
     ),
     func=content_top_posts,
     input_model=ContentTopPostsInput,
+    facts=ToolFacts("أعلى وأضعف المنشورات", "read", unlockable=True),
 )
 
 content_post_detail_tool = FunctionTool(
@@ -316,6 +319,7 @@ content_post_detail_tool = FunctionTool(
     ),
     func=content_post_detail,
     input_model=ContentPostDetailInput,
+    facts=ToolFacts("تفاصيل منشور", "read", unlockable=True),
 )
 
 content_automation_performance_tool = FunctionTool(
@@ -326,6 +330,7 @@ content_automation_performance_tool = FunctionTool(
     ),
     func=content_automation_performance,
     input_model=ContentAutomationPerformanceInput,
+    facts=ToolFacts("أداء الرد على التعليقات", "read", unlockable=True),
 )
 
 content_publishing_readiness_tool = FunctionTool(
@@ -336,6 +341,7 @@ content_publishing_readiness_tool = FunctionTool(
     ),
     func=content_publishing_readiness,
     input_model=ContentPublishingReadinessInput,
+    facts=ToolFacts("جاهزية قنوات النشر", "read", unlockable=True),
 )
 
 __all_tools__ = [

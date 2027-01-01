@@ -11,6 +11,7 @@ from src.db.repo.approval_repo import APPROVAL_TTL_HOURS, ApprovalRepository
 from src.pipeline.agent_scope import asking_user, asking_user_scope
 from src.tools.controls import TOOL_BLOCKED_ERROR
 from src.tools.names import canonical_tool_name
+from src.tools.facts import facts_of
 from src.tools.registry import get_tool
 
 logger = structlog.get_logger(__name__)
@@ -19,16 +20,18 @@ logger = structlog.get_logger(__name__)
 # service and workflow can never drift again.
 DEFAULT_APPROVAL_TTL_HOURS = APPROVAL_TTL_HOURS
 
-# Arabic labels for self-edit approvals — the agent-profile change log shows
+# Self-edit approvals — the agent-profile change log shows
 # exactly what ran, so an approval without a follow-up execution trace is a bug.
-_ACTION_LABELS = {
-    "record_learned_rule": "تثبيت قاعدة تشغيلية",
-    "manage_agent_skill": "تعديل مهارة الوكيل",
-    "update_agent_identity": "تعديل هوية الوكيل",
-    "update_agent_instructions": "تعديل ملفات تعليمات الوكيل",
-    "update_agent_capabilities": "تعديل قدرات الوكيل",
-    "unlock_advanced_tools": "فتح أدوات متقدمة",
-}
+_SELF_EDIT_ACTIONS = frozenset(
+    {
+        "record_learned_rule",
+        "manage_agent_skill",
+        "update_agent_identity",
+        "update_agent_instructions",
+        "update_agent_capabilities",
+        "unlock_advanced_tools",
+    }
+)
 
 # Only these argument keys are worth keeping in the audit row (never whole blobs).
 _AUDIT_ARG_KEYS = (
@@ -105,9 +108,10 @@ async def _log_approval_execution(
 
         action_type = str(getattr(approval, "action_type", "") or "")
         canonical = canonical_tool_name(action_type)
-        if canonical not in _ACTION_LABELS:
+        if canonical not in _SELF_EDIT_ACTIONS:
             return
-        label = _ACTION_LABELS[canonical]
+        facts = facts_of(canonical)
+        label = facts.label if facts else canonical
         description = (
             f"تم تنفيذ الإجراء المعتمد «{label}» بنجاح"
             if executed

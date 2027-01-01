@@ -8,6 +8,7 @@ from pydantic import BaseModel, Field
 
 from src.pipeline.agent_scope import asking_user
 from src.tools.backend_client import get_backend_client
+from src.tools.facts import ToolFacts
 
 
 class TelegramChannelSetupInput(BaseModel):
@@ -87,7 +88,7 @@ telegram_channel_setup_tool = FunctionTool(
     ),
     func=telegram_channel_setup,
     input_model=TelegramChannelSetupInput,
-    approval_mode="never_require",
+    facts=ToolFacts("إعداد قناة تليجرام بأمان", "light", unlockable=True),
 )
 
 __all_tools__ = [telegram_channel_setup_tool]

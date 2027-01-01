@@ -8,6 +8,7 @@ from pydantic import BaseModel, Field
 import src.db.session as _db_mod
 from src.tools.definitions._helpers import _write_result
 from src.tools.repositories.smart_seller_repository import SmartSellerRepository
+from src.tools.facts import ToolFacts
 
 
 class LeadScoreInput(BaseModel):
@@ -136,6 +137,7 @@ lead_score_tool = FunctionTool(
     description="Score and rank customer leads based on purchase probability (recency, frequency, monetary).",
     func=lead_score,
     input_model=LeadScoreInput,
+    facts=ToolFacts("ترتيب العملاء المحتملين", "read", unlockable=True),
 )
 
 abandoned_carts_tool = FunctionTool(
@@ -143,6 +145,7 @@ abandoned_carts_tool = FunctionTool(
     description="Find customers with abandoned draft orders and suggest recovery actions.",
     func=abandoned_carts,
     input_model=AbandonedCartsInput,
+    facts=ToolFacts("السلات المتروكة", "read", unlockable=True),
 )
 
 pipeline_overview_tool = FunctionTool(
@@ -150,6 +153,7 @@ pipeline_overview_tool = FunctionTool(
     description="Get sales pipeline breakdown by order status with revenue trends.",
     func=pipeline_overview,
     input_model=PipelineOverviewInput,
+    facts=ToolFacts("مراحل المبيعات", "read", unlockable=True),
 )
 
 followup_suggestions_tool = FunctionTool(
@@ -157,6 +161,7 @@ followup_suggestions_tool = FunctionTool(
     description="Suggest follow-up actions for customers who need re-engagement.",
     func=followup_suggestions,
     input_model=FollowupSuggestionsInput,
+    facts=ToolFacts("اقتراحات المتابعة", "read", unlockable=True),
 )
 
 deal_params_tool = FunctionTool(
@@ -164,6 +169,7 @@ deal_params_tool = FunctionTool(
     description="Get negotiation parameters: average discount, price range, and suggested max discount.",
     func=deal_params,
     input_model=DealParamsInput,
+    facts=ToolFacts("حدود التفاوض على السعر", "read", unlockable=True),
 )
 
 purchase_prediction_tool = FunctionTool(
@@ -171,6 +177,7 @@ purchase_prediction_tool = FunctionTool(
     description="Predict purchase probability and lead score for a specific customer.",
     func=purchase_prediction,
     input_model=PurchasePredictionInput,
+    facts=ToolFacts("توقع الشراء", "read", unlockable=True),
 )
 
 __all_tools__ = [

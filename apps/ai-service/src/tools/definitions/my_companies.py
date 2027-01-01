@@ -17,6 +17,7 @@ from pydantic import BaseModel, Field
 from sqlalchemy import text
 
 from src.pipeline.agent_scope import asking_user
+from src.tools.facts import ToolFacts
 
 logger = structlog.get_logger(__name__)
 
@@ -253,6 +254,7 @@ my_companies_read_tool = FunctionTool(
     ),
     func=my_companies_read,
     input_model=MyCompaniesReadInput,
+    facts=ToolFacts("قراءة كل شركاتك", "read", only=("signed_in",), unlockable=True),
 )
 
 __all_tools__ = [my_companies_read_tool]

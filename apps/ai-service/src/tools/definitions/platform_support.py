@@ -8,6 +8,7 @@ from agent_framework import FunctionTool
 from pydantic import BaseModel, Field
 
 from src.pipeline.agent_scope import current_agent_id, current_agent_role
+from src.tools.facts import ToolFacts
 
 logger = structlog.get_logger(__name__)
 
@@ -180,8 +181,8 @@ report_platform_request_tool = FunctionTool(
     ),
     func=report_platform_request,
     input_model=ReportPlatformRequestInput,
-    approval_mode="always_require",
     format_result=_format_report_platform_request,
+    facts=ToolFacts("رفع طلب للمنصة", "approval", only=("training",), always_ask=True),
 )
 
 __all_tools__ = [report_platform_request_tool]

@@ -6,6 +6,7 @@ from agent_framework import FunctionTool
 from pydantic import BaseModel, Field
 
 from src.tools.knowledge_search import knowledge_search as _knowledge_search
+from src.tools.facts import ToolFacts
 
 
 class KnowledgeSearchInput(BaseModel):
@@ -32,6 +33,7 @@ knowledge_search_tool = FunctionTool(
     description="Search the company knowledge base (FAQs + policies) using semantic/embedding search. Use this when you need to find information about company policies, FAQs, or any knowledge the merchant has saved. Returns ranked results with relevance scores. IMPORTANT: If you find no relevant results after 1-2 attempts, stop searching and use 'knowledge_ask_merchant' instead to escalate to the merchant.",
     func=knowledge_search_handler,
     input_model=KnowledgeSearchInput,
+    facts=ToolFacts("البحث في المعرفة", "read", basic=True),
 )
 
 __all_tools__ = [knowledge_search_tool]

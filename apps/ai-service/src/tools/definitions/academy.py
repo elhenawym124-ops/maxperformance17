@@ -5,6 +5,7 @@ from agent_framework import FunctionTool
 from pydantic import BaseModel, Field
 
 from src.tools.backend_client import api_get
+from src.tools.facts import ToolFacts
 
 
 class CurrentLessonScriptInput(BaseModel):
@@ -64,6 +65,7 @@ get_current_lesson_script_tool = FunctionTool(
     description="جلب نص وسيناريو الدرس الحالي وأهدافه التعليمية للإجابة بدقة على أسئلة الطالب واستناد الإجابة لمحتوى الدرس.",
     func=get_current_lesson_script,
     input_model=CurrentLessonScriptInput,
+    facts=ToolFacts("محتوى الدرس", "read"),
 )
 
 get_course_outline_tool = FunctionTool(
@@ -71,6 +73,7 @@ get_course_outline_tool = FunctionTool(
     description="جلب المنهج الكامل للدورة التعليمية وقائمة الوحدات والدروس لتوجيه الطالب ومساعدته في التنقل بين المفاهيم.",
     func=get_course_outline,
     input_model=CourseOutlineInput,
+    facts=ToolFacts("منهج الدورة", "read"),
 )
 
 get_current_lesson_exercise_tool = FunctionTool(
@@ -78,6 +81,7 @@ get_current_lesson_exercise_tool = FunctionTool(
     description="جلب تفاصيل التمرين ومتطلباته للدرس الحالي لمقارنة إجابة الطالب بالمتطلبات المحددة.",
     func=get_current_lesson_exercise,
     input_model=LessonExerciseInput,
+    facts=ToolFacts("تمرين الدرس", "read"),
 )
 
 get_lesson_rubric_tool = FunctionTool(
@@ -85,6 +89,7 @@ get_lesson_rubric_tool = FunctionTool(
     description="جلب معايير التصحيح والتقييم (Rubric) للدرس الحالي للتأكد من استيفاء الطالب للشروط والدرجات المطلوبة.",
     func=get_lesson_rubric,
     input_model=LessonRubricInput,
+    facts=ToolFacts("معايير التصحيح", "read"),
 )
 
 __all_tools__ = [

@@ -6,6 +6,7 @@ from agent_framework import FunctionTool
 from pydantic import BaseModel, Field
 
 from src.tools import booking_admin_tools
+from src.tools.facts import ToolFacts
 
 
 # ── Branches ──
@@ -217,6 +218,7 @@ booking_branches_list_tool = FunctionTool(
     description="عرض قائمة كل فروع المركز الطبي.",
     func=booking_branches_list,
     input_model=ListBranchesInput,
+    facts=ToolFacts("الفروع", "read"),
 )
 
 booking_branch_create_tool = FunctionTool(
@@ -224,6 +226,7 @@ booking_branch_create_tool = FunctionTool(
     description="إضافة فرع جديد للمركز الطبي.",
     func=booking_branch_create,
     input_model=CreateBranchInput,
+    facts=ToolFacts("إضافة فرع", "approval"),
 )
 
 booking_branch_update_tool = FunctionTool(
@@ -231,6 +234,7 @@ booking_branch_update_tool = FunctionTool(
     description="تعديل بيانات فرع موجود (الاسم، العنوان، الهاتف، الأرقام، أيام العمل، التفعيل، الحد الأقصى للحجوزات، الموقع، الصورة).",
     func=booking_branch_update,
     input_model=UpdateBranchInput,
+    facts=ToolFacts("تعديل فرع", "approval"),
 )
 
 booking_branch_delete_tool = FunctionTool(
@@ -238,6 +242,7 @@ booking_branch_delete_tool = FunctionTool(
     description="حذف فرع من المركز الطبي.",
     func=booking_branch_delete,
     input_model=DeleteBranchInput,
+    facts=ToolFacts("حذف فرع", "approval"),
 )
 
 booking_doctors_list_tool = FunctionTool(
@@ -245,6 +250,7 @@ booking_doctors_list_tool = FunctionTool(
     description="عرض قائمة الأطباء (اختياري بفلتر فرع محدد).",
     func=booking_doctors_list,
     input_model=ListDoctorsInput,
+    facts=ToolFacts("الأطباء", "read"),
 )
 
 booking_doctor_create_tool = FunctionTool(
@@ -252,6 +258,7 @@ booking_doctor_create_tool = FunctionTool(
     description="إضافة طبيب جديد لفرع محدد.",
     func=booking_doctor_create,
     input_model=CreateDoctorInput,
+    facts=ToolFacts("إضافة طبيب", "approval"),
 )
 
 booking_doctor_update_tool = FunctionTool(
@@ -259,6 +266,7 @@ booking_doctor_update_tool = FunctionTool(
     description="تعديل بيانات طبيب موجود.",
     func=booking_doctor_update,
     input_model=UpdateDoctorInput,
+    facts=ToolFacts("تعديل بيانات طبيب", "approval"),
 )
 
 booking_doctor_delete_tool = FunctionTool(
@@ -266,6 +274,7 @@ booking_doctor_delete_tool = FunctionTool(
     description="حذف طبيب.",
     func=booking_doctor_delete,
     input_model=DeleteDoctorInput,
+    facts=ToolFacts("حذف طبيب", "approval"),
 )
 
 booking_services_list_tool = FunctionTool(
@@ -273,6 +282,7 @@ booking_services_list_tool = FunctionTool(
     description="عرض قائمة كل الخدمات الطبية المتاحة.",
     func=booking_services_list,
     input_model=ListServicesInput,
+    facts=ToolFacts("الخدمات", "read"),
 )
 
 booking_service_create_tool = FunctionTool(
@@ -280,6 +290,7 @@ booking_service_create_tool = FunctionTool(
     description="إضافة خدمة طبية جديدة.",
     func=booking_service_create,
     input_model=CreateServiceInput,
+    facts=ToolFacts("إضافة خدمة", "approval"),
 )
 
 booking_service_update_tool = FunctionTool(
@@ -287,6 +298,7 @@ booking_service_update_tool = FunctionTool(
     description="تعديل بيانات خدمة موجودة.",
     func=booking_service_update,
     input_model=UpdateServiceInput,
+    facts=ToolFacts("تعديل خدمة", "approval"),
 )
 
 booking_service_delete_tool = FunctionTool(
@@ -294,6 +306,7 @@ booking_service_delete_tool = FunctionTool(
     description="حذف خدمة طبية.",
     func=booking_service_delete,
     input_model=DeleteServiceInput,
+    facts=ToolFacts("حذف خدمة", "approval"),
 )
 
 booking_service_toggle_tool = FunctionTool(
@@ -301,6 +314,7 @@ booking_service_toggle_tool = FunctionTool(
     description="تفعيل أو إيقاف خدمة مؤقتًا بدون حذفها.",
     func=booking_service_toggle,
     input_model=ToggleServiceInput,
+    facts=ToolFacts("تفعيل أو إيقاف خدمة", "approval"),
 )
 
 booking_appointments_list_tool = FunctionTool(
@@ -308,6 +322,7 @@ booking_appointments_list_tool = FunctionTool(
     description="عرض قائمة المواعيد بفلاتر (الحالة، الفرع، الطبيب، الخدمة، التاريخ).",
     func=booking_appointments_list,
     input_model=ListAppointmentsInput,
+    facts=ToolFacts("المواعيد", "read"),
 )
 
 booking_appointment_update_status_tool = FunctionTool(
@@ -315,6 +330,7 @@ booking_appointment_update_status_tool = FunctionTool(
     description="تحديث حالة موعد محدد (تأكيد، إلغاء، إكمال).",
     func=booking_appointment_update_status,
     input_model=UpdateAppointmentStatusInput,
+    facts=ToolFacts("تحديث حالة موعد", "approval"),
 )
 
 booking_appointments_bulk_delete_tool = FunctionTool(
@@ -322,6 +338,7 @@ booking_appointments_bulk_delete_tool = FunctionTool(
     description="حذف عدة مواعيد دفعة واحدة.",
     func=booking_appointments_bulk_delete,
     input_model=BulkDeleteAppointmentsInput,
+    facts=ToolFacts("حذف عدة مواعيد", "approval"),
 )
 
 booking_reports_summary_tool = FunctionTool(
@@ -329,6 +346,7 @@ booking_reports_summary_tool = FunctionTool(
     description="تقرير ملخص المواعيد (اليوم/الأسبوع/الشهر) — الإحصائيات، الإلغاءات، الخدمات الأكثر طلبًا.",
     func=booking_reports_summary,
     input_model=ReportsSummaryInput,
+    facts=ToolFacts("تقرير المواعيد", "read"),
 )
 
 

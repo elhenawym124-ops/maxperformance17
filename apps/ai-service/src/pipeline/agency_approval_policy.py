@@ -16,30 +16,13 @@ from typing import Any
 import structlog
 from sqlalchemy import text
 
+from src.tools.facts import ToolNames
 from src.tools.names import canonical_tool_name
 
 logger = structlog.get_logger(__name__)
 
-AGENCY_APPROVAL_ACTIONS: frozenset[str] = frozenset(
-    {
-        "agency_client_create",
-        "agency_client_update",
-        "agency_client_link_company",
-        "agency_client_link_partnership",
-        "agency_performance_record",
-        "agency_payment_record",
-        "agency_payment_reverse",
-        "agency_client_ad_profile_update",
-        "agency_create_client_ad_draft",
-        "agency_publish_client_ad",
-        "agency_execute_client_ad_action",
-        "agency_execute_pending_actions",
-        "agency_task_create",
-        "agency_task_update",
-        "agency_partnership_request",
-        "agency_partnership_revoke",
-    }
-)
+# The prefix is the one app_bindings.py uses for the agency app.
+AGENCY_APPROVAL_ACTIONS = ToolNames(lambda facts: facts.access == "approval", prefix="agency_")
 
 _AMOUNT_ARG_KEYS = (
     "amount",

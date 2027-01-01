@@ -11,6 +11,7 @@ from zoneinfo import ZoneInfo
 import structlog
 from agent_framework import FunctionTool
 from pydantic import BaseModel, Field
+from src.tools.facts import ToolFacts
 from sqlalchemy import text
 
 import src.db.session as _db_mod
@@ -2775,6 +2776,7 @@ facebook_ad_analyze_product_tool = FunctionTool(
     func=facebook_ad_analyze_product,
     input_model=FacebookAdAnalyzeProductInput,
     format_result=_format_facebook_ad_analyze_product,
+    facts=ToolFacts("تحليل منتج للإعلان", "read", unlockable=True),
 )
 
 facebook_ad_create_full_draft_tool = FunctionTool(
@@ -2783,6 +2785,7 @@ facebook_ad_create_full_draft_tool = FunctionTool(
     func=facebook_ad_create_full_draft,
     input_model=FacebookAdCreateFullDraftInput,
     format_result=_format_facebook_ad_create_full_draft,
+    facts=ToolFacts("مسودات إعلان كاملة", "approval"),
 )
 
 facebook_ad_publish_draft_tool = FunctionTool(
@@ -2791,6 +2794,7 @@ facebook_ad_publish_draft_tool = FunctionTool(
     func=facebook_ad_publish_draft,
     input_model=FacebookAdPublishDraftInput,
     format_result=_format_facebook_ad_publish_draft,
+    facts=ToolFacts("نشر إعلان", "approval"),
 )
 
 facebook_ad_drafts_list_tool = FunctionTool(
@@ -2799,6 +2803,7 @@ facebook_ad_drafts_list_tool = FunctionTool(
     func=facebook_ad_drafts_list,
     input_model=FacebookAdDraftsListInput,
     format_result=_format_facebook_ad_drafts_list,
+    facts=ToolFacts("عرض مسودات الإعلانات", "read", unlockable=True),
 )
 
 facebook_ad_delete_draft_tool = FunctionTool(
@@ -2806,8 +2811,8 @@ facebook_ad_delete_draft_tool = FunctionTool(
     description="Delete an unpublished Facebook ad draft (action='delete') or archive a draft (action='archive') to clean up wrong or outdated drafts. REQUIRES MERCHANT APPROVAL.",
     func=facebook_ad_delete_draft,
     input_model=FacebookAdDeleteDraftInput,
-    approval_mode="always_require",
     format_result=_format_facebook_ad_delete_draft,
+    facts=ToolFacts("حذف أو أرشفة مسودة إعلان", "approval"),
 )
 
 facebook_ad_get_decision_tool = FunctionTool(
@@ -2816,6 +2821,7 @@ facebook_ad_get_decision_tool = FunctionTool(
     func=facebook_ad_get_decision,
     input_model=FacebookAdGetDecisionInput,
     format_result=_format_facebook_ad_get_decision,
+    facts=ToolFacts("توصيات الحملات", "read", unlockable=True),
 )
 
 facebook_ad_daily_insights_tool = FunctionTool(
@@ -2824,6 +2830,7 @@ facebook_ad_daily_insights_tool = FunctionTool(
     func=facebook_ad_daily_insights,
     input_model=FacebookAdDailyInsightsInput,
     format_result=_format_facebook_ad_daily_insights,
+    facts=ToolFacts("أداء الإعلانات اليومي", "read", unlockable=True),
 )
 
 facebook_ad_record_learned_rule_tool = FunctionTool(
@@ -2832,6 +2839,8 @@ facebook_ad_record_learned_rule_tool = FunctionTool(
     func=facebook_ad_record_learned_rule,
     input_model=FacebookAdRecordLearnedRuleInput,
     format_result=_format_facebook_ad_record_learned_rule,
+    # Changes the agent's playbook.
+    facts=ToolFacts("تثبيت قاعدة إعلانية", "approval"),
 )
 
 facebook_ad_account_info_tool = FunctionTool(
@@ -2844,6 +2853,7 @@ facebook_ad_account_info_tool = FunctionTool(
     func=facebook_ad_account_info,
     input_model=FacebookAdAccountInfoInput,
     format_result=_format_facebook_ad_account_info,
+    facts=ToolFacts("حسابات الإعلانات", "read", unlockable=True),
 )
 
 orders_campaign_attribution_report_tool = FunctionTool(
@@ -2852,6 +2862,7 @@ orders_campaign_attribution_report_tool = FunctionTool(
     func=orders_campaign_attribution_report,
     input_model=OrdersCampaignAttributionInput,
     format_result=_format_orders_campaign_attribution_report,
+    facts=ToolFacts("مبيعات الحملات الإعلانية", "read", unlockable=True, app="campaign-attribution"),
 )
 
 facebook_ad_update_status_tool = FunctionTool(
@@ -2860,6 +2871,7 @@ facebook_ad_update_status_tool = FunctionTool(
     func=facebook_ad_update_status,
     input_model=FacebookAdUpdateStatusInput,
     format_result=_format_facebook_ad_update_status,
+    facts=ToolFacts("تشغيل أو إيقاف حملة", "approval"),
 )
 
 facebook_ad_update_budget_tool = FunctionTool(
@@ -2868,6 +2880,7 @@ facebook_ad_update_budget_tool = FunctionTool(
     func=facebook_ad_update_budget,
     input_model=FacebookAdUpdateBudgetInput,
     format_result=_format_facebook_ad_update_budget,
+    facts=ToolFacts("تعديل ميزانية حملة", "approval"),
 )
 
 async def facebook_ad_search_targeting(input_data: FacebookAdSearchTargetingInput) -> dict[str, Any]:
@@ -2913,6 +2926,7 @@ facebook_ad_search_targeting_tool = FunctionTool(
     func=facebook_ad_search_targeting,
     input_model=FacebookAdSearchTargetingInput,
     format_result=_format_facebook_ad_search_targeting,
+    facts=ToolFacts("البحث في الاستهداف", "read"),
 )
 
 
@@ -2999,6 +3013,7 @@ facebook_ad_inspect_targeting_tool = FunctionTool(
     func=facebook_ad_inspect_targeting,
     input_model=FacebookAdInspectTargetingInput,
     format_result=_format_facebook_ad_inspect_targeting,
+    facts=ToolFacts("فحص استهداف الإعلان", "read"),
 )
 
 
@@ -3264,6 +3279,7 @@ facebook_ad_schedule_review_tool = FunctionTool(
     func=facebook_ad_schedule_review,
     input_model=FacebookAdScheduleReviewInput,
     format_result=_format_facebook_ad_schedule_review,
+    facts=ToolFacts("جدولة مراجعة الحملات", "approval"),
 )
 
 
@@ -3401,6 +3417,7 @@ agency_portfolio_ads_digest_tool = FunctionTool(
     description="Get a prioritized cross-client Ads Digest (KILL / SCALE / BUDGET alerts) across ALL agency clients (On-Platform and Off-Platform), ready for WhatsApp Admin.",
     func=agency_portfolio_ads_digest,
     input_model=AgencyPortfolioAdsDigestInput,
+    facts=ToolFacts("ملخص حملات عملاء الوكالة", "read", unlockable=True),
 )
 
 agency_execute_client_ad_action_tool = FunctionTool(
@@ -3408,6 +3425,7 @@ agency_execute_client_ad_action_tool = FunctionTool(
     description="Execute PAUSE, ACTIVATE, or UPDATE_BUDGET on a specific agency client's Meta campaign with strict tenant isolation and ±25% spend safety guardrail.",
     func=agency_execute_client_ad_action,
     input_model=AgencyExecuteClientAdActionInput,
+    facts=ToolFacts("تعديل حملة عميل", "approval"),
 )
 
 agency_get_pending_actions_tool = FunctionTool(
@@ -3415,6 +3433,7 @@ agency_get_pending_actions_tool = FunctionTool(
     description="Retrieve the active numbered pending actions (2h TTL) from the latest Agency Ads Digest before executing quick replies like 'نفّذ 1 و 2'.",
     func=agency_get_pending_actions,
     input_model=AgencyGetPendingActionsInput,
+    facts=ToolFacts("إجراءات الإعلانات المعلقة", "read", unlockable=True),
 )
 
 agency_execute_pending_actions_tool = FunctionTool(
@@ -3422,6 +3441,7 @@ agency_execute_pending_actions_tool = FunctionTool(
     description="Execute numbered pending actions from the latest Agency Ads Digest when the admin replies e.g. 'نفّذ 1 و 2' or 'نفّذ الكل'.",
     func=agency_execute_pending_actions,
     input_model=AgencyExecutePendingActionsInput,
+    facts=ToolFacts("تنفيذ إجراءات الإعلانات المعلقة", "approval"),
 )
 
 
@@ -3964,6 +3984,7 @@ facebook_ad_sync_tool = FunctionTool(
     ),
     func=facebook_ad_sync,
     input_model=FacebookAdSyncInput,
+    facts=ToolFacts("تحديث بيانات الإعلانات", "light"),
 )
 
 facebook_ad_connection_health_tool = FunctionTool(
@@ -3975,6 +3996,7 @@ facebook_ad_connection_health_tool = FunctionTool(
     ),
     func=facebook_ad_connection_health,
     input_model=FacebookAdConnectionHealthInput,
+    facts=ToolFacts("فحص ربط إعلانات فيسبوك", "read"),
 )
 
 
@@ -3987,6 +4009,7 @@ facebook_ad_accounts_discover_tool = FunctionTool(
     ),
     func=facebook_ad_accounts_discover,
     input_model=FacebookAdAccountsDiscoverInput,
+    facts=ToolFacts("البحث عن حسابات إعلانية", "read"),
 )
 
 facebook_ad_account_connect_tool = FunctionTool(
@@ -3997,7 +4020,7 @@ facebook_ad_account_connect_tool = FunctionTool(
     ),
     func=facebook_ad_account_connect,
     input_model=FacebookAdAccountConnectInput,
-    approval_mode="always_require",
+    facts=ToolFacts("ربط حساب إعلاني", "approval", only=("staff",)),
 )
 
 facebook_ad_bulk_action_tool = FunctionTool(
@@ -4010,7 +4033,7 @@ facebook_ad_bulk_action_tool = FunctionTool(
     ),
     func=facebook_ad_bulk_action,
     input_model=FacebookAdBulkActionInput,
-    approval_mode="always_require",
+    facts=ToolFacts("إجراء جماعي على الإعلانات", "approval", only=("staff",)),
 )
 
 class StorefrontPixelInspectInput(BaseModel):
@@ -4251,6 +4274,7 @@ storefront_pixel_inspect_tool = FunctionTool(
     ),
     func=storefront_pixel_inspect,
     input_model=StorefrontPixelInspectInput,
+    facts=ToolFacts("فحص بيكسل ميتا على المتجر", "read", unlockable=True),
 )
 
 storefront_pixel_configure_tool = FunctionTool(
@@ -4261,7 +4285,7 @@ storefront_pixel_configure_tool = FunctionTool(
     ),
     func=storefront_pixel_configure,
     input_model=StorefrontPixelConfigureInput,
-    approval_mode="always_require",
+    facts=ToolFacts("تركيب وتفعيل بيكسل ميتا", "approval", only=("staff",)),
 )
 
 
@@ -4273,6 +4297,7 @@ store_profit_analytics_tool = FunctionTool(
     ),
     func=store_profit_analytics,
     input_model=StoreProfitAnalyticsInput,
+    facts=ToolFacts("أرباح المتجر", "read"),
 )
 
 

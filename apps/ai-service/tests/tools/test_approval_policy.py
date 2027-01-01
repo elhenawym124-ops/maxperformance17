@@ -1,14 +1,9 @@
 """Unit and integration tests for approval_policy.py and conditional write-approval gate (AGENT-FIX-0b).
 
-Pure stdlib + asserts, runnable both ways:
-  * CI:            pytest tests/tools/test_approval_policy.py
-  * standalone:    python tests/tools/test_approval_policy.py
 """
 
 from __future__ import annotations
 
-import ast
-import importlib.util
 import os
 import sys
 
@@ -23,39 +18,11 @@ if hasattr(sys.stdout, "reconfigure"):
     except Exception:
         pass
 
-# ---------------------------------------------------------------------------
-# Import approval_policy (direct or via importlib spec in pure-stdlib standalone)
-# ---------------------------------------------------------------------------
-try:
-    from src.pipeline.approval_policy import CONDITIONAL_READ_ACTIONS, is_read_action
-except ImportError:
-    _policy_path = os.path.join(_AI_SERVICE_DIR, "src", "pipeline", "approval_policy.py")
-    _spec = importlib.util.spec_from_file_location("src.pipeline.approval_policy", _policy_path)
-    if _spec is None or _spec.loader is None:
-        raise RuntimeError(f"Could not load spec for {_policy_path}")
-    _mod = importlib.util.module_from_spec(_spec)
-    sys.modules["src.pipeline.approval_policy"] = _mod
-    _spec.loader.exec_module(_mod)
-    CONDITIONAL_READ_ACTIONS = _mod.CONDITIONAL_READ_ACTIONS
-    is_read_action = _mod.is_read_action
+from src.pipeline.approval_policy import is_read_action
+from src.tools.facts import TOOL_FACTS
+from src.tools.registry import WRITE_TOOL_NAMES
 
-# ---------------------------------------------------------------------------
-# Resolve WRITE_TOOL_NAMES (import or AST-parse in lightweight standalone)
-# ---------------------------------------------------------------------------
-try:
-    from src.tools.registry import WRITE_TOOL_NAMES
-except Exception:
-    _reg_path = os.path.join(_AI_SERVICE_DIR, "src", "tools", "registry.py")
-    with open(_reg_path, "r", encoding="utf-8") as _f:
-        _tree = ast.parse(_f.read(), filename=_reg_path)
-    WRITE_TOOL_NAMES = set()
-    for _node in ast.walk(_tree):
-        if isinstance(_node, (ast.Assign, ast.AnnAssign)):
-            target = getattr(_node, "target", None) or (_node.targets[0] if getattr(_node, "targets", None) else None)
-            if getattr(target, "id", None) == "WRITE_TOOL_NAMES" and isinstance(_node.value, ast.Set):
-                for _elt in _node.value.elts:
-                    if isinstance(_elt, ast.Constant):
-                        WRITE_TOOL_NAMES.add(_elt.value)
+CONDITIONAL_READ_ACTIONS = {name: facts.read_actions for name, facts in TOOL_FACTS.items() if facts.read_actions}
 
 
 def _evaluate_write_approval(func_name: str, arguments: dict, approval_mode: str = "never_require") -> bool:

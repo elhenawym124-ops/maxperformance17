@@ -7,6 +7,7 @@ from agent_framework import FunctionTool
 from pydantic import BaseModel, Field
 
 from src.tools.backend_client import get_backend_client
+from src.tools.facts import ToolFacts
 
 logger = structlog.get_logger(__name__)
 
@@ -277,6 +278,7 @@ orders_bulk_status_update_tool = FunctionTool(
     description="Bulk update statuses across multiple orders at once (CONFIRMED, PREPARATION, HOLD, SHIPPED, DELIVERED, CANCELLED). Powers Bulk Orders operations.",
     func=orders_bulk_status_update,
     input_model=OrdersBulkStatusUpdateInput,
+    facts=ToolFacts("تحديث حالة عدة طلبات", "approval", only=("staff",)),
 )
 
 order_set_preparation_hold_tool = FunctionTool(
@@ -284,6 +286,7 @@ order_set_preparation_hold_tool = FunctionTool(
     description="Place an order into warehouse PREPARATION packing status or administrative HOLD status, or release it back to CONFIRMED. Powers Order Preparation & Hold workflows.",
     func=order_set_preparation_hold,
     input_model=OrderSetPreparationHoldInput,
+    facts=ToolFacts("تجهيز أو تعليق طلب", "approval"),
 )
 
 bot_automation_manage_tool = FunctionTool(
@@ -291,6 +294,7 @@ bot_automation_manage_tool = FunctionTool(
     description="Inspect or update automated chat bot welcome messages, default replies, and active channels (WhatsApp, Facebook). Powers Chat Automation workflows.",
     func=bot_automation_manage,
     input_model=BotAutomationManageInput,
+    facts=ToolFacts("الردود التلقائية", "approval", read_actions=("READ",)),
 )
 
 returns_settings_manage_tool = FunctionTool(
@@ -298,6 +302,7 @@ returns_settings_manage_tool = FunctionTool(
     description="Inspect return settings, allowed return window, return reasons catalog, or update return policies. Powers Returns Settings and Reasons Analytics.",
     func=returns_settings_manage,
     input_model=ReturnsSettingsManageInput,
+    facts=ToolFacts("إعدادات المرتجعات", "approval", read_actions=("GET_REASONS", "GET_SETTINGS")),
 )
 
 unified_inbox_manage_tool = FunctionTool(
@@ -305,6 +310,7 @@ unified_inbox_manage_tool = FunctionTool(
     description="Retrieve omnichannel unified inbox telemetry, conversation counts, platform breakdowns (WhatsApp, Messenger, Instagram), and recent threads. Powers Unified Inbox.",
     func=unified_inbox_manage,
     input_model=UnifiedInboxManageInput,
+    facts=ToolFacts("صندوق المحادثات", "read", unlockable=True),
 )
 
 facebook_pages_connected_list_tool = FunctionTool(
@@ -312,6 +318,7 @@ facebook_pages_connected_list_tool = FunctionTool(
     description="List connected Facebook pages, statuses, page IDs, and connection diagnostics. Powers Facebook Pages Connect workflows.",
     func=facebook_pages_connected_list,
     input_model=FacebookPagesConnectedListInput,
+    facts=ToolFacts("صفحات فيسبوك المربوطة", "read", unlockable=True),
 )
 
 # ── 7. Unanswered Overdue Conversations Check (SLA & Human Handover Watchdog) ──
@@ -364,6 +371,7 @@ unanswered_conversations_check_tool = FunctionTool(
     ),
     func=unanswered_conversations_check,
     input_model=UnansweredConversationsCheckInput,
+    facts=ToolFacts("محادثات بدون رد", "read", unlockable=True),
 )
 
 __all_tools__ = [

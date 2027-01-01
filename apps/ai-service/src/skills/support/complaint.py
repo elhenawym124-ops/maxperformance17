@@ -1,6 +1,7 @@
 from __future__ import annotations
 from pydantic import BaseModel, Field
 from src.skills.base import Skill
+from src.tools.facts import ToolFacts
 
 class ComplaintInput(BaseModel):
     issue: str = Field(description="Description of the complaint or issue")
@@ -23,4 +24,5 @@ support_complaint = Skill(
     input_schema=ComplaintInput,
     handler=handle_complaint,
     internal_fields=["company_id"],
+    facts=ToolFacts("تسجيل شكوى", "light"),
 )

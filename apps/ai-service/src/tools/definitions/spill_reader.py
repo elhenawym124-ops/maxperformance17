@@ -8,6 +8,7 @@ from agent_framework import FunctionTool
 from pydantic import BaseModel, Field
 
 from src.tools.output_spill import read_spilled_output as _read_spilled_output
+from src.tools.facts import ToolFacts
 
 
 class ReadSpilledOutputInput(BaseModel):
@@ -48,7 +49,7 @@ read_spilled_output_tool = FunctionTool(
     ),
     func=read_spilled_output_handler,
     input_model=ReadSpilledOutputInput,
-    approval_mode="never_require",
+    facts=ToolFacts("قراءة نتيجة طويلة", "read", basic=True),
 )
 
 __all_tools__ = [read_spilled_output_tool]

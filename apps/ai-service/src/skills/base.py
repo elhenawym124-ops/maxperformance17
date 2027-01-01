@@ -10,12 +10,15 @@ class Skill:
     input_schema: type[BaseModel]
     handler: Callable[..., Coroutine[Any, Any, Any]]
 
-    def __init__(self, name: str, description: str, input_schema: type[BaseModel], handler: Callable, internal_fields: list[str] | None = None):
+    def __init__(self, name: str, description: str, input_schema: type[BaseModel], handler: Callable, internal_fields: list[str] | None = None, facts: Any = None, runs: str | None = None):
         self.name = name
         self.description = description
         self.input_schema = input_schema
         self.handler = handler
         self._internal_fields = set(internal_fields or [])
+        # See src/tools/facts.py. `runs` names the tool this skill calls: it has that tool's facts.
+        self.facts = facts
+        self.runs = runs
 
     async def execute(self, **params) -> Any:
         validated = self.input_schema(**params)

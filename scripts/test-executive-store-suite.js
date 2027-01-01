@@ -61,7 +61,6 @@ const AGENT_DIR = path.join(ROOT_DIR, 'apps/backend/agents/executive-assistant-a
 const AI_SERVICE_DIR = path.join(ROOT_DIR, 'apps/ai-service');
 const TOOLS_DEF_DIR = path.join(AI_SERVICE_DIR, 'src/tools/definitions');
 const ROLE_TOOLS_PATH = path.join(AI_SERVICE_DIR, 'src/tools/role_tools.yaml');
-const REGISTRY_PATH = path.join(AI_SERVICE_DIR, 'src/tools/registry.py');
 const CATALOG_SEED_PATH = path.join(AI_SERVICE_DIR, 'src/tools/catalog_seed.py');
 const ORDERS_ROUTE_PATH = path.join(ROOT_DIR, 'apps/backend/routes/orders.js');
 const RETURNS_ROUTE_PATH = path.join(ROOT_DIR, 'apps/backend/routes/returnRoutes.js');
@@ -113,7 +112,6 @@ console.log('📌 [المرحلة 1] التحقق من سلامة العقود �
 const agentManifest = JSON.parse(fs.readFileSync(path.join(AGENT_DIR, 'agent.json'), 'utf8'));
 const roleToolsYaml = yaml.load(fs.readFileSync(ROLE_TOOLS_PATH, 'utf8'));
 const toolsMarkdown = fs.readFileSync(path.join(AGENT_DIR, 'TOOLS.md'), 'utf8');
-const registryCode = fs.readFileSync(REGISTRY_PATH, 'utf8');
 
 const TARGET_APPS = [
   {
@@ -396,23 +394,17 @@ for (const spec of TOOL_DEFINITIONS_SPEC) {
 // ============================================================================
 console.log('\n📌 [المرحلة 3] فحص بوابات الاعتماد (Approval Gates) للأدوات الحساسة والمباشرة:');
 
-// Extract WRITE_TOOL_NAMES, DIRECT_WRITE_TOOL_NAMES, and ADVANCED_TOOL_NAMES from registry.py
-function extractSetFromPython(code, varName) {
-  const regex = new RegExp(`${varName}:\\s*set\\[str\\]\\s*=\\s*\\{([\\s\\S]*?)\\}`, 'm');
-  const match = code.match(regex);
-  if (!match) return new Set();
-  const rawBlock = match[1];
-  const items = [];
-  const stringRegex = /["']([^"']+)["']/g;
-  let strMatch;
-  while ((strMatch = stringRegex.exec(rawBlock)) !== null) {
-    items.push(strMatch[1]);
-  }
-  return new Set(items);
+// The facts in each definition: name="x", ..., facts=ToolFacts("label", "approval", ...)
+const toolAccess = new Map();
+const definitionsDir = path.join(AI_SERVICE_DIR, 'src/tools/definitions');
+for (const file of fs.readdirSync(definitionsDir).filter((name) => name.endsWith('.py'))) {
+  const code = fs.readFileSync(path.join(definitionsDir, file), 'utf8');
+  for (const m of code.matchAll(/name="([a-z0-9_]+)"(?:(?!name=")[\s\S])*?ToolFacts\(\s*"[^"]*",\s*"(\w+)"/g)) toolAccess.set(m[1], m[2]);
 }
+const withAccess = (kind) => new Set([...toolAccess].filter(([, value]) => value === kind).map(([name]) => name));
 
-const writeToolsSet = extractSetFromPython(registryCode, 'WRITE_TOOL_NAMES');
-const directWriteToolsSet = extractSetFromPython(registryCode, 'DIRECT_WRITE_TOOL_NAMES');
+const writeToolsSet = withAccess('approval');
+const directWriteToolsSet = withAccess('direct');
 
 // 1. Mandatory Gated Write Tools (always_require)
 const MANDATORY_GATED_TOOLS = [

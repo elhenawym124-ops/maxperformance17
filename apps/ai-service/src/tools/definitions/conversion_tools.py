@@ -5,6 +5,7 @@ from typing import Any, Literal
 import structlog
 from agent_framework import FunctionTool
 from pydantic import BaseModel, Field
+from src.tools.facts import ToolFacts
 
 logger = structlog.get_logger(__name__)
 
@@ -394,6 +395,7 @@ conversion_tools_read_tool = FunctionTool(
     func=conversion_tools_read,
     input_model=ConversionToolsReadInput,
     format_result=_format_conversion_tools_read,
+    facts=ToolFacts("أدوات زيادة المبيعات", "read", unlockable=True),
 )
 
 conversion_tool_toggle_tool = FunctionTool(
@@ -406,6 +408,7 @@ conversion_tool_toggle_tool = FunctionTool(
     func=conversion_tool_toggle,
     input_model=ConversionToolToggleInput,
     format_result=_format_conversion_tool_toggle,
+    facts=ToolFacts("تفعيل أو إيقاف أداة مبيعات", "approval", only=("staff",)),
 )
 
 conversion_tool_set_threshold_tool = FunctionTool(
@@ -417,6 +420,7 @@ conversion_tool_set_threshold_tool = FunctionTool(
     func=conversion_tool_set_threshold,
     input_model=ConversionToolSetThresholdInput,
     format_result=_format_conversion_tool_set_threshold,
+    facts=ToolFacts("ضبط حد أداة مبيعات", "approval", only=("staff",)),
 )
 
 __all_tools__ = [

@@ -22,6 +22,7 @@ from pydantic import BaseModel, Field
 
 from src.pipeline.agent_scope import asking_user
 from src.tools.backend_client import get_backend_client
+from src.tools.facts import ToolFacts
 
 _AGENCY_BASE = "/api/v1/agency"
 
@@ -125,6 +126,7 @@ agency_overview_tool = FunctionTool(
     func=agency_overview,
     input_model=AgencyOverviewInput,
     format_result=_panel_formatter("نظرة عامة على الوكالة"),
+    facts=ToolFacts("ملخص الوكالة", "read"),
 )
 
 agency_clients_list_tool = FunctionTool(
@@ -133,6 +135,7 @@ agency_clients_list_tool = FunctionTool(
     func=agency_clients_list,
     input_model=AgencyClientsListInput,
     format_result=_panel_formatter("عملاء الوكالة"),
+    facts=ToolFacts("عملاء الوكالة", "read"),
 )
 
 agency_client_report_tool = FunctionTool(
@@ -141,6 +144,7 @@ agency_client_report_tool = FunctionTool(
     func=agency_client_report,
     input_model=AgencyClientReportInput,
     format_result=_panel_formatter("تقرير العميل"),
+    facts=ToolFacts("تقرير عميل الوكالة", "read"),
 )
 
 agency_invoices_list_tool = FunctionTool(
@@ -149,6 +153,7 @@ agency_invoices_list_tool = FunctionTool(
     func=agency_invoices_list,
     input_model=AgencyInvoicesListInput,
     format_result=_panel_formatter("فواتير الوكالة"),
+    facts=ToolFacts("فواتير الوكالة", "read"),
 )
 
 agency_collections_tool = FunctionTool(
@@ -157,6 +162,7 @@ agency_collections_tool = FunctionTool(
     func=agency_collections,
     input_model=AgencyCollectionsInput,
     format_result=_panel_formatter("التحصيل المستحق"),
+    facts=ToolFacts("متابعة التحصيل", "read"),
 )
 
 agency_activity_list_tool = FunctionTool(
@@ -165,6 +171,7 @@ agency_activity_list_tool = FunctionTool(
     func=agency_activity_list,
     input_model=AgencyActivityListInput,
     format_result=_panel_formatter("سجل نشاط الوكالة"),
+    facts=ToolFacts("نشاط الوكالة", "read"),
 )
 
 class AgencyPerformanceRecordInput(BaseModel):
@@ -333,6 +340,7 @@ agency_performance_record_tool = FunctionTool(
     func=agency_performance_record,
     input_model=AgencyPerformanceRecordInput,
     format_result=_panel_formatter("تسجيل أداء العميل"),
+    facts=ToolFacts("تسجيل أداء عميل", "approval"),
 )
 
 agency_payment_record_tool = FunctionTool(
@@ -343,8 +351,8 @@ agency_payment_record_tool = FunctionTool(
     ),
     func=agency_payment_record,
     input_model=AgencyPaymentRecordInput,
-    approval_mode="always_require",
     format_result=_panel_formatter("تسجيل دفعة العميل"),
+    facts=ToolFacts("تسجيل دفعة", "approval"),
 )
 
 agency_payment_reverse_tool = FunctionTool(
@@ -355,8 +363,8 @@ agency_payment_reverse_tool = FunctionTool(
     ),
     func=agency_payment_reverse,
     input_model=AgencyPaymentReverseInput,
-    approval_mode="always_require",
     format_result=_panel_formatter("عكس/إلغاء دفعة العميل"),
+    facts=ToolFacts("عكس/إلغاء دفعة", "approval"),
 )
 
 agency_invoice_share_link_tool = FunctionTool(
@@ -365,6 +373,7 @@ agency_invoice_share_link_tool = FunctionTool(
     func=agency_invoice_share_link,
     input_model=AgencyInvoiceShareLinkInput,
     format_result=_panel_formatter("رابط فاتورة العميل"),
+    facts=ToolFacts("رابط فاتورة", "light"),
 )
 
 class AgencyClientAdProfileGetInput(BaseModel):
@@ -390,11 +399,6 @@ class AgencyClientAdProfileUpdateInput(BaseModel):
         default=None,
         description="Isolated desktop browser profile ID for this client (defaults to client-<client_id>)",
     )
-    company_id: str | None = Field(default=None, description="Tenant ID (auto-injected)")
-
-
-class AgencyPortfolioAdsDigestInput(BaseModel):
-    days: int = Field(default=7, ge=1, le=90, description="Lookback window in days (1-90)")
     company_id: str | None = Field(default=None, description="Tenant ID (auto-injected)")
 
 
@@ -436,17 +440,6 @@ class AgencyPublishClientAdInput(BaseModel):
     company_id: str | None = Field(default=None, description="Tenant ID (auto-injected)")
 
 
-class AgencyExecuteClientAdActionInput(BaseModel):
-    client_id: str = Field(description="Agency client ID")
-    platform: str = Field(default="meta", description="Ad platform (meta)")
-    action_type: str = Field(description="Action: PAUSE | ACTIVATE | UPDATE_BUDGET")
-    campaign_id: str = Field(description="External platform campaign ID")
-    current_daily_budget: float = Field(default=0, ge=0, description="Current daily budget for ±25% guardrail check")
-    new_daily_budget: float = Field(default=0, ge=0, description="New daily budget (required for UPDATE_BUDGET)")
-    confirmed_by_admin: bool = Field(default=False, description="True only when admin explicitly confirmed >25% budget jump")
-    company_id: str | None = Field(default=None, description="Tenant ID (auto-injected)")
-
-
 async def _agency_put(company_id: str, path: str, body: dict[str, Any]) -> dict[str, Any]:
     if not company_id:
         return {"success": False, "error": "MISSING_COMPANY_ID", "endpoint": path}
@@ -483,10 +476,6 @@ async def agency_client_ad_profile_update(input_data: AgencyClientAdProfileUpdat
     if input_data.browser_profile_id is not None:
         body["browserProfileId"] = input_data.browser_profile_id
     return await _agency_put(input_data.company_id or "", f"/clients/{cid}/ad-profile", body)
-
-
-async def agency_portfolio_ads_digest(input_data: AgencyPortfolioAdsDigestInput) -> dict[str, Any]:
-    return await _agency_get(input_data.company_id or "", "/ads/portfolio-digest", {"days": input_data.days})
 
 
 async def agency_client_ad_drafts_list(input_data: AgencyClientAdDraftsListInput) -> dict[str, Any]:
@@ -532,30 +521,13 @@ async def agency_publish_client_ad(input_data: AgencyPublishClientAdInput) -> di
     return await _agency_post(input_data.company_id or "", f"/clients/{cid}/ads/publish", {"draftId": did})
 
 
-async def agency_execute_client_ad_action(input_data: AgencyExecuteClientAdActionInput) -> dict[str, Any]:
-    cid = (input_data.client_id or "").strip()
-    if not cid:
-        return {"success": False, "error": "CLIENT_ID_REQUIRED"}
-    return await _agency_post(
-        input_data.company_id or "",
-        f"/clients/{cid}/ads/action",
-        {
-            "platform": input_data.platform,
-            "actionType": input_data.action_type,
-            "campaignId": input_data.campaign_id,
-            "currentDailyBudget": input_data.current_daily_budget,
-            "newDailyBudget": input_data.new_daily_budget,
-            "confirmedByAdmin": input_data.confirmed_by_admin,
-        },
-    )
-
-
 agency_client_ad_profile_get_tool = FunctionTool(
     name="agency_client_ad_profile_get",
     description="Get a client's unified Ad Profile: Brand DNA, Meta/TikTok/Google/Snapchat account IDs, isolated desktop browserProfileId, and spend guardrails.",
     func=agency_client_ad_profile_get,
     input_model=AgencyClientAdProfileGetInput,
     format_result=_panel_formatter("ملف إعلانات العميل"),
+    facts=ToolFacts("ملف إعلانات عميل الوكالة", "read", unlockable=True),
 )
 
 agency_client_ad_profile_update_tool = FunctionTool(
@@ -563,16 +535,8 @@ agency_client_ad_profile_update_tool = FunctionTool(
     description="Update a client's Ad Profile (Brand DNA, platform IDs, browserProfileId, or spend guardrails). REQUIRES MERCHANT APPROVAL.",
     func=agency_client_ad_profile_update,
     input_model=AgencyClientAdProfileUpdateInput,
-    approval_mode="always_require",
     format_result=_panel_formatter("تحديث ملف إعلانات العميل"),
-)
-
-agency_portfolio_ads_digest_tool = FunctionTool(
-    name="agency_portfolio_ads_digest",
-    description="Get a prioritized KILL / SCALE / BUDGET Ads Digest across ALL agency clients (On-Platform and Off-Platform).",
-    func=agency_portfolio_ads_digest,
-    input_model=AgencyPortfolioAdsDigestInput,
-    format_result=_panel_formatter("ملخص حملات عملاء الوكالة"),
+    facts=ToolFacts("تحديث ملف إعلانات عميل الوكالة", "approval"),
 )
 
 agency_client_ad_drafts_list_tool = FunctionTool(
@@ -581,6 +545,7 @@ agency_client_ad_drafts_list_tool = FunctionTool(
     func=agency_client_ad_drafts_list,
     input_model=AgencyClientAdDraftsListInput,
     format_result=_panel_formatter("مسودات إعلانات العميل"),
+    facts=ToolFacts("مسودات إعلانات عميل الوكالة", "read", unlockable=True),
 )
 
 agency_create_client_ad_draft_tool = FunctionTool(
@@ -588,8 +553,8 @@ agency_create_client_ad_draft_tool = FunctionTool(
     description="Create a multi-platform ad draft (Meta/TikTok/Google/Snapchat) scoped to a specific agency client (On-Platform or Off-Platform) with UTM injection & budget guardrails. REQUIRES MERCHANT APPROVAL.",
     func=agency_create_client_ad_draft,
     input_model=AgencyCreateClientAdDraftInput,
-    approval_mode="always_require",
     format_result=_panel_formatter("إنشاء مسودة إعلان للعميل"),
+    facts=ToolFacts("مسودة إعلان لعميل", "approval"),
 )
 
 agency_publish_client_ad_tool = FunctionTool(
@@ -597,17 +562,8 @@ agency_publish_client_ad_tool = FunctionTool(
     description="Publish a saved client ad draft to Meta Ads (PAUSED) or mark ready for TikTok/Google/Snapchat execution. REQUIRES MERCHANT APPROVAL.",
     func=agency_publish_client_ad,
     input_model=AgencyPublishClientAdInput,
-    approval_mode="always_require",
     format_result=_panel_formatter("نشر إعلان العميل"),
-)
-
-agency_execute_client_ad_action_tool = FunctionTool(
-    name="agency_execute_client_ad_action",
-    description="Execute PAUSE, ACTIVATE, or UPDATE_BUDGET on a specific agency client's ad campaign with strict ±25% spend safety guardrail. REQUIRES MERCHANT APPROVAL.",
-    func=agency_execute_client_ad_action,
-    input_model=AgencyExecuteClientAdActionInput,
-    approval_mode="always_require",
-    format_result=_panel_formatter("تعديل حملة العميل"),
+    facts=ToolFacts("نشر إعلان لعميل", "approval"),
 )
 
 class AgencyClientCreateInput(BaseModel):
@@ -817,8 +773,8 @@ agency_client_create_tool = FunctionTool(
     ),
     func=agency_client_create,
     input_model=AgencyClientCreateInput,
-    approval_mode="always_require",
     format_result=_panel_formatter("إضافة عميل جديد للوكالة"),
+    facts=ToolFacts("إضافة عميل جديد للوكالة", "approval"),
 )
 
 agency_client_update_tool = FunctionTool(
@@ -829,8 +785,8 @@ agency_client_update_tool = FunctionTool(
     ),
     func=agency_client_update,
     input_model=AgencyClientUpdateInput,
-    approval_mode="always_require",
     format_result=_panel_formatter("تحديث بيانات العميل"),
+    facts=ToolFacts("تحديث بيانات ونموذج سعر العميل", "approval"),
 )
 
 agency_client_link_company_tool = FunctionTool(
@@ -842,8 +798,8 @@ agency_client_link_company_tool = FunctionTool(
     ),
     func=agency_client_link_company,
     input_model=AgencyClientLinkCompanyInput,
-    approval_mode="always_require",
     format_result=_panel_formatter("ربط/تجهيز مساحة عمل لعميل الوكالة"),
+    facts=ToolFacts("ربط/تجهيز مساحة عمل لعميل الوكالة", "approval"),
 )
 
 class AgencyApprovalModesGetInput(BaseModel):
@@ -871,6 +827,7 @@ agency_approval_modes_get_tool = FunctionTool(
     func=agency_approval_modes_get,
     input_model=AgencyApprovalModesGetInput,
     format_result=_panel_formatter("إعدادات وضع الموافقات في الوكالة"),
+    facts=ToolFacts("وضع الموافقات في الوكالة", "read", unlockable=True),
 )
 
 
@@ -970,6 +927,7 @@ agency_tasks_list_tool = FunctionTool(
     func=agency_tasks_list,
     input_model=AgencyTasksListInput,
     format_result=_panel_formatter("أنشطة ومهام الوكالة المجدولة"),
+    facts=ToolFacts("مهام وأنشطة الوكالة", "read"),
 )
 
 agency_task_create_tool = FunctionTool(
@@ -977,8 +935,8 @@ agency_task_create_tool = FunctionTool(
     description="Schedule a new agency task, reminder, or client visit with due date, assignee, optional client, and reminder. REQUIRES MERCHANT APPROVAL.",
     func=agency_task_create,
     input_model=AgencyTaskCreateInput,
-    approval_mode="always_require",
     format_result=_panel_formatter("جدولة نشاط/مهمة للوكالة"),
+    facts=ToolFacts("جدولة نشاط للوكالة", "approval"),
 )
 
 agency_task_update_tool = FunctionTool(
@@ -986,8 +944,8 @@ agency_task_update_tool = FunctionTool(
     description="Update status, due date, reminder, or assignee of a scheduled agency task/activity. REQUIRES MERCHANT APPROVAL.",
     func=agency_task_update,
     input_model=AgencyTaskUpdateInput,
-    approval_mode="always_require",
     format_result=_panel_formatter("تحديث نشاط/مهمة للوكالة"),
+    facts=ToolFacts("تحديث نشاط بالوكالة", "approval"),
 )
 
 
@@ -1281,6 +1239,7 @@ agency_partnerships_list_tool = FunctionTool(
     func=agency_partnerships_list,
     input_model=AgencyPartnershipsListInput,
     format_result=_panel_formatter("شراكات الوكالة"),
+    facts=ToolFacts("شراكات الوكالة", "read"),
 )
 
 agency_partnership_request_tool = FunctionTool(
@@ -1291,8 +1250,8 @@ agency_partnership_request_tool = FunctionTool(
     ),
     func=agency_partnership_request,
     input_model=AgencyPartnershipRequestInput,
-    approval_mode="always_require",
     format_result=_panel_formatter("إرسال طلب شراكة وكالة"),
+    facts=ToolFacts("طلب شراكة وكالة", "approval"),
 )
 
 agency_partnership_audit_list_tool = FunctionTool(
@@ -1301,6 +1260,7 @@ agency_partnership_audit_list_tool = FunctionTool(
     func=agency_partnership_audit_list,
     input_model=AgencyPartnershipAuditListInput,
     format_result=_panel_formatter("سجل تدقيق شراكة الوكالة"),
+    facts=ToolFacts("سجل تدقيق شراكة الوكالة", "read"),
 )
 
 agency_partnership_revoke_tool = FunctionTool(
@@ -1311,8 +1271,8 @@ agency_partnership_revoke_tool = FunctionTool(
     ),
     func=agency_partnership_revoke,
     input_model=AgencyPartnershipRevokeInput,
-    approval_mode="always_require",
     format_result=_panel_formatter("سحب/إلغاء شراكة الوكالة"),
+    facts=ToolFacts("سحب/إلغاء شراكة الوكالة", "approval"),
 )
 
 agency_client_link_partnership_tool = FunctionTool(
@@ -1323,8 +1283,8 @@ agency_client_link_partnership_tool = FunctionTool(
     ),
     func=agency_client_link_partnership,
     input_model=AgencyClientLinkPartnershipInput,
-    approval_mode="always_require",
     format_result=_panel_formatter("ربط العميل بالشراكة النشطة"),
+    facts=ToolFacts("ربط العميل بالشراكة النشطة", "approval"),
 )
 
 agency_client_sync_meta_tool = FunctionTool(
@@ -1336,6 +1296,7 @@ agency_client_sync_meta_tool = FunctionTool(
     func=agency_client_sync_meta,
     input_model=AgencyClientSyncMetaInput,
     format_result=_panel_formatter("مزامنة إنفاق ميتا للعميل"),
+    facts=ToolFacts("مزامنة إنفاق ميتا للعميل", "light", unlockable=True),
 )
 
 agency_client_orders_summary_tool = FunctionTool(
@@ -1347,6 +1308,7 @@ agency_client_orders_summary_tool = FunctionTool(
     func=agency_client_orders_summary,
     input_model=AgencyClientOrdersSummaryInput,
     format_result=_panel_formatter("ملخص أوردرات العميل الشريك"),
+    facts=ToolFacts("ملخص أوردرات العميل الشريك", "read", unlockable=True),
 )
 
 company_agency_partnerships_list_tool = FunctionTool(
@@ -1355,6 +1317,7 @@ company_agency_partnerships_list_tool = FunctionTool(
     func=company_agency_partnerships_list,
     input_model=CompanyAgencyPartnershipsListInput,
     format_result=_panel_formatter("شراكات الوكالات الواردة للشركة"),
+    facts=ToolFacts("شراكات الوكالات", "read"),
 )
 
 company_agency_partnership_manage_tool = FunctionTool(
@@ -1365,8 +1328,8 @@ company_agency_partnership_manage_tool = FunctionTool(
     ),
     func=company_agency_partnership_manage,
     input_model=CompanyAgencyPartnershipManageInput,
-    approval_mode="always_require",
     format_result=_panel_formatter("إدارة صلاحيات شراكة الوكالة"),
+    facts=ToolFacts("إدارة شراكة الوكالة", "approval"),
 )
 
 
@@ -1708,6 +1671,7 @@ agency_partner_agents_list_tool = FunctionTool(
     func=agency_partner_agents_list,
     input_model=AgencyPartnerAgentsListInput,
     format_result=_panel_formatter("وكلاء الشركات الشريكة"),
+    facts=ToolFacts("وكلاء الشركات الشريكة", "read", unlockable=True),
 )
 
 agency_partner_agent_ask_tool = FunctionTool(
@@ -1720,6 +1684,7 @@ agency_partner_agent_ask_tool = FunctionTool(
     func=agency_partner_agent_ask,
     input_model=AgencyPartnerAgentAskInput,
     format_result=_format_partner_agent_ask,
+    facts=ToolFacts("مراسلة وكيل شركة شريكة", "light", unlockable=True),
 )
 
 
@@ -1872,8 +1837,8 @@ agency_vault_list_tool = FunctionTool(
     ),
     func=agency_vault_list,
     input_model=AgencyVaultListInput,
-    approval_mode="never_require",
     format_result=_format_agency_vault_list,
+    facts=ToolFacts("خزنة اعتمادات الوكالة", "read", unlockable=True),
 )
 
 agency_vault_request_tool = FunctionTool(
@@ -1886,8 +1851,8 @@ agency_vault_request_tool = FunctionTool(
     ),
     func=agency_vault_request,
     input_model=AgencyVaultRequestInput,
-    approval_mode="never_require",
     format_result=_format_agency_vault_request,
+    facts=ToolFacts("طلب إدخال اعتماد آمن في الخزنة", "light", unlockable=True),
 )
 
 
@@ -1910,11 +1875,9 @@ __all_tools__ = [
     agency_client_ad_profile_update_tool,
     agency_client_sync_meta_tool,
     agency_client_orders_summary_tool,
-    agency_portfolio_ads_digest_tool,
     agency_client_ad_drafts_list_tool,
     agency_create_client_ad_draft_tool,
     agency_publish_client_ad_tool,
-    agency_execute_client_ad_action_tool,
     agency_approval_modes_get_tool,
     agency_tasks_list_tool,
     agency_task_create_tool,

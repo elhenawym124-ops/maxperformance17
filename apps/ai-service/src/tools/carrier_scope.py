@@ -21,6 +21,7 @@ from collections.abc import Iterable
 
 import structlog
 
+from src.tools.facts import facts_of
 from src.tools.names import canonical_tool_name
 
 logger = structlog.get_logger(__name__)
@@ -42,29 +43,8 @@ CAPABILITY_PROVIDERS: dict[str, frozenset[str]] = {
     ),
 }
 
-# Tools that require a specific carrier capability to function.
-# Core multi-carrier tools (shipment_track, shipping_customer_answer,
-# shipping_rates, shipping_companies_list, order_*, return_*) are NOT listed
-# here and stay available for all stores regardless of carrier.
-CARRIER_TOOL_CAPABILITY: dict[str, str] = {
-    # Carrier support tickets (currently Turbo API)
-    "shipping_ticket_list": CARRIER_CAPABILITY_TICKETS,
-    "shipping_ticket_get": CARRIER_CAPABILITY_TICKETS,
-    "shipping_ticket_create": CARRIER_CAPABILITY_TICKETS,
-    "shipping_ticket_reply": CARRIER_CAPABILITY_TICKETS,
-    "shipping_ticket_categories": CARRIER_CAPABILITY_TICKETS,
-    "shipping_thread_list": CARRIER_CAPABILITY_TICKETS,
-    "shipping_thread_get": CARRIER_CAPABILITY_TICKETS,
-    "shipping_thread_reply": CARRIER_CAPABILITY_TICKETS,
-    # Direct shipment courier/branch chat (currently Turbo API)
-    "shipment_conversation_list": CARRIER_CAPABILITY_SHIPMENT_CHAT,
-    "shipment_conversation_get": CARRIER_CAPABILITY_SHIPMENT_CHAT,
-    "shipment_conversation_send": CARRIER_CAPABILITY_SHIPMENT_CHAT,
-    # Carrier area/governorate live map (currently Turbo API)
-    "search_area_by_text": CARRIER_CAPABILITY_AREA_MAP,
-    "shipping_company_governorates": CARRIER_CAPABILITY_AREA_MAP,
-    "shipping_company_areas": CARRIER_CAPABILITY_AREA_MAP,
-}
+# Which tool needs which capability is in the tool's facts (`carrier=`). Tools that work with every carrier
+# (shipment_track, shipping_rates, order_*, return_*) name none and stay available for all stores.
 
 # company_id -> (capabilities set, expiry)
 _cache: dict[str, tuple[set[str], float]] = {}
@@ -83,7 +63,8 @@ def required_carrier_capability(tool_name: str | None) -> str | None:
     canonical = canonical_tool_name(tool_name).lower()
     if not canonical:
         return None
-    return CARRIER_TOOL_CAPABILITY.get(canonical)
+    facts = facts_of(canonical)
+    return facts.carrier if facts else None
 
 
 def capabilities_for_carriers(carriers: Iterable[str]) -> set[str]:

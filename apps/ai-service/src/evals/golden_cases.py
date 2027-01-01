@@ -58,14 +58,14 @@ def known_capabilities(repo_root: str | Path | None = None) -> dict[str, dict[st
     Sources parsed (strictly text/AST, side-effect free, no application imports):
       1. apps/ai-service/src/tools/role_tools.yaml (all roles)
       2. apps/ai-service/src/tools/catalog_seed.py (CURATED_CAPABILITIES name + app_slug)
-      3. apps/ai-service/src/tools/registry.py (WRITE_TOOL_NAMES, DIRECT_WRITE_TOOL_NAMES, etc.)
+      3. apps/ai-service/src/tools/definitions/*.py (the facts of each tool)
       4. apps/ai-service/src/tools/definitions/*.py (FunctionTool name and definition names)
 
     Returns a mapping:
       capability_name -> {
           "apps": set[str],
-          "write": bool,             # True if in WRITE_TOOL_NAMES (requires approval)
-          "direct_write": bool,      # True if in DIRECT_WRITE_TOOL_NAMES (executes immediately)
+          "write": bool,             # True if it waits for approval
+          "direct_write": bool,      # True if it changes data and executes immediately
           "catalog_app_slug": str | None,
           "sources": set[str],
       }
@@ -87,32 +87,15 @@ def known_capabilities(repo_root: str | Path | None = None) -> dict[str, dict[st
 
     ai_service_tools = root / "apps" / "ai-service" / "src" / "tools"
 
-    # 1. registry.py
-    reg_path = ai_service_tools / "registry.py"
-    if reg_path.exists():
-        with open(reg_path, "r", encoding="utf-8") as f:
-            reg_code = f.read()
-
-        m_write = re.search(r"WRITE_TOOL_NAMES:\s*set\[str\]\s*=\s*\{([^}]+)\}", reg_code)
-        if m_write:
-            for item in re.findall(r'["\']([^"\']+)["\']', m_write.group(1)):
-                entry = _ensure(item)
-                entry["write"] = True
-                entry["sources"].add("registry.WRITE_TOOL_NAMES")
-
-        m_dir = re.search(r"DIRECT_WRITE_TOOL_NAMES:\s*set\[str\]\s*=\s*\{([^}]+)\}", reg_code)
-        if m_dir:
-            for item in re.findall(r'["\']([^"\']+)["\']', m_dir.group(1)):
-                entry = _ensure(item)
-                entry["direct_write"] = True
-                entry["sources"].add("registry.DIRECT_WRITE_TOOL_NAMES")
-
-        for set_name in ("CORE_TOOL_NAMES", "ADVANCED_TOOL_NAMES", "GATED_CORE_TOOL_NAMES"):
-            m_set = re.search(rf"{set_name}:\s*set\[str\]\s*=\s*\{{([^}}]+)\}}", reg_code)
-            if m_set:
-                for item in re.findall(r'["\']([^"\']+)["\']', m_set.group(1)):
-                    entry = _ensure(item)
-                    entry["sources"].add(f"registry.{set_name}")
+    # 1. The facts in each definition: name="x", ..., facts=ToolFacts("label", "approval", ...)
+    for path in sorted((ai_service_tools / "definitions").glob("*.py")):
+        for name, access in re.findall(
+            r'name="([a-z0-9_]+)"(?:(?!name=")[\s\S])*?ToolFacts\(\s*"[^"]*",\s*"(\w+)"', path.read_text(encoding="utf-8")
+        ):
+            entry = _ensure(name)
+            entry["write"] = access == "approval"
+            entry["direct_write"] = access == "direct"
+            entry["sources"].add(f"facts.{access}")
 
     # 2. catalog_seed.py
     cat_path = ai_service_tools / "catalog_seed.py"

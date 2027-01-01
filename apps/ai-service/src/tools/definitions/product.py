@@ -16,6 +16,7 @@ from pydantic import BaseModel, Field
 from src.tools import product_tools
 from src.tools.definitions._helpers import _executed_result, _write_result, period_start_date as _period_start_date
 from src.tools.vector_product_search import vector_product_search
+from src.tools.facts import ToolFacts
 
 _STOREFRONT_BASE_CACHE: dict[str, tuple[float, str]] = {}
 _STOREFRONT_CACHE_TTL_SEC = 600.0
@@ -680,6 +681,7 @@ product_search_tool = FunctionTool(
     func=product_search,
     input_model=ProductSearchInput,
     format_result=_format_product_search,
+    facts=ToolFacts("بحث المنتجات", "read", basic=True),
 )
 
 def _format_product_create(result: dict[str, Any]) -> str:
@@ -699,6 +701,7 @@ product_create_tool = FunctionTool(
     func=product_create,
     input_model=ProductCreateInput,
     format_result=_format_product_create,
+    facts=ToolFacts("إضافة منتج", "approval"),
 )
 
 
@@ -719,7 +722,7 @@ product_update_tool = FunctionTool(
     func=product_update,
     input_model=ProductUpdateInput,
     format_result=_format_product_update,
-    approval_mode="always_require",
+    facts=ToolFacts("تعديل منتج في الكتالوج", "approval", only=("staff",)),
 )
 
 product_low_stock_tool = FunctionTool(
@@ -727,6 +730,7 @@ product_low_stock_tool = FunctionTool(
     description="Find products with low stock levels below a threshold.",
     func=product_low_stock,
     input_model=ProductLowStockInput,
+    facts=ToolFacts("منتجات قاربت على النفاد", "read", unlockable=True),
 )
 
 product_top_selling_tool = FunctionTool(
@@ -734,6 +738,7 @@ product_top_selling_tool = FunctionTool(
     description="Find top-selling products for a given period.",
     func=product_top_selling,
     input_model=ProductTopSellingInput,
+    facts=ToolFacts("الأكثر مبيعاً", "read", unlockable=True),
 )
 
 product_update_price_tool = FunctionTool(
@@ -741,6 +746,7 @@ product_update_price_tool = FunctionTool(
     description="Update the price of a product. REQUIRES MERCHANT APPROVAL.",
     func=product_update_price,
     input_model=ProductUpdatePriceInput,
+    facts=ToolFacts("تعديل سعر منتج", "approval"),
 )
 
 product_performance_tool = FunctionTool(
@@ -748,6 +754,7 @@ product_performance_tool = FunctionTool(
     description="Get sales performance metrics for a specific product.",
     func=product_performance,
     input_model=ProductPerformanceInput,
+    facts=ToolFacts("أداء المنتجات", "read", unlockable=True),
 )
 
 category_list_tool = FunctionTool(
@@ -755,6 +762,7 @@ category_list_tool = FunctionTool(
     description="List all available product categories with their product counts and sample products.",
     func=category_list,
     input_model=CategoryListInput,
+    facts=ToolFacts("تصنيفات المتجر", "read", basic=True),
 )
 
 
@@ -927,6 +935,7 @@ product_read_conversion_tool = FunctionTool(
     func=product_read_conversion,
     input_model=ProductReadConversionInput,
     format_result=_format_product_read_conversion,
+    facts=ToolFacts("قراءة عروض المنتج", "read", basic=True),
 )
 
 product_configure_conversion_tool = FunctionTool(
@@ -941,6 +950,7 @@ product_configure_conversion_tool = FunctionTool(
     func=product_configure_conversion,
     input_model=ProductConfigureConversionInput,
     format_result=_format_product_configure_conversion,
+    facts=ToolFacts("ضبط عروض المنتج", "approval", only=("staff",)),
 )
 
 
@@ -1019,6 +1029,7 @@ product_find_alternatives_tool = FunctionTool(
     func=product_find_alternatives,
     input_model=ProductFindAlternativesInput,
     format_result=_format_product_find_alternatives,
+    facts=ToolFacts("منتجات بديلة", "read", unlockable=True),
 )
 
 

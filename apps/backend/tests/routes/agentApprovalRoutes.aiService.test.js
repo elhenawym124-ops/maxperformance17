@@ -75,7 +75,7 @@ describe('agentApprovalRoutes AI service resume integration', () => {
   test.each([
     ['competitor_generate_report', 'تقرير المنافسين'],
     ['competitor_save', 'حفظ بيانات منافس'],
-    ['growth_automation_manage', 'أتمتة واتساب وقوالب ميتا'],
+    ['growth_automation_manage', 'أتمتة واتساب'],
   ])('shows the outcome of %s under its Arabic name', async (tool, label) => {
     mockResumeWorkflow.mockResolvedValue({ status: 'ok', action_type: tool, result_summary: 'نون: المنتجات 4' });
 
@@ -91,7 +91,7 @@ describe('agentApprovalRoutes AI service resume integration', () => {
     const response = await request(app).post('/api/v1/agent/approvals/internal/notify').send({ draftId: 'd', actionType: 'inventory_adjust' });
 
     expect(response.body).toEqual({ success: true });
-    expect(created).toHaveBeenCalledWith('company-1', expect.objectContaining({ id: 'd', label: 'تعديل مخزون' }));
+    expect(created).toHaveBeenCalledWith('company-1', expect.objectContaining({ id: 'd', label: 'تعديل المخزون' }));
     created.mockRestore();
   });
 

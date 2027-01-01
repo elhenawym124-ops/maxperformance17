@@ -5,6 +5,7 @@ from typing import Any, Literal
 import structlog
 from agent_framework import FunctionTool
 from pydantic import BaseModel, Field
+from src.tools.facts import ToolFacts
 
 logger = structlog.get_logger(__name__)
 
@@ -159,6 +160,7 @@ todo_tool = FunctionTool(
     func=manage_todo,
     input_model=ManageTodoInput,
     format_result=format_todo_result,
+    facts=ToolFacts("خطة المهام", "direct"),
 )
 
 __all_tools__ = [

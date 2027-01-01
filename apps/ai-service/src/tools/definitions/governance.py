@@ -10,6 +10,7 @@ import src.db.session as _db_mod
 from src.tools.definitions._helpers import _write_result
 from src.tools.facebook_client import FacebookGraphClient
 from src.tools.repositories.facebook_page_repository import FacebookPageRepository
+from src.tools.facts import ToolFacts
 
 logger = structlog.get_logger(__name__)
 
@@ -202,6 +203,8 @@ scheduler_create_job_tool = FunctionTool(
     description="Create a natural-language scheduled routine proposal. REQUIRES MERCHANT APPROVAL.",
     func=scheduler_create_job,
     input_model=SchedulerCreateJobInput,
+    # A scheduled job keeps running for the company.
+    facts=ToolFacts("جدولة مهمة", "approval"),
 )
 
 knowledge_create_faq_tool = FunctionTool(
@@ -209,6 +212,7 @@ knowledge_create_faq_tool = FunctionTool(
     description="Create an approved FAQ entry from a reviewed Agentic RAG learning proposal. REQUIRES MERCHANT APPROVAL.",
     func=knowledge_create_faq,
     input_model=KnowledgeCreateFaqInput,
+    facts=ToolFacts("إضافة سؤال شائع", "approval"),
 )
 
 knowledge_create_policy_tool = FunctionTool(
@@ -216,6 +220,7 @@ knowledge_create_policy_tool = FunctionTool(
     description="Create an approved policy entry from a reviewed Agentic RAG learning proposal. REQUIRES MERCHANT APPROVAL.",
     func=knowledge_create_policy,
     input_model=KnowledgeCreatePolicyInput,
+    facts=ToolFacts("إضافة سياسة", "approval"),
 )
 
 facebook_ad_create_draft_tool = FunctionTool(
@@ -223,6 +228,7 @@ facebook_ad_create_draft_tool = FunctionTool(
     description="Create a Facebook ad draft for merchant review. REQUIRES MERCHANT APPROVAL.",
     func=facebook_ad_create_draft,
     input_model=FacebookAdCreateDraftInput,
+    facts=ToolFacts("مسودة إعلان", "approval"),
 )
 
 message_broadcast_tool = FunctionTool(
@@ -230,6 +236,7 @@ message_broadcast_tool = FunctionTool(
     description="Broadcast a message to customers. REQUIRES MERCHANT APPROVAL.",
     func=message_broadcast,
     input_model=MessageBroadcastInput,
+    facts=ToolFacts("رسالة جماعية", "approval"),
 )
 
 __all_tools__ = [

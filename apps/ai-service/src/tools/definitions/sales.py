@@ -8,6 +8,7 @@ from pydantic import BaseModel, Field
 import src.db.session as _db_mod
 from src.tools.definitions._helpers import _write_result
 from src.tools.repositories.sales_repository import SalesRepository
+from src.tools.facts import ToolFacts
 
 
 class SalesRevenueInput(BaseModel):
@@ -132,6 +133,7 @@ sales_revenue_tool = FunctionTool(
     description="Return revenue and sales metrics for a period.",
     func=sales_revenue,
     input_model=SalesRevenueInput,
+    facts=ToolFacts("تقرير المبيعات", "read", unlockable=True),
 )
 
 company_snapshot_tool = FunctionTool(
@@ -139,6 +141,7 @@ company_snapshot_tool = FunctionTool(
     description="Return a quick operational snapshot for the company (today orders, pending, low stock, revenue).",
     func=company_snapshot,
     input_model=CompanySnapshotInput,
+    facts=ToolFacts("لقطة أداء الشركة", "read", unlockable=True),
 )
 
 discount_create_draft_tool = FunctionTool(
@@ -146,6 +149,7 @@ discount_create_draft_tool = FunctionTool(
     description="Create a discount proposal draft that requires human approval.",
     func=discount_create_draft,
     input_model=DiscountCreateDraftInput,
+    facts=ToolFacts("مسودة خصم", "approval"),
 )
 
 discount_create_tool = FunctionTool(
@@ -153,6 +157,7 @@ discount_create_tool = FunctionTool(
     description="Create a store coupon with a percentage discount (product is named in the coupon name/description — coupons are store-level, not product-scoped). REQUIRES MERCHANT APPROVAL.",
     func=discount_create,
     input_model=DiscountCreateInput,
+    facts=ToolFacts("إنشاء كوبون خصم", "approval"),
 )
 
 whatsapp_send_tool = FunctionTool(
@@ -160,6 +165,8 @@ whatsapp_send_tool = FunctionTool(
     description="Send a WhatsApp message to a customer.",
     func=whatsapp_send,
     input_model=WhatsappSendInput,
+    # Answering the live conversation is the agent's job; message_broadcast is the one that waits.
+    facts=ToolFacts("إرسال واتساب", "direct"),
 )
 
 __all_tools__ = [

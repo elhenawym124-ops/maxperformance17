@@ -10,6 +10,7 @@ from typing import Any
 
 from agent_framework import FunctionTool
 from pydantic import BaseModel, Field
+from src.tools.facts import ToolFacts
 
 
 class CompanyConnectionsListInput(BaseModel):
@@ -178,6 +179,7 @@ company_connections_list_tool = FunctionTool(
     description="List the company's connected Google Sheets, Drive folders, Calendar, Inbound Email, and Remote MCP servers.",
     func=company_connections_list,
     input_model=CompanyConnectionsListInput,
+    facts=ToolFacts("الحسابات المربوطة", "read", unlockable=True),
 )
 
 google_sheets_read_tool = FunctionTool(
@@ -185,6 +187,7 @@ google_sheets_read_tool = FunctionTool(
     description="Read rows from a company-connected Google Sheet (shipping/supplier/order sheets).",
     func=google_sheets_read,
     input_model=GoogleSheetsReadInput,
+    facts=ToolFacts("قراءة جدول جوجل", "read", unlockable=True),
 )
 
 inbound_email_list_tool = FunctionTool(
@@ -192,6 +195,7 @@ inbound_email_list_tool = FunctionTool(
     description="Read recent isolated inbound company emails (invoices/alerts wrapped as untrusted data).",
     func=inbound_email_list,
     input_model=InboundEmailListInput,
+    facts=ToolFacts("الإيميلات الواردة", "read", unlockable=True),
 )
 
 remote_mcp_tools_list_tool = FunctionTool(
@@ -199,6 +203,7 @@ remote_mcp_tools_list_tool = FunctionTool(
     description="List tools available on a company's configured HTTPS Remote MCP server (Notion, Slack, ERP).",
     func=remote_mcp_tools_list,
     input_model=RemoteMcpListInput,
+    facts=ToolFacts("استكشاف خوادم MCP السحابية", "read", unlockable=True),
 )
 
 remote_mcp_call_tool_def = FunctionTool(
@@ -206,7 +211,7 @@ remote_mcp_call_tool_def = FunctionTool(
     description="Invoke a tool on a company's configured HTTPS Remote MCP server (requires explicit merchant approval).",
     func=remote_mcp_call_tool,
     input_model=RemoteMcpCallInput,
-    approval_mode="always_require",
+    facts=ToolFacts("تشغيل أداة MCP سحابية", "approval"),
 )
 
 class EmailSendInput(BaseModel):
@@ -317,7 +322,7 @@ email_send_tool = FunctionTool(
     description="Send an outbound email from the company SMTP account (always requires explicit merchant approval).",
     func=email_send,
     input_model=EmailSendInput,
-    approval_mode="always_require",
+    facts=ToolFacts("إرسال إيميل", "approval", only=("staff",), always_ask=True),
 )
 
 google_drive_list_tool = FunctionTool(
@@ -325,6 +330,7 @@ google_drive_list_tool = FunctionTool(
     description="List company-authorized Google Drive folders (drive.file scope) for product assets and reports.",
     func=google_drive_list,
     input_model=GoogleDriveListInput,
+    facts=ToolFacts("ملفات جوجل درايف", "read", unlockable=True),
 )
 
 google_calendar_list_tool = FunctionTool(
@@ -332,6 +338,7 @@ google_calendar_list_tool = FunctionTool(
     description="List company-connected Google Calendars and upcoming events for clinics, courses, HR, and agencies.",
     func=google_calendar_list,
     input_model=GoogleCalendarListInput,
+    facts=ToolFacts("مواعيد تقويم جوجل", "read", unlockable=True),
 )
 
 __all_tools__ = [

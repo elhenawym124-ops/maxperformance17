@@ -20,6 +20,7 @@ from src.tools.backend_client import (
     get_backend_client,
     strict_capability_identity,
 )
+from src.tools.facts import ToolFacts
 
 logger = structlog.get_logger(__name__)
 
@@ -845,7 +846,7 @@ channel_products_check_tool = FunctionTool(
     func=channel_products_check,
     input_model=ChannelProductsCheckInput,
     format_result=_format_products_check,
-    approval_mode="never_require",
+    facts=ToolFacts("فحص منتجات المتجر للنشر", "read", unlockable=True),
 )
 
 channel_category_search_tool = FunctionTool(
@@ -854,7 +855,7 @@ channel_category_search_tool = FunctionTool(
     func=channel_category_search,
     input_model=ChannelCategorySearchInput,
     format_result=_format_category_search,
-    approval_mode="never_require",
+    facts=ToolFacts("البحث في تصنيفات منصة البيع", "read", unlockable=True),
 )
 
 channel_category_fields_tool = FunctionTool(
@@ -866,7 +867,7 @@ channel_category_fields_tool = FunctionTool(
     func=channel_category_fields,
     input_model=ChannelCategoryFieldsInput,
     format_result=_format_category_fields,
-    approval_mode="never_require",
+    facts=ToolFacts("حقول تصنيف منصة البيع", "read", unlockable=True),
 )
 
 channel_listing_read_tool = FunctionTool(
@@ -878,7 +879,7 @@ channel_listing_read_tool = FunctionTool(
     func=channel_listing_read,
     input_model=ChannelListingReadInput,
     format_result=_format_listing_read,
-    approval_mode="never_require",
+    facts=ToolFacts("قراءة إعلان على منصة البيع", "read", unlockable=True),
 )
 
 channel_listing_draft_save_tool = FunctionTool(
@@ -890,7 +891,8 @@ channel_listing_draft_save_tool = FunctionTool(
     func=channel_listing_draft_save,
     input_model=ChannelListingDraftSaveInput,
     format_result=_format_draft_save,
-    approval_mode="never_require",
+    # A draft never reaches the platform.
+    facts=ToolFacts("حفظ مسودة الإعلان", "direct"),
 )
 
 channel_listing_validate_tool = FunctionTool(
@@ -902,7 +904,7 @@ channel_listing_validate_tool = FunctionTool(
     func=channel_listing_validate,
     input_model=ChannelListingValidateInput,
     format_result=_format_validate,
-    approval_mode="never_require",
+    facts=ToolFacts("التحقق من مسودة الإعلان", "direct"),
 )
 
 channel_listing_status_refresh_tool = FunctionTool(
@@ -911,7 +913,7 @@ channel_listing_status_refresh_tool = FunctionTool(
     func=channel_listing_status_refresh,
     input_model=ChannelListingStatusRefreshInput,
     format_result=_format_status_refresh,
-    approval_mode="never_require",
+    facts=ToolFacts("تحديث حالة الإعلان", "direct"),
 )
 
 channel_listing_draft_delete_tool = FunctionTool(
@@ -920,7 +922,7 @@ channel_listing_draft_delete_tool = FunctionTool(
     func=channel_listing_draft_delete,
     input_model=ChannelListingDraftDeleteInput,
     format_result=_format_draft_delete,
-    approval_mode="never_require",
+    facts=ToolFacts("حذف مسودة الإعلان", "direct"),
 )
 
 channel_listing_publish_tool = FunctionTool(
@@ -932,7 +934,8 @@ channel_listing_publish_tool = FunctionTool(
     func=channel_listing_publish,
     input_model=ChannelListingPublishInput,
     format_result=_format_publish,
-    approval_mode="always_require",
+    # Goes live on Amazon, noon or Jumia.
+    facts=ToolFacts("نشر المنتج على منصة البيع", "approval"),
 )
 
 __all_tools__ = [
