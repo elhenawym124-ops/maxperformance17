@@ -806,7 +806,16 @@ class AiCronSchedulerService {
           },
         });
 
-        for (const record of cronRecords) {
+        // A schedule can outlive its company (deleted, or left by a test run). It would go on
+        // spending the platform's AI quota every hour with nobody reading the result.
+        const companies = await prisma.company.findMany({
+          where: { id: { in: [...new Set(cronRecords.map((r) => r.companyId))] } },
+          select: { id: true },
+        });
+        const existing = new Set(companies.map((c) => c.id));
+        const liveRecords = cronRecords.filter((r) => existing.has(r.companyId));
+
+        for (const record of liveRecords) {
           let meta = {};
           try { meta = JSON.parse(record.metadata || '{}'); } catch (_) {}
           const job = {
@@ -822,7 +831,7 @@ class AiCronSchedulerService {
           };
           this._registerCronTask(job);
         }
-        console.log(`[AiCronScheduler] Rehydrated ${cronRecords.length} active cron tasks from DB.`);
+        console.log(`[AiCronScheduler] Rehydrated ${liveRecords.length} active cron tasks from DB, skipped ${cronRecords.length - liveRecords.length} without a company.`);
       } catch (err) {
         console.warn('[AiCronScheduler] Rehydration from DB failed:', err.message);
       }

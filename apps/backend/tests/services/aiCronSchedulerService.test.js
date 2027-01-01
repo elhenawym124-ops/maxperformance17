@@ -79,6 +79,27 @@ describe('AiCronSchedulerService - Production Test Suite', () => {
     });
   });
 
+  describe('Startup', () => {
+    test('a schedule whose company no longer exists is not started', async () => {
+      const row = (id, companyId) => ({
+        id, companyId, enabled: true, description: 'كل ساعة', metadata: JSON.stringify({ cronExpression: '0 * * * *' }),
+      });
+      const spy = jest.spyOn(aiCronSchedulerService, '_getPrisma').mockReturnValue({
+        companySkill: { findMany: async () => [row('live', 'company-1'), row('orphan', 'tenant_cron_beta_2')] },
+        company: { findMany: async ({ where }) => where.id.in.filter((id) => id === 'company-1').map((id) => ({ id })) },
+      });
+      const before = aiCronSchedulerService._isInitialized;
+      aiCronSchedulerService._isInitialized = false;
+      try {
+        await aiCronSchedulerService.initialize();
+        expect([...aiCronSchedulerService._activeTasks.keys()]).toEqual(['live']);
+      } finally {
+        aiCronSchedulerService._isInitialized = before;
+        spy.mockRestore();
+      }
+    });
+  });
+
   describe('3. Multi-Tenant Lifecycle & Execution', () => {
     test('listing jobs creates none', async () => {
       expect(await aiCronSchedulerService.listJobs(companyA)).toEqual([]);
