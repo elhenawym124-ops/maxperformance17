@@ -29,7 +29,6 @@ export interface OrderPreparationPipelineTabProps {
   handoffStatus: string;
   defaultWarehouseId: string;
   changeRequests?: boolean;
-  cancelOffer?: boolean;
   preparationStatuses: StatusOption[];
   handoffStatuses: StatusOption[];
   warehouses: WarehouseOption[];
@@ -44,7 +43,6 @@ export const OrderPreparationPipelineTab: React.FC<OrderPreparationPipelineTabPr
   handoffStatus,
   defaultWarehouseId,
   changeRequests = false,
-  cancelOffer = false,
   preparationStatuses,
   handoffStatuses,
   warehouses,
@@ -186,11 +184,6 @@ export const OrderPreparationPipelineTab: React.FC<OrderPreparationPipelineTabPr
             title={t("preparation.requests.settingToggle")}
             checked={changeRequests}
             onChange={(v) => onUpdateSetting("changeRequests", v)}
-          />
-          <ToggleRow
-            title={t("preparation.requests.cancelOfferToggle")}
-            checked={cancelOffer}
-            onChange={(v) => onUpdateSetting("cancelOffer", v)}
           />
         </CardContent>
       </Card>
