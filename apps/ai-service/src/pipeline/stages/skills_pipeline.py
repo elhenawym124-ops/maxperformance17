@@ -671,23 +671,23 @@ async def _execute_one_tool(ctx: PipelineContext, registry: Any, tc: dict) -> di
     # A preview saves, sends and announces nothing. The one place that decides it, after every refusal a
     # real chat would give and before anything can run or ask for approval.
     if _is_customer_preview(ctx) or getattr(ctx, "dry_run", False):
-        from src.pipeline.approval_policy import PREVIEW_RESULT, only_reads
-        from src.tools.registry import DIRECT_WRITE_TOOL_NAMES, WRITE_TOOL_NAMES
+        from src.pipeline.approval_policy import only_reads, preview_result
+        from src.tools.facts import facts_of
+        from src.tools.registry import WRITE_TOOL_NAMES
 
         if not only_reads(_canonical_lower, arguments, tool):
             logger.info("preview_tool_not_run", tool=func_name, company_id=ctx.company_id)
-            if _canonical_lower in DIRECT_WRITE_TOOL_NAMES or _canonical_lower in WRITE_TOOL_NAMES:
-                return {
-                    "tool": func_name,
-                    "status": "forbidden",
-                    "error": "customer_preview is read-only: mutating and externally-visible tools are never executed in preview mode.",
-                    "result": {"success": False, "error": "CUSTOMER_PREVIEW_READ_ONLY"},
-                }
             try:
-                tool.input_model(**arguments)
+                checked = tool.input_model(**arguments)
             except ValidationError as e:
                 return {"tool": func_name, "status": "error", "_args_sig": args_sig, "error": _validation_error_text(e)}
-            return {"tool": func_name, "status": "success", "_args_sig": args_sig, "result": dict(PREVIEW_RESULT)}
+            facts = facts_of(_canonical_lower)
+            refusal = facts.refuses(checked) if facts and facts.refuses else None
+            if refusal:
+                return {"tool": func_name, "status": "failed", "_args_sig": args_sig, "result": refusal}
+            # Open mode never reaches a customer, so what needs an approval always waits here.
+            waits = _canonical_lower in WRITE_TOOL_NAMES or getattr(tool, "approval_mode", "") == "always_require"
+            return {"tool": func_name, "status": "success", "_args_sig": args_sig, "result": preview_result(waits=waits)}
 
     # Approval gate: write tools (approval_mode='always_require') must NEVER
     # execute directly in the chat pipeline. Return the structured awaiting
@@ -1824,12 +1824,6 @@ def _filter_skills_for_agent(ctx: PipelineContext, registry: Any) -> list:
     else:
         allowed_names -= OWNER_WHATSAPP_TOOLS
         all_available = [s for s in all_available if s.name.lower() not in OWNER_WHATSAPP_TOOLS]
-
-    # customer_preview is a simulation: never offer tools that can mutate real data.
-    if _is_customer_preview(ctx):
-        from src.tools.registry import DIRECT_WRITE_TOOL_NAMES, WRITE_TOOL_NAMES
-
-        allowed_names -= set(DIRECT_WRITE_TOOL_NAMES) | set(WRITE_TOOL_NAMES)
 
     # Cross-company partner queries (agency -> partnered client agent) are strictly
     # read-only and scoped to the partnership's approvedModules.
@@ -3219,10 +3213,6 @@ def _build_skill_tool_dicts(skills: list, ctx: PipelineContext) -> list[dict]:
         from src.tools.runtime_inventory import MERCHANT_OPS_ONLY_TOOLS, SELF_EDIT_ONLY_TOOLS
 
         _blocked_self_edit = SELF_EDIT_ONLY_TOOLS | MERCHANT_OPS_ONLY_TOOLS
-        if _is_customer_preview(ctx):
-            from src.tools.registry import DIRECT_WRITE_TOOL_NAMES, WRITE_TOOL_NAMES
-
-            _blocked_self_edit = _blocked_self_edit | frozenset(DIRECT_WRITE_TOOL_NAMES) | frozenset(WRITE_TOOL_NAMES)
 
     registry = get_skill_registry()
     for tool_name in allowed:

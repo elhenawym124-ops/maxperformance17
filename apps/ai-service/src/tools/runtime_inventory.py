@@ -46,7 +46,6 @@ MANAGER_CHAT_SELF_TOOLS: tuple[str, ...] = (
     "read_spilled_output",
     "manage_todo",
     "ask_clarify_batch",
-    "manage_chat_mute",
 )
 
 # Tools that MUST NEVER be exposed or executed on customer channels or

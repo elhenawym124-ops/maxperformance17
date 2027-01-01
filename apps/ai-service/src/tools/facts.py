@@ -25,6 +25,7 @@ from typing import Any, Literal
 #           (`approval_policy.only_reads`). A tool that saves or tells anybody anything is never a "read"
 # direct    changes data and runs at once, on purpose
 # approval  waits for a person
+# A preview offers the last two as a real chat does, and answers them the same made-up way
 Access = Literal["read", "light", "direct", "approval"]
 
 # staff       never in a customer conversation or a preview of one
@@ -46,6 +47,7 @@ class ToolFacts:
     carrier: str | None = None  # carrier capability it needs, see carrier_scope.py
     app: str | None = None  # marketplace app it belongs to, when its name does not say so (app_bindings.py)
     read_actions: tuple[str, ...] = ()  # values of `action` that only look, in a tool that otherwise does something
+    refuses: Callable[[Any], dict[str, Any] | None] | None = None  # why an incomplete call is turned down; a preview asks it too
 
 
 TOOL_FACTS: dict[str, ToolFacts] = {}

@@ -150,11 +150,21 @@ def _rejected(error_code: str, missing_fields: list[str], problems: str) -> dict
     }
 
 
-async def order_create_pending(
-    input_data: OrderCreatePendingInput, ctx: FunctionInvocationContext | None = None,
-) -> dict[str, Any]:
-    company_id = input_data.company_id or ""
-    if not company_id:
+def _items(input_data: OrderCreatePendingInput) -> list[dict[str, Any]]:
+    return [
+        {
+            "product_name": _clean(raw.product_name),
+            "variant": _clean(raw.variant),
+            "quantity": raw.quantity,
+            "unit_price": raw.unit_price,
+        }
+        for raw in input_data.items or []
+    ]
+
+
+def refuse_incomplete(input_data: OrderCreatePendingInput, thread_id: str | None = None) -> dict[str, Any] | None:
+    """Why this order cannot be registered, or None. Looks at the call only, so a preview asks it too."""
+    if not input_data.company_id:
         message = "بيانات المتجر غير متاحة — تعذّر تسجيل الأوردر."
         return {"success": False, "errorCode": "MISSING_COMPANY", "error": message, "message": message}
 
@@ -163,39 +173,40 @@ async def order_create_pending(
         if not _clean(getattr(input_data, key)):
             missing_fields.append(key)
 
-    phone = normalize_egyptian_mobile(input_data.customer_phone)
-    if input_data.customer_phone and not phone:
+    if input_data.customer_phone and not normalize_egyptian_mobile(input_data.customer_phone):
         missing_fields.append("customer_phone")
 
-    conversation_id = (input_data.conversation_id or _thread_id(ctx) or "").strip()
-    if not conversation_id:
+    if not (input_data.conversation_id or thread_id or "").strip():
         missing_fields.append("conversation_id")
 
-    items: list[dict[str, Any]] = []
-    raw_items = list(input_data.items or [])
-    if not raw_items:
+    items = _items(input_data)
+    if not items:
         missing_fields.append("items")
-    if len(raw_items) > MAX_ITEMS:
+    if len(items) > MAX_ITEMS:
         # Never trim silently: a shortened basket is a wrong order.
-        message = f"الطلب فيه {len(raw_items)} صنف والحد الأقصى {MAX_ITEMS} — اتسجلش. قسّم الطلب بأصناف أقل."
+        message = f"الطلب فيه {len(items)} صنف والحد الأقصى {MAX_ITEMS} — اتسجلش. قسّم الطلب بأصناف أقل."
         return {"success": False, "errorCode": "TOO_MANY_ITEMS", "error": message, "message": message}
-    for idx, raw in enumerate(raw_items):
-        item = {
-            "product_name": _clean(raw.product_name),
-            "variant": _clean(raw.variant),
-            "quantity": raw.quantity,
-            "unit_price": raw.unit_price,
-        }
+    for idx, item in enumerate(items):
         for key, _ in _ITEM_REQUIRED:
             value = item[key]
             if value is None or (isinstance(value, str) and not value) or (key == "quantity" and value < 1):
                 missing_fields.append(f"items[{idx}].{key}")
-        items.append(item)
 
     if missing_fields:
         return _rejected(
             "MISSING_FIELDS", missing_fields, _describe(missing_fields, phone_blank=not _clean(input_data.customer_phone)),
         )
+    return None
+
+
+async def order_create_pending(
+    input_data: OrderCreatePendingInput, ctx: FunctionInvocationContext | None = None,
+) -> dict[str, Any]:
+    refusal = refuse_incomplete(input_data, _thread_id(ctx))
+    if refusal:
+        return refusal
+    company_id = input_data.company_id or ""
+    conversation_id = (input_data.conversation_id or _thread_id(ctx) or "").strip()
 
     # Who is running comes from verified runtime context, never from the model:
     # the chat pipeline injects it (the task scope is invisible inside the
@@ -213,11 +224,11 @@ async def order_create_pending(
         result = await OrderRepository(sess).create_pending_order(
             company_id,
             customer_name=_clean(input_data.customer_name),
-            customer_phone=phone or "",
+            customer_phone=normalize_egyptian_mobile(input_data.customer_phone) or "",
             governorate=_clean(input_data.governorate),
             address=_clean(input_data.address),
             city=_clean(input_data.city) or None,
-            items=items,
+            items=_items(input_data),
             notes=_clean(input_data.notes) or None,
             conversation_id=conversation_id,
             agent_id=agent_id or None,
@@ -288,7 +299,7 @@ order_create_pending_tool = FunctionTool(
     func=order_create_pending,
     input_model=OrderCreatePendingInput,
     # The PENDING status is the merchant's gate: waiting here would leave the customer without an order number.
-    facts=ToolFacts("تسجيل طلب قيد الانتظار", "direct"),
+    facts=ToolFacts("تسجيل طلب قيد الانتظار", "direct", refuses=refuse_incomplete),
 )
 
 __all_tools__ = [order_create_pending_tool]

@@ -19,7 +19,8 @@ from src.tools.definitions.chat_mute import (
     is_conversation_muted,
     manage_chat_mute_handler,
 )
-from src.tools.facts import facts_of
+import src.tools.registry  # noqa: F401  (registers every tool)
+from src.skills.registry import get_skill_registry
 from src.tools.runtime_inventory import MANAGER_CHAT_SELF_TOOLS
 
 
@@ -101,5 +102,8 @@ def test_chat_mute_isolates_conversations_and_respects_ttl_and_unmute():
     )
     assert unmuted["was_muted"] is True
     assert is_conversation_muted("c1", "wa_01001234567") is False
-    assert "manage_chat_mute" in MANAGER_CHAT_SELF_TOOLS
-    assert facts_of("manage_chat_mute").access == "light"
+
+
+def test_chat_mute_is_offered_to_no_agent_until_replies_respect_it():
+    assert "manage_chat_mute" not in MANAGER_CHAT_SELF_TOOLS
+    assert get_skill_registry().resolve("manage_chat_mute") is None
