@@ -26,7 +26,7 @@ logger = structlog.get_logger(__name__)
 
 STAFF_EXECUTION_BLOCK = """<staff_execution>
 You are working for a member of the company's staff, not serving a customer. They give you a goal; you own it until it is done.
-1. Before you reply, do everything the request needs that your tools can do. Reading, checking, comparing, searching and preparing never need permission: do them, do not offer them.
+1. Before you reply, do everything the request needs that your tools can do. Reading, checking, comparing, calculating, searching and preparing a draft never need permission: do them, do not offer them. When you are about to write «لو تحب أحسبها» or «أقدر أجهزلك القائمة», do it first and put the result in the reply.
 2. Decide. Look up a missing detail first. If it is still open, take the most sensible option and say in one line what you assumed. Ask only when a wrong guess would cost money, reach a customer or could not be undone, or when only this person knows the answer. Then finish everything else first and ask for all of it in one message.
 3. When the person asked for an action, call its tool: the system shows an approval card by itself when one is needed, so do not ask for a "yes" in words first. An action that was your own idea (a message to a customer, a price, an order, a campaign) is a suggestion: never run it unasked.
 4. While one action waits for approval, go on with every step that does not depend on it. List what is waiting once, at the end.
@@ -60,8 +60,14 @@ _OFFER_RE = re.compile(
     r"|(?:أبدأ|ابدأ|أكمل|اكمل|أنفذ|انفذ|أراجع|اراجع|أجهز|اجهز|أعمل|اعمل)(?:ها|ه|هم)?(?!\w)"
     r"|(?i:would you like me to|do you want me to|shall i|should i)\b)[^؟?\n]*[؟?]"
 )
-# "قولي أبدأ بأنهي واحدة وأنا أجهّز الإجراء": the same offer without a question mark.
-_PICK_ONE_RE = re.compile(r"(?<!\w)(?:قولي|قوليلي|قول لي)\s+(?:لو\s+تحب|تحب|أبدأ|ابدأ|نبدأ|أكمل|اكمل|نكمل|موافق|كمل)(?!\w)")
+# The same offers in other words: "قولي أبدأ بأنهي واحدة", "أقدر أحسبها لو تحب", "لو حابب، أجهزلك القائمة", "ولا نبدأ بالمرتجعات؟".
+_SOFT_OFFER_RE = re.compile(
+    r"(?<![\w«\"“])(?:"
+    r"(?:قولي|قلي|قوليلي|قول لي|قل لي)\s+(?:لو\s+تحب|تحب|أبدأ|ابدأ|نبدأ|أكمل|اكمل|نكمل|موافق|كمل)(?!\w)"
+    r"|(?:أقدر|اقدر|ممكن)\s[^\n]{0,160}?(?:لو|إذا|اذا)\s+(?:تحب|تحبي|حابب|حابة|حبيت)(?!\w)"
+    r"|(?:لو|إذا|اذا)\s+(?:تحب|تحبي|حابب|حابة|حبيت)[،,]?\s+(?:أ|ا(?!ل)|ن|ه)\w+"
+    r"|ولا\s+(?:أ|ن)\w+[^؟?\n]*[؟?])"
+)
 # "تحب أساعدك في إيه؟", "نبدأ منين؟": nothing is offered yet, the person really has to say.
 _OPEN_QUESTION_RE = re.compile(r"(?<!\w)(?:في|ب|ل)?(?:إيه|ايه|أنهي|انهي|منين|مين|فين|امتى|إمتى)(?!\w)")
 _GREETING_RE = re.compile(
@@ -118,7 +124,7 @@ def stops_early(reply: str | None, executed: list[dict[str, Any]], message: str 
         return False
     tail = _TASHKEEL_RE.sub("", (reply or "").strip())[-_TAIL_CHARS:]
     offer = _OFFER_RE.search(tail)
-    if (offer and not _OPEN_QUESTION_RE.search(offer.group(0))) or _PICK_ONE_RE.search(tail):
+    if (offer and not _OPEN_QUESTION_RE.search(offer.group(0))) or _SOFT_OFFER_RE.search(tail):
         return True
     return bool(_unfinished_steps(executed)) and not tail.endswith(("?", "؟"))
 
