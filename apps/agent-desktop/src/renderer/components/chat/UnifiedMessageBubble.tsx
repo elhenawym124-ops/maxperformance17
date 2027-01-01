@@ -11,6 +11,7 @@ import {
   Info,
   Loader2,
   Pencil,
+  Pin,
   Reply,
   ShieldCheck,
   ThumbsDown,
@@ -95,6 +96,8 @@ interface UnifiedMessageBubbleProps {
   onEditAndBranch?: (messageId: string, editedText: string) => void;
   onJumpToExcerpt?: (excerpt: string) => void;
   onOpenSettings?: (section: "connections" | "local-servers") => void;
+  pinned?: boolean;
+  onTogglePin?: () => void;
 }
 
 export const UnifiedMessageBubble: React.FC<UnifiedMessageBubbleProps> = ({
@@ -108,6 +111,8 @@ export const UnifiedMessageBubble: React.FC<UnifiedMessageBubbleProps> = ({
   onEditAndBranch,
   onJumpToExcerpt,
   onOpenSettings,
+  pinned = false,
+  onTogglePin,
 }) => {
   const [toolsOpen, setToolsOpen] = useState(false);
   const [thinkingOpen, setThinkingOpen] = useState(false);
@@ -360,6 +365,19 @@ export const UnifiedMessageBubble: React.FC<UnifiedMessageBubbleProps> = ({
             <Tip label="رد باقتباس" side="top">
               <button type="button" onClick={triggerReply} className={ACTION} aria-label="رد باقتباس على هذه الرسالة">
                 <Reply className="size-4" />
+              </button>
+            </Tip>
+          )}
+          {onTogglePin && (
+            <Tip label={pinned ? "إلغاء تثبيت في السياق" : "تثبيت هذه الرسالة في السياق (لا تُحذف عند الضغط)"} side="top">
+              <button
+                type="button"
+                onClick={onTogglePin}
+                className={cn(ACTION, pinned && "text-petrol")}
+                aria-label={pinned ? "إلغاء تثبيت في السياق" : "تثبيت في السياق"}
+                aria-pressed={pinned}
+              >
+                <Pin className="size-4" />
               </button>
             </Tip>
           )}

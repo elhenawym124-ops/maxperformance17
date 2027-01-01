@@ -420,12 +420,24 @@ export interface TodoPlanSnapshot {
   conversation_id?: string | null;
 }
 
+export interface ClarifyQuestionItem {
+  id: string;
+  question: string;
+  choices?: string[];
+  multi_select?: boolean;
+}
+
+export interface ClarifyBatchPayload {
+  title: string;
+  questions: ClarifyQuestionItem[];
+}
+
 /** SSE frames emitted by the backend stream endpoint. Unknown types pass through. */
 export type ChatStreamEvent =
   | { type: 'session_ready'; sessionId: string; mode?: ChatMode }
   | { type: 'run_started'; thread_id?: string; run_id?: string }
   | { type: 'tool_call_start'; tool: string; call_id?: string; args_preview?: Record<string, unknown> }
-  | { type: 'tool_call_end'; call_id?: string; tool?: string; status?: string; duration_ms?: number; result_summary?: string; todo_plan?: TodoPlanSnapshot | null }
+  | { type: 'tool_call_end'; call_id?: string; tool?: string; status?: string; duration_ms?: number; result_summary?: string; todo_plan?: TodoPlanSnapshot | null; clarify_batch?: ClarifyBatchPayload | null }
   | { type: 'text_delta'; delta: string; replace?: boolean }
   | { type: 'approval_required'; draft_id: string; action_type?: string; action_args?: unknown }
   | { type: 'run_finished'; reply?: string; tool_calls?: unknown[]; status?: string; error?: string; telemetry?: AgentTurnTelemetry | null }

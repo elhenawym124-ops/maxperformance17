@@ -23,6 +23,7 @@ import { ChatTabs } from '@/components/shell/ChatTabs';
 import { CommandPalette } from '@/components/shell/CommandPalette';
 import type { PaletteItem } from '@/components/shell/CommandPalette';
 import { CrashRecoveryBanner } from '@/components/shell/CrashRecoveryBanner';
+import { GlobalEstopButton } from '@/components/shell/GlobalEstopButton';
 import { NavigationRail } from '@/components/shell/NavigationRail';
 import type { RailScreen } from '@/components/shell/NavigationRail';
 import { NotificationsTray } from '@/components/shell/NotificationsTray';
@@ -1084,20 +1085,29 @@ export const WorkspacePage: React.FC<WorkspacePageProps> = ({
           <main className="flex min-h-0 min-w-0 flex-1 flex-col bg-frame-stage">
             <ShellHeader
               trailing={
-                <NotificationsTray
-                  items={notifications.items}
-                  unreadCount={notifications.unreadCount}
-                  onSelect={(item) => {
-                    notifications.markRead(item.id);
-                    const p = item.clickPayload;
-                    if (p?.open === 'chat' && typeof p.agentId === 'string') openAgent(p.agentId);
-                    else if (p?.open === 'approvals') openApprovals();
-                    else if (p?.open === 'schedules') setView('schedules');
-                    else if (p?.open === 'team') setView('team');
-                  }}
-                  onMarkAllRead={notifications.markAllRead}
-                  onClear={notifications.clear}
-                />
+                <div className="flex items-center gap-1.5 pe-1">
+                  <GlobalEstopButton
+                    onEngaged={() => {
+                      if (activeAgent && snapshot?.activeId) {
+                        void api.chat.stop(activeAgent.id, snapshot.activeId);
+                      }
+                    }}
+                  />
+                  <NotificationsTray
+                    items={notifications.items}
+                    unreadCount={notifications.unreadCount}
+                    onSelect={(item) => {
+                      notifications.markRead(item.id);
+                      const p = item.clickPayload;
+                      if (p?.open === 'chat' && typeof p.agentId === 'string') openAgent(p.agentId);
+                      else if (p?.open === 'approvals') openApprovals();
+                      else if (p?.open === 'schedules') setView('schedules');
+                      else if (p?.open === 'team') setView('team');
+                    }}
+                    onMarkAllRead={notifications.markAllRead}
+                    onClear={notifications.clear}
+                  />
+                </div>
               }
             >
               {shownTabs.length > 0 && (

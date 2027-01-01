@@ -13,6 +13,15 @@ import { AgentPanel } from "./AgentPanel";
 import { ApprovalCardStack } from "./ApprovalCardStack";
 import { ApprovalsPanel } from "./ApprovalsPanel";
 import { extractArtifacts } from "./ArtifactsPane";
+import { ClarifyBatchCard } from "./ClarifyBatchCard";
+import {
+  ContextStatusStrip,
+  loadPinnedContext,
+  prependPinnedContextBlock,
+  savePinnedContext,
+  togglePinnedContextItem,
+  type PinnedContextItem,
+} from "./ContextPinAndMeter";
 import type { BrowserAttachmentPayload } from "./EmbeddedBrowserPane";
 import { FileDrop } from "./FileDrop";
 import { LiveTodoPlanBar } from "./LiveTodoPlanBar";
@@ -139,6 +148,8 @@ export const AgentChatPanel: React.FC<AgentChatPanelProps> = ({
     queuedPrompts,
     liveTodoPlan,
     clearLiveTodoPlan,
+    clarifyBatch,
+    clearClarifyBatch,
     enqueuePrompt,
     removeQueuedPrompt,
     clearQueue,
@@ -153,6 +164,8 @@ export const AgentChatPanel: React.FC<AgentChatPanelProps> = ({
   const [voiceMode, setVoiceMode] = useState(false);
   const [planMode, setPlanMode] = useState(false);
   const [awaitingPlanApproval, setAwaitingPlanApproval] = useState(false);
+  const pinScope = `${agent.id}:${activeId ?? "new"}`;
+  const [pinnedContext, setPinnedContext] = useState<PinnedContextItem[]>(() => loadPinnedContext(`${agent.id}:${activeId ?? "new"}`));
   const [showJumpBottom, setShowJumpBottom] = useState(false);
   const [pendingForkText, setPendingForkText] = useState<string | null>(null);
   const spokenMsgIdRef = useRef<string | null>(null);
@@ -164,6 +177,7 @@ export const AgentChatPanel: React.FC<AgentChatPanelProps> = ({
     setPolicyDraft(null);
     setReplyTo(null);
     setAwaitingPlanApproval(false);
+    setPinnedContext(loadPinnedContext(`${agent.id}:${activeId ?? "new"}`));
   }, [agent.id, activeId]);
 
   useEffect(() => {
@@ -287,7 +301,7 @@ export const AgentChatPanel: React.FC<AgentChatPanelProps> = ({
     const usePlanMode = mode === "manager" && (planMode || isPlanSlashCommand(rawTrimmed));
     if (usePlanMode) {
       const baseText = replyTo && rawTrimmed ? formatQuotedMessage(replyTo, rawTrimmed) : rawTrimmed;
-      const wrapped = buildPlanModePrompt(baseText);
+      const wrapped = prependPinnedContextBlock(pinnedContext, buildPlanModePrompt(baseText));
       setReplyTo(null);
       setInput("");
       setAwaitingPlanApproval(true);
@@ -295,8 +309,9 @@ export const AgentChatPanel: React.FC<AgentChatPanelProps> = ({
       return;
     }
     setAwaitingPlanApproval(false);
-    if (replyTo && rawTrimmed) {
-      const combined = formatQuotedMessage(replyTo, rawTrimmed);
+    if ((replyTo || pinnedContext.length > 0) && rawTrimmed) {
+      const withQuote = replyTo ? formatQuotedMessage(replyTo, rawTrimmed) : rawTrimmed;
+      const combined = prependPinnedContextBlock(pinnedContext, withQuote);
       setReplyTo(null);
       setInput("");
       void sendMessage(combined, { keepDraft: false });
@@ -304,6 +319,22 @@ export const AgentChatPanel: React.FC<AgentChatPanelProps> = ({
     }
     setReplyTo(null);
     void sendMessage();
+  };
+
+  const handleTogglePinMessage = (msg: UnifiedChatMessage) => {
+    const res = togglePinnedContextItem(pinScope, { id: msg.id, text: msg.text, author: agentName });
+    setPinnedContext(res.items);
+  };
+
+  const handleUnpinContext = (id: string) => {
+    const next = pinnedContext.filter((p) => p.id !== id);
+    savePinnedContext(pinScope, next);
+    setPinnedContext(next);
+  };
+
+  const handleClearPinnedContext = () => {
+    savePinnedContext(pinScope, []);
+    setPinnedContext([]);
   };
 
   const handleExecuteApprovedPlan = () => {
@@ -508,6 +539,8 @@ export const AgentChatPanel: React.FC<AgentChatPanelProps> = ({
                         }}
                         onJumpToExcerpt={jumpToExcerpt}
                         onOpenSettings={onOpenSettings}
+                        pinned={pinnedContext.some((p) => p.id === msg.id)}
+                        onTogglePin={() => handleTogglePinMessage(msg)}
                       />
                     ))}
                   </section>
@@ -577,6 +610,17 @@ export const AgentChatPanel: React.FC<AgentChatPanelProps> = ({
                   onExpandAll={() => onApprovalsOpenChange(true)}
                 />
               )}
+              {clarifyBatch && (
+                <ClarifyBatchCard
+                  batch={clarifyBatch}
+                  sending={sending}
+                  onSubmit={(formatted) => {
+                    clearClarifyBatch();
+                    void sendMessage(formatted, { keepDraft: false });
+                  }}
+                  onDismiss={clearClarifyBatch}
+                />
+              )}
               {liveTodoPlan && (
                 <LiveTodoPlanBar
                   plan={liveTodoPlan}
@@ -586,6 +630,12 @@ export const AgentChatPanel: React.FC<AgentChatPanelProps> = ({
                   onDismiss={clearLiveTodoPlan}
                 />
               )}
+              <ContextStatusStrip
+                pins={pinnedContext}
+                telemetry={lastAgentMsg?.telemetry}
+                onUnpin={handleUnpinContext}
+                onClearPins={handleClearPinnedContext}
+              />
               <PromptQueuePanel
                 items={queuedPrompts}
                 onSteer={(item) => steerNow(item.text, item.id)}

@@ -6,6 +6,7 @@ import type {
   ChatStreamEvent,
   ChatStreamRequest,
   ChatTransport,
+  ClarifyBatchPayload,
   TodoPlanSnapshot,
   TurnFailure,
 } from "@shared/contract";
@@ -176,6 +177,7 @@ export function useAgentChat({
 
   const [stopping, setStopping] = useState(false);
   const [liveTodoPlan, setLiveTodoPlan] = useState<TodoPlanSnapshot | null>(null);
+  const [clarifyBatch, setClarifyBatch] = useState<ClarifyBatchPayload | null>(null);
   const [queuedPrompts, setQueuedPrompts] = useState<QueuedPrompt[]>([]);
   const pendingSteerRef = useRef<string | null>(null);
   /** True between auto-resume attempts after a dropped connection. */
@@ -243,6 +245,7 @@ export function useAgentChat({
         attachments: normalizeAttachments(msg.attachments),
       }));
       setLiveTodoPlan(extractTodoPlanFromMessages(hydratedMessages));
+      setClarifyBatch(null);
       setMessages(
         (session?.messages ?? []).map((msg) => ({
           id: msg.id,
@@ -506,6 +509,9 @@ export function useAgentChat({
           if ("todo_plan" in evt) {
             const normalized = evt.todo_plan === null ? null : normalizeTodoPlan(evt.todo_plan);
             setLiveTodoPlan((prev) => (shouldAcceptTodoUpdate(prev, normalized) ? normalized : prev));
+          }
+          if (evt.clarify_batch && Array.isArray(evt.clarify_batch.questions) && evt.clarify_batch.questions.length > 0) {
+            setClarifyBatch(evt.clarify_batch);
           }
           setMessages((prev) =>
             prev.map((m) =>
@@ -901,6 +907,8 @@ export function useAgentChat({
     queuedPrompts,
     liveTodoPlan,
     clearLiveTodoPlan: () => setLiveTodoPlan(null),
+    clarifyBatch,
+    clearClarifyBatch: () => setClarifyBatch(null),
     enqueuePrompt,
     removeQueuedPrompt,
     clearQueue,

@@ -639,6 +639,11 @@ async def chat_stream(
                     if t_name == "manage_todo" and isinstance(tr.get("result"), dict) and "plan" in tr.get("result", {})
                     else None
                 )
+                clarify_batch = (
+                    tr.get("result", {}).get("clarify_batch")
+                    if t_name == "ask_clarify_batch" and isinstance(tr.get("result"), dict) and isinstance(tr.get("result", {}).get("clarify_batch"), dict)
+                    else None
+                )
                 _publish("tool_call_end", {
                     "call_id": call_id,
                     "tool": t_name,
@@ -647,6 +652,7 @@ async def chat_stream(
                     "duration_ms": tr.get("duration_ms"),
                     "result_summary": result_summary,
                     **({"todo_plan": todo_plan} if todo_plan is not None else {}),
+                    **({"clarify_batch": clarify_batch} if clarify_batch is not None else {}),
                 })
                 if tr.get("status") == "awaiting_approval":
                     async with fresh_session() as approval_session:

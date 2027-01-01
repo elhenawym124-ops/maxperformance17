@@ -43,6 +43,7 @@
   "agency_vault_request": "طلب إدخال اعتماد آمن في الخزنة",
   "agent_directory": "قائمة الوكلاء",
   "agent_spawn": "تعيين وكيل جديد",
+  "ask_clarify_batch": "أسئلة التوضيح",
   "ask_merchant": "سؤال التاجر",
   "audit_read": "سجل القرارات",
   "booking_appointment_update_status": "تحديث حالة موعد",

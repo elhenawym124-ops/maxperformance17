@@ -1311,10 +1311,15 @@ async def _execute_tool_live(ctx: PipelineContext, registry: Any, tc: dict) -> d
             emit_live("tool_call_end", **step, status=result.get("status", "error"))
             raise
     extra_live: dict[str, Any] = {}
-    if canonical_tool_name(step["tool"]) == "manage_todo":
+    tool_canon = canonical_tool_name(step["tool"])
+    if tool_canon == "manage_todo":
         raw_res = result.get("result")
         if isinstance(raw_res, dict) and "plan" in raw_res:
             extra_live["todo_plan"] = raw_res.get("plan")
+    elif tool_canon == "ask_clarify_batch":
+        raw_res = result.get("result")
+        if isinstance(raw_res, dict) and isinstance(raw_res.get("clarify_batch"), dict):
+            extra_live["clarify_batch"] = raw_res["clarify_batch"]
     emit_live("tool_call_end", **step, status=result.get("status", "error"), **extra_live)
     return result
 
@@ -2147,10 +2152,16 @@ async def process_with_skills(ctx: PipelineContext) -> PipelineContext:
             ctx.escalation_reason = f"llm_failed: {type(e).__name__}: {str(e)[:200]}"
             return ctx
 
-    # 4b. Retry once on empty response (DeepSeek cold-start workaround)
+    # 4b. Retry once on empty response when prompt-size & streak guard permits
     if not provider_response.text and not provider_response.tool_calls:
-        logger.warning("skills_pipeline_empty_response_retrying")
-        provider_response = await _llm_call(ctx, system_prompt, skills)
+        from src.agents.response_guards import should_retry_empty_response
+
+        est_prompt_tokens = int(getattr(ctx, "compressed_history_tokens", 0) or 0) + (len(system_prompt) // 3)
+        if should_retry_empty_response(prior_empty_attempts=0, prompt_tokens=est_prompt_tokens, same_provider_streak=1):
+            logger.warning("skills_pipeline_empty_response_retrying", est_prompt_tokens=est_prompt_tokens)
+            provider_response = await _llm_call(ctx, system_prompt, skills)
+        else:
+            logger.warning("skills_pipeline_empty_retry_skipped_by_guard", est_prompt_tokens=est_prompt_tokens)
 
     if not provider_response.tool_calls:
         tool_dicts = _build_skill_tool_dicts(skills, ctx)
@@ -2432,12 +2443,47 @@ async def process_with_skills(ctx: PipelineContext) -> PipelineContext:
             keep = checked_reply if len(executed) == checked_at else ""
             ctx.final_reply = keep or await _synthesize_fallback_reply(ctx, executed)
     elif provider_response.text:
-        ctx.final_reply = provider_response.text
-        ctx.llm_response = provider_response.text
+        from src.agents.response_guards import should_auto_continue_intent_ack
+
+        # Intent-Ack Auto-Continue: if on a staff/manager turn the model said "هفحص حالاً" with 0 tools called
+        # and did NOT ask the user a question, nudge once to execute immediately.
+        reply_text = provider_response.text
+        channel_low = str(getattr(ctx, "channel", "") or "").lower()
+        offered_now = _offered_tools(ctx) if getattr(ctx, "tool_specs", None) else []
+        if channel_low in ("dashboard", "merchant") and should_auto_continue_intent_ack(
+            reply_text,
+            executed_tool_count=len(executed),
+            has_available_tools=bool(offered_now),
+        ):
+            try:
+                logger.info("skills_pipeline_intent_ack_auto_continue_nudging")
+                nudge_msgs = [
+                    {"role": "system", "content": system_prompt},
+                    {"role": "user", "content": str(ctx.message or "")},
+                    {"role": "assistant", "content": reply_text},
+                    {"role": "user", "content": "نفّذ الفحص الآن مباشرة باستخدام الأدوات المتاحة دون انتظار."},
+                ]
+                nudged = await _raw_llm_call(ctx, nudge_msgs, tools=offered_now, tool_choice="auto")
+                if nudged.text and not nudged.tool_calls:
+                    reply_text = nudged.text
+            except Exception as nudge_err:
+                logger.warning("skills_pipeline_intent_ack_nudge_failed", error=str(nudge_err)[:160])
+        ctx.final_reply = reply_text
+        ctx.llm_response = reply_text
     else:
         logger.warning("skills_pipeline_empty_reply_no_tools")
         ctx.final_reply = ""
         ctx.llm_response = ""
+
+    # Repetition Guard: trim runaway verbatim loops before reply persistence/delivery.
+    if ctx.final_reply:
+        from src.agents.response_guards import sanitize_repetitive_reply
+
+        guarded_reply, tripped_rep = sanitize_repetitive_reply(ctx.final_reply)
+        if tripped_rep:
+            logger.warning("skills_pipeline_repetition_guard_tripped", original_chars=len(ctx.final_reply))
+            ctx.final_reply = guarded_reply
+            ctx.llm_response = guarded_reply
 
     # Agent hooks: before_reply (attachments, post-processing)
     from src.pipeline.hooks import AttachmentHook
@@ -2981,6 +3027,11 @@ async def _llm_call(ctx: PipelineContext, system_prompt: str, skills: list) -> P
 
 async def _raw_llm_call(ctx: PipelineContext, messages: list[dict], tools: list | None = None, tool_choice: str | None = None) -> ProviderResponse:
     """Make a follow-up LLM call (with or without tools)."""
+    from src.agents.response_guards import evict_stale_images_in_batch
+
+    messages, evicted_imgs = evict_stale_images_in_batch(messages)
+    if evicted_imgs > 0:
+        logger.info("skills_pipeline_batch_images_evicted", evicted_count=evicted_imgs)
     client = _unwrap_llm_client(ctx.llm_client) if ctx.llm_client else None
     if not client:
         from src.llm.client import LLMClient
