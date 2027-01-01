@@ -174,6 +174,24 @@ export function formatWaitDuration(ms: number, isEn = false): string {
   return `${days}${isEn ? "d" : " ي"}`;
 }
 
+const agoFormatter = {
+  ar: new Intl.RelativeTimeFormat("ar-EG-u-nu-latn", { numeric: "always" }),
+  en: new Intl.RelativeTimeFormat("en", { numeric: "always" }),
+};
+
+/** Elapsed time in words, such as "قبل ساعتين". */
+export function formatAgo(iso: string | null | undefined, now: number, isEn = false): string {
+  const at = iso ? new Date(iso).getTime() : Number.NaN;
+  if (!Number.isFinite(at)) return "—";
+  const minutes = Math.floor((now - at) / 60000);
+  if (minutes < 1) return isEn ? "just now" : "الآن";
+  const formatter = isEn ? agoFormatter.en : agoFormatter.ar;
+  if (minutes < 60) return formatter.format(-minutes, "minute");
+  const hours = Math.floor(minutes / 60);
+  if (hours < 24) return formatter.format(-hours, "hour");
+  return formatter.format(-Math.floor(hours / 24), "day");
+}
+
 /** Quick callback choices, Cairo time. Past choices are never returned. */
 export function buildCallbackChoices(now: Date = new Date(), isEn = false): CallbackChoice[] {
   const choices: CallbackChoice[] = [];

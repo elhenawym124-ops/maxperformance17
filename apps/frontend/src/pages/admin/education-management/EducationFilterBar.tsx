@@ -32,7 +32,7 @@ export function EducationFilterBar({ search, children, activeCount = 0, onReset,
             onChange={(e) => search.onChange(e.target.value)}
             placeholder={search.placeholder}
             aria-label={search.placeholder}
-            className="w-full rounded-lg border border-input bg-background py-1.5 pe-3 ps-9 text-xs text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-primary"
+            className="w-full rounded-lg border border-input bg-background py-1.5 pe-3 ps-9 text-xs text-foreground lg:text-xs! placeholder:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-primary"
           />
         </div>
       ) : null}

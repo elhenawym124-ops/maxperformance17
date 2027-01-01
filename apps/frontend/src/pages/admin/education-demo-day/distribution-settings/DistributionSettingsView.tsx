@@ -71,7 +71,7 @@ export default function DistributionSettingsView({
   const staff = data.staff || [];
 
   return (
-    <section className="w-full min-w-0 overflow-clip rounded-xl border border-border/70 bg-card">
+    <section className="w-full min-w-0 shrink-0 overflow-clip rounded-xl border border-border/70 bg-card sm:[&_input]:text-xs! sm:[&_select]:text-xs!">
       <DistributionStrategySection
         config={draft}
         staff={staff}

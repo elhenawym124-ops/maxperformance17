@@ -43,7 +43,7 @@ export function OwnerSelect({ item, isEn, employees, busy, onAssignOwner }: Owne
         size="sm"
         disabled={busy}
         aria-label={isEn ? `Owner of ${item.studentName}` : `مسؤول ${item.studentName}`}
-        className="h-8 min-w-32 rounded-lg border-border/70 bg-card text-xs"
+        className="h-8 w-full min-w-0 rounded-lg border-border/70 bg-card text-xs"
       >
         <SelectValue placeholder={isEn ? "Unassigned" : "غير موزّع"} />
       </SelectTrigger>

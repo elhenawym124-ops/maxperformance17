@@ -23,6 +23,8 @@ export interface UseConfirmationQueueResult {
   workload: WorkloadResponse | null;
   loading: boolean;
   refreshing: boolean;
+  /** The list on screen still belongs to the previous filters or page. */
+  stale: boolean;
   error: string | null;
   refresh: () => Promise<void>;
   refreshWorkload: () => Promise<void>;
@@ -35,6 +37,7 @@ export function useConfirmationQueue(filters: QueueFilters): UseConfirmationQueu
   const key = filtersKey(filters);
 
   const [data, setData] = useState<QueueResponse | null>(null);
+  const [loadedKey, setLoadedKey] = useState(key);
   const [workload, setWorkload] = useState<WorkloadResponse | null>(null);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
@@ -64,12 +67,14 @@ export function useConfirmationQueue(filters: QueueFilters): UseConfirmationQueu
     queueSeqRef.current = seq;
     setRefreshing(true);
     if (!hasDataRef.current) setLoading(true);
+    const requested = filtersRef.current;
     try {
-      const result = await fetchConfirmationQueue(filtersRef.current);
+      const result = await fetchConfirmationQueue(requested);
       if (seq !== queueSeqRef.current) return;
       dataRef.current = result;
       hasDataRef.current = true;
       setData(result);
+      setLoadedKey(filtersKey(requested));
       setError(null);
       if (result.isSupervisor) {
         void loadWorkload();
@@ -150,6 +155,7 @@ export function useConfirmationQueue(filters: QueueFilters): UseConfirmationQueu
     workload,
     loading,
     refreshing,
+    stale: data !== null && loadedKey !== key && !error,
     error,
     refresh: loadQueue,
     refreshWorkload,

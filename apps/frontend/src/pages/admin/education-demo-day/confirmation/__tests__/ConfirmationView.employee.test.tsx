@@ -118,13 +118,14 @@ describe("ConfirmationView employee view", () => {
     (fetchConfirmationQueue as jest.Mock).mockResolvedValue(employeeResponse);
   });
 
-  it("shows the whole call note in the table and in the phone list", async () => {
+  it("shows the call note once, with the urgent tag as a mark", async () => {
     render(
       <MemoryRouter initialEntries={["/admin/education/demo-day?tab=confirmation"]}>
         <ConfirmationView isEn={false} />
       </MemoryRouter>
     );
-    expect(await screen.findAllByText("[عاجل] عايزة سعر الكامب. المطلوب: اتصال")).toHaveLength(2);
+    expect(await screen.findAllByText("عايزة سعر الكامب. المطلوب: اتصال")).toHaveLength(1);
+    expect(screen.getByText("عاجل")).toBeTruthy();
   });
 
   it("hides supervisor UI and never calls supervisor endpoints for an employee", async () => {

@@ -1,3 +1,4 @@
+import { STICKY_BAR } from "../stickyBar";
 
 export function StickySaveBar({
   visible,
@@ -17,17 +18,9 @@ export function StickySaveBar({
   onReset: () => void;
 }) {
   if (!visible) return null;
-  // 2.625rem, app shell only: the phone bottom nav (66px) minus the shell padding (24px).
   return (
-    <div className="sticky bottom-0 z-20 sm:-bottom-12 lg:-bottom-6 max-lg:[.app-shell-content_&]:bottom-[calc(2.625rem+max(env(safe-area-inset-bottom,0px),var(--app-safe-bottom,0px)))] flex flex-wrap items-center justify-between gap-2 border-t border-border/70 bg-card px-4 py-3">
-      {saveError ? (
-        <p role="alert" className="text-[11px] text-destructive">
-          {saveError}
-        </p>
-      ) : (
-        <span />
-      )}
-      <div className="flex items-center gap-2">
+    <div className={`${STICKY_BAR} flex flex-wrap items-center gap-3 px-4 py-3`}>
+      <div className="flex flex-row-reverse items-center gap-2">
         <button
           type="button"
           disabled={saving}
@@ -45,6 +38,11 @@ export function StickySaveBar({
           {saving ? (isEn ? "Saving..." : "جارٍ الحفظ...") : isEn ? "Save" : "حفظ"}
         </button>
       </div>
+      {saveError ? (
+        <p role="alert" className="text-[11px] text-destructive">
+          {saveError}
+        </p>
+      ) : null}
     </div>
   );
 }

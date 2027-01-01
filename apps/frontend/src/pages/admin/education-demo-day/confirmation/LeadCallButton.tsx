@@ -8,20 +8,26 @@ import {
 } from "../../../../components/ui/dialog";
 import { telephonyClientService } from "../../../../services/telephonyService";
 import type { QueueItem } from "./types";
-import { errorMessage, telHref } from "./format";
+import { errorMessage, leadNames, telHref } from "./format";
+
+/** Finger height in the card, compact in the wide row. */
+export const LEAD_BTN =
+  "inline-flex min-h-10 w-full items-center justify-center gap-1.5 whitespace-nowrap rounded-lg border px-2 text-xs font-semibold tabular-nums transition-colors active:scale-[0.97] focus:outline-none focus-visible:ring-2 focus-visible:ring-primary disabled:cursor-not-allowed disabled:opacity-50 @4xl:min-h-8";
 
 interface LeadCallButtonProps {
   item: QueueItem;
   isEn: boolean;
   busy?: boolean;
-  stacked?: boolean;
+  /** Filled while calling is what this lead needs next. */
+  primary?: boolean;
   onCallStarted: (lead: QueueItem, sessionId: string) => void;
 }
 
-export function LeadCallButton({ item, isEn, busy = false, stacked = false, onCallStarted }: LeadCallButtonProps) {
+export function LeadCallButton({ item, isEn, busy = false, primary = false, onCallStarted }: LeadCallButtonProps) {
   const [starting, setStarting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const disabled = busy || starting;
+  const { title } = leadNames(item, isEn);
 
   const handleCall = async () => {
     if (disabled) return;
@@ -47,9 +53,11 @@ export function LeadCallButton({ item, isEn, busy = false, stacked = false, onCa
         type="button"
         onClick={handleCall}
         disabled={disabled}
-        aria-label={isEn ? `Call ${item.studentName}` : `اتصال بـ ${item.studentName}`}
-        className={`inline-flex items-center justify-center gap-1.5 rounded-lg border border-border/70 bg-card px-2.5 text-xs font-semibold text-foreground transition-colors hover:bg-muted active:scale-[0.97] focus:outline-none focus-visible:ring-2 focus-visible:ring-primary disabled:cursor-not-allowed disabled:opacity-50 ${
-          stacked ? "min-h-10 w-full" : "h-8"
+        aria-label={isEn ? `Call ${title}` : `اتصال بـ ${title}`}
+        className={`${LEAD_BTN} ${
+          primary
+            ? "border-transparent bg-primary text-primary-foreground hover:bg-primary/90"
+            : "border-border/70 bg-card text-foreground hover:bg-muted"
         }`}
       >
         {starting ? (

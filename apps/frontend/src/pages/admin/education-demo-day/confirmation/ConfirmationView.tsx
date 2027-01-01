@@ -5,7 +5,7 @@ import { Skeleton } from "../../../../components/ui/skeleton";
 import { fetchEducationLookup } from "../api";
 import { useNow } from "../lifecycle";
 import { filtersKey, parseQueueFilters, writeQueueFilters } from "./filters";
-import { leadKey } from "./format";
+import { leadKey, phoneSearchKey } from "./format";
 import type { BranchOption, QueueFilters, QueueItem } from "./types";
 import { useConfirmationQueue } from "./useConfirmationQueue";
 import { useLeadActions } from "./useLeadActions";
@@ -13,8 +13,7 @@ import { useBatchActions } from "./useBatchActions";
 import { useSupervisorActions } from "./useSupervisorActions";
 import { SupervisorStrip } from "./SupervisorStrip";
 import { QueueToolbar } from "./QueueToolbar";
-import { QueueTable } from "./QueueTable";
-import { QueueList } from "./QueueList";
+import { QueueRows } from "./QueueRows";
 import { BatchBar } from "./BatchBar";
 import { PaginationBar } from "./PaginationBar";
 import { TeamReport } from "./TeamReport";
@@ -37,6 +36,7 @@ export default function ConfirmationView({ isEn = false }: { isEn?: boolean }) {
   const leadActions = useLeadActions(queue, isEn);
   const selectedItems = Object.values(selected);
   const clearSelection = useCallback(() => setSelected({}), []);
+  const listRef = useRef<HTMLElement>(null);
   const batchActions = useBatchActions(queue, isEn, selectedItems, clearSelection);
   const supervisorActions = useSupervisorActions(queue, isEn);
 
@@ -115,6 +115,15 @@ export default function ConfirmationView({ isEn = false }: { isEn?: boolean }) {
     setSelected(next);
   };
 
+  const changePage = (page: number) => {
+    onFiltersChange({ page });
+    listRef.current?.scrollIntoView?.({ block: "start" });
+  };
+
+  const phoneKey = phoneSearchKey(filters.q);
+  const showSamePhone = (phone: string) =>
+    onFiltersChange({ bucket: "ALL", q: phoneSearchKey(phone), page: 1 });
+
   const hasFilters =
     filters.bucket !== "ALL" ||
     filters.assignee !== "all" ||
@@ -124,12 +133,17 @@ export default function ConfirmationView({ isEn = false }: { isEn?: boolean }) {
 
   return (
     <>
-      <section className="w-full min-w-0 overflow-clip rounded-xl border border-border/70 bg-card">
+      <section
+        ref={listRef}
+        className="@container w-full min-w-0 shrink-0 scroll-mt-3 overflow-clip rounded-xl border border-border/70 bg-card"
+      >
         {isSupervisor ? (
           <SupervisorStrip
             isEn={isEn}
             workload={queue.workload}
             activeAssignee={filters.assignee}
+            reportOpen={reportOpen}
+            onToggleReport={() => setReportOpen((open) => !open)}
             onFilterAssignee={(assignee) => onFiltersChange({ assignee, page: 1 })}
             onRunDistribution={supervisorActions.handleRunDistribution}
             onRebalance={supervisorActions.handleRebalance}
@@ -138,14 +152,10 @@ export default function ConfirmationView({ isEn = false }: { isEn?: boolean }) {
 
         <QueueToolbar
           isEn={isEn}
-          bucket={filters.bucket}
           counts={data?.counts || null}
           filters={filters}
           branches={branches}
-          isSupervisor={isSupervisor}
-          reportOpen={reportOpen}
           onFiltersChange={onFiltersChange}
-          onToggleReport={() => setReportOpen((open) => !open)}
         />
 
         {isSupervisor && reportOpen ? <TeamReport isEn={isEn} /> : null}
@@ -167,25 +177,37 @@ export default function ConfirmationView({ isEn = false }: { isEn?: boolean }) {
         ) : null}
 
         {queue.loading && !data ? (
-          <div className="flex flex-col gap-2 p-3">
-            <Skeleton className="h-10 w-full" />
-            <Skeleton className="h-10 w-full" />
-            <Skeleton className="h-10 w-full" />
-            <Skeleton className="h-10 w-full" />
+          <div className="flex flex-col gap-3 p-3">
+            {Array.from({ length: 6 }, (_, index) => (
+              <Skeleton key={index} className="h-14 w-full" />
+            ))}
           </div>
         ) : items.length === 0 && data ? (
-          <p className="px-3 py-8 text-center text-xs text-muted-foreground">
-            {!hasFilters && data.counts.ALL === 0
-              ? isEn
-                ? "No leads to confirm yet"
-                : "لا توجد حجوزات للتأكيد حالياً"
-              : isEn
-                ? "Nothing matches these filters"
-                : "لا توجد نتائج مطابقة للفلاتر"}
-          </p>
+          <div className="flex flex-col items-center gap-3 px-3 py-12 text-center text-xs text-muted-foreground">
+            <p>
+              {hasFilters
+                ? isEn
+                  ? "Nothing matches these filters"
+                  : "لا توجد نتائج مطابقة للفلاتر"
+                : isEn
+                  ? "No leads to confirm yet"
+                  : "لا توجد حجوزات للتأكيد حالياً"}
+            </p>
+            {hasFilters ? (
+              <button
+                type="button"
+                onClick={() =>
+                  onFiltersChange({ bucket: "ALL", assignee: "all", branchId: "", locationType: "", q: "", page: 1 })
+                }
+                className="inline-flex h-8 items-center rounded-lg border border-border/70 bg-card px-3 font-semibold text-foreground hover:bg-muted active:scale-[0.97] focus:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+              >
+                {isEn ? "Show all leads" : "عرض كل الحجوزات"}
+              </button>
+            ) : null}
+          </div>
         ) : (
-          <>
-            <QueueTable
+          <div aria-busy={queue.stale} className={queue.stale ? "opacity-50 transition-opacity" : ""}>
+            <QueueRows
               items={items}
               isEn={isEn}
               callCycle={callCycle}
@@ -197,27 +219,16 @@ export default function ConfirmationView({ isEn = false }: { isEn?: boolean }) {
               actions={leadActions.actions}
               onToggleSelect={toggleSelect}
               onSelectAll={toggleSelectAll}
-            />
-            <QueueList
-              items={items}
-              isEn={isEn}
-              callCycle={callCycle}
-              now={now}
-              isSupervisor={isSupervisor}
-              employees={employees}
-              selected={selected}
-              busyKeys={leadActions.busyKeys}
-              actions={leadActions.actions}
-              onToggleSelect={toggleSelect}
+              onShowSamePhone={phoneKey.length === 10 ? undefined : showSamePhone}
             />
             <PaginationBar
               total={data?.total || 0}
               page={data?.page || filters.page}
               limit={data?.limit || 25}
               isEn={isEn}
-              onPageChange={(page) => onFiltersChange({ page })}
+              onPageChange={changePage}
             />
-          </>
+          </div>
         )}
 
         <BatchBar

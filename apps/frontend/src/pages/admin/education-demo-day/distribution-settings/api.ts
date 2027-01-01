@@ -65,7 +65,7 @@ export async function fetchDistributionSettings(): Promise<DistributionSettingsR
   return request<DistributionSettingsResponse>(
     "lead-distribution/settings",
     {},
-    "فشل جلب إعدادات توزيع اللحجوزات"
+    "فشل جلب إعدادات توزيع الحجوزات"
   );
 }
 
@@ -75,7 +75,7 @@ export async function saveDistributionSettings(
   return request<DistributionConfig>(
     "lead-distribution/settings",
     { method: "PUT", body: patch },
-    "فشل حفظ إعدادات توزيع اللحجوزات"
+    "فشل حفظ إعدادات توزيع الحجوزات"
   );
 }
 

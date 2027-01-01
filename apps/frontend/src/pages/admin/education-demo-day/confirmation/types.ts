@@ -40,6 +40,8 @@ export interface QueueItem {
   conversationId: string | null;
   customerId: string | null;
   notes?: string | null;
+  /** Open leads that share this phone: usually brothers and sisters. */
+  samePhoneCount?: number;
   createdAt: string | null;
 }
 

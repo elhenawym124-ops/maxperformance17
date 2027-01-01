@@ -10,32 +10,32 @@ function emptyTeamLine(config: DistributionConfig, isEn: boolean): string {
   if ((config.eligibleRoles || []).length > 0) {
     return isEn
       ? "No team selected; employees with the allowed roles receive leads."
-      : "مفيش فريق مختار؛ الموظفون بالأدوار المسموحة هما اللي هيستلموا اللحجوزات.";
+      : "مفيش فريق مختار؛ الموظفون بالأدوار المسموحة هما اللي هيستلموا الحجوزات.";
   }
   const hasBranch = Object.values(config.branchAssignees).some((list) => list.length > 0);
   if (config.strategy === "BRANCH_ROUND_ROBIN" && hasBranch) {
     return isEn
       ? "No team selected; the branch pools distribute leads."
-      : "مفيش فريق مختار؛ مجموعات الفروع هي اللي هتوزّع اللحجوزات.";
+      : "مفيش فريق مختار؛ مجموعات الفروع هي اللي هتوزّع الحجوزات.";
   }
   if (config.strategy === "RULE_BASED" && config.rules.some((rule) => rule.assigneeUserIds.length > 0)) {
     return isEn
       ? "No team selected; matching rules distribute leads."
-      : "مفيش فريق مختار؛ القواعد المطابقة هي اللي هتوزّع اللحجوزات.";
+      : "مفيش فريق مختار؛ القواعد المطابقة هي اللي هتوزّع الحجوزات.";
   }
   if (config.fallbackMode === "GENERAL_POOL") {
     return isEn
       ? "No team selected; leads go to all available staff."
-      : "مفيش فريق مختار؛ اللحجوزات هتتوزّع على كل الموظفين المتاحين.";
+      : "مفيش فريق مختار؛ الحجوزات هتتوزّع على كل الموظفين المتاحين.";
   }
   if (config.fallbackMode === "SUPERVISOR") {
     return isEn
       ? "No team selected; leads go to the selected supervisors."
-      : "مفيش فريق مختار؛ اللحجوزات هتتوزّع على المشرفين المختارين.";
+      : "مفيش فريق مختار؛ الحجوزات هتتوزّع على المشرفين المختارين.";
   }
   return isEn
     ? "No team selected; leads stay unassigned and supervisors are alerted."
-    : "مفيش فريق مختار؛ اللحجوزات هتفضل غير موزّعة ويتنبّه المشرفون.";
+    : "مفيش فريق مختار؛ الحجوزات هتفضل غير موزّعة ويتنبّه المشرفون.";
 }
 
 export function TeamSection({
@@ -52,15 +52,18 @@ export function TeamSection({
   errors: ValidationErrors;
 }) {
   const [query, setQuery] = useState("");
+  // Chosen people first, as of opening the page: a row must not jump away while it is being ticked.
+  const [chosenAtOpen] = useState(() => new Set(config.assigneeUserIds));
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
-    if (!q) return staff;
-    return staff.filter((member) =>
+    const ordered = [...staff].sort((a, b) => Number(chosenAtOpen.has(b.id)) - Number(chosenAtOpen.has(a.id)));
+    if (!q) return ordered;
+    return ordered.filter((member) =>
       `${member.name || ""} ${member.email || ""} ${member.role || ""} ${roleLabel(member.role, isEn)}`
         .toLowerCase()
         .includes(q)
     );
-  }, [staff, query, isEn]);
+  }, [staff, query, isEn, chosenAtOpen]);
 
   const selected = config.assigneeUserIds;
   const shares = useMemo(

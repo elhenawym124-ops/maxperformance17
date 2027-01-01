@@ -137,7 +137,7 @@ export async function runLeadDistributionApi(): Promise<{
   skippedCount: number;
   message?: string;
 }> {
-  return request("lead-distribution/run", { method: "POST" }, "فشل تشغيل توزيع اللحجوزات");
+  return request("lead-distribution/run", { method: "POST" }, "فشل تشغيل توزيع الحجوزات");
 }
 
 export async function bulkAssignLeadsApi(
@@ -157,7 +157,7 @@ export async function bulkAssignLeadsApi(
         targetUserId,
       },
     },
-    "فشل التعيين الجماعي لللحجوزات"
+    "فشل التعيين الجماعي للحجوزات"
   );
 }
 
@@ -168,7 +168,7 @@ export async function rebalanceLeadsApi(fromUserId: string): Promise<{
   return request(
     "lead-distribution/rebalance",
     { method: "POST", body: { fromUserId } },
-    "فشل نقل اللحجوزات"
+    "فشل نقل الحجوزات"
   );
 }
 

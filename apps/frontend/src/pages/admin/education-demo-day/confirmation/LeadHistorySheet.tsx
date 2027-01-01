@@ -11,6 +11,7 @@ import { fetchLeadHistory } from "./api";
 import type { AssignmentEntry, CallLogEntry, LeadHistoryResponse, QueueItem } from "./types";
 import { callResultLabel, errorMessage } from "./format";
 import { formatCairoDateTime } from "./time";
+import { ruleNameLabel, strategyLabel } from "../distribution-settings/labels";
 
 interface LeadHistorySheetProps {
   lead: QueueItem | null;
@@ -33,6 +34,15 @@ function channelLabel(channel: string | null, isEn: boolean): string {
   if (key === "WHATSAPP") return isEn ? "WhatsApp" : "واتساب";
   if (key === "TELEPHONY" || key === "PHONE") return isEn ? "Phone" : "هاتف";
   return channel || "—";
+}
+
+/** Who moved the lead and why, without the codes the server stores. */
+function assignmentDetail(assignment: AssignmentEntry, isEn: boolean): string {
+  const words = [assignment.assignedBy, assignment.strategy, assignment.ruleName, assignment.reason]
+    .filter((value): value is string => Boolean(value))
+    .map((value) => ruleNameLabel(strategyLabel(value, isEn), isEn))
+    .filter((value) => !/^[A-Za-z]+(_[A-Za-z]+)+$|^(AUTO|MANUAL|BULK)$/.test(value));
+  return Array.from(new Set(words)).join(" · ");
 }
 
 function buildTimeline(history: LeadHistoryResponse): TimelineEntry[] {
@@ -186,13 +196,7 @@ export function LeadHistorySheet({ lead, open, isEn, onClose }: LeadHistorySheet
                     ) : null}
                     {entry.kind === "assign" && entry.assignment ? (
                       <span className="text-[11px] text-muted-foreground">
-                        {[
-                          entry.assignment.assignedBy,
-                          entry.assignment.strategy,
-                          entry.assignment.reason,
-                        ]
-                          .filter(Boolean)
-                          .join(" · ") || "—"}
+                        {assignmentDetail(entry.assignment, isEn)}
                       </span>
                     ) : null}
                   </div>

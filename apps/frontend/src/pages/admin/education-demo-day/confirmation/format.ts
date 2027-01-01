@@ -1,5 +1,5 @@
 import type { CallCycleConfig, QueueBucket, QueueItem } from "./types";
-import { formatWaitDuration } from "./time";
+import { formatAgo, formatCairoDateTime } from "./time";
 
 export const leadKey = (item: Pick<QueueItem, "kind" | "id">): string => `${item.kind}:${item.id}`;
 
@@ -57,7 +57,7 @@ export function bucketLabel(bucket: QueueBucket, isEn: boolean): string {
     ALL: ["الكل", "All"],
     UNASSIGNED: ["غير موزّع", "Unassigned"],
     NEW: ["جديد", "New"],
-    CALLBACK_DUE: ["معاودة اتصال", "Callback"],
+    CALLBACK_DUE: ["معاودة الآن", "Call back now"],
     SLA_BREACHED: ["متأخر", "Late"],
     NO_ANSWER: ["لم يرد", "No answer"],
     CONFIRMED: ["مؤكد", "Confirmed"],
@@ -99,11 +99,98 @@ export function formatAttempts(
   return isEn ? `${item.callAttempts} calls` : `${item.callAttempts} محاولة`;
 }
 
-export function formatWaitSince(iso: string | null | undefined, now: number, isEn: boolean): string {
-  if (!iso) return "—";
-  const at = new Date(iso).getTime();
-  if (!Number.isFinite(at)) return "—";
-  return formatWaitDuration(Math.max(0, now - at), isEn);
+export interface LeadState {
+  label: string;
+  detail: string;
+  tone: "new" | "danger" | "success" | "plain";
+}
+
+/** What the caller needs first: where the lead stands, and since when. */
+export function leadState(item: QueueItem, callCycle: CallCycleConfig, now: number, isEn: boolean): LeadState {
+  const lastCall = item.lastCallResult
+    ? [callResultLabel(item.lastCallResult, isEn), formatAttempts(item, callCycle, isEn)].filter(Boolean).join(" ")
+    : "";
+  // First, also for a confirmed lead: somebody is waiting for this call.
+  if (item.nextCallbackAt) {
+    const due = isCallbackDue(item.nextCallbackAt, now);
+    const when = due ? formatAgo(item.nextCallbackAt, now, isEn) : formatCairoDateTime(item.nextCallbackAt, isEn);
+    return {
+      label: due ? (isEn ? "Callback due" : "موعد المعاودة") : isEn ? "Callback planned" : "معاودة مجدولة",
+      detail: [when, item.lastCallResult === "callback" ? "" : lastCall].filter(Boolean).join(" · "),
+      tone: due ? "danger" : "plain",
+    };
+  }
+  if (isConfirmedItem(item)) {
+    return {
+      label: isEn ? "Confirmed" : "مؤكد",
+      detail: item.confirmedAt ? formatAgo(item.confirmedAt, now, isEn) : "",
+      tone: "success",
+    };
+  }
+  if (item.slaBreached) {
+    return {
+      label: isEn ? "Late" : "متأخر",
+      detail: formatAgo(item.leadAssignedAt || item.createdAt, now, isEn),
+      tone: "danger",
+    };
+  }
+  if (lastCall) {
+    return {
+      label: lastCall,
+      detail: formatAgo(item.lastCallAttemptAt, now, isEn),
+      tone: item.maxNoAnswerReached ? "danger" : "plain",
+    };
+  }
+  if (item.firstContactAt) {
+    return {
+      label: isEn ? "Contacted" : "تم التواصل",
+      detail: formatAgo(item.lastCallAttemptAt || item.firstContactAt, now, isEn),
+      tone: "plain",
+    };
+  }
+  // Since the family left its number, not since the lead reached an employee.
+  return { label: isEn ? "New" : "جديد", detail: formatAgo(item.createdAt, now, isEn), tone: "new" };
+}
+
+/** Written by the server when a number arrives before the child's name. */
+const PENDING_CHILD_NAME = "بانتظار اسم الطفل";
+
+/** The name to read out: the parent's while the child's is not known yet. */
+export function leadNames(item: Pick<QueueItem, "studentName" | "guardianName">, isEn: boolean) {
+  if (item.studentName !== PENDING_CHILD_NAME || !item.guardianName) {
+    return { title: item.studentName, subtitle: item.guardianName || "" };
+  }
+  return { title: item.guardianName, subtitle: isEn ? "Child name pending" : PENDING_CHILD_NAME };
+}
+
+const ageFormatter = {
+  ar: new Intl.NumberFormat("ar-EG-u-nu-latn", { style: "unit", unit: "year", unitDisplay: "long" }),
+  en: new Intl.NumberFormat("en", { style: "unit", unit: "year", unitDisplay: "long" }),
+};
+
+export const formatAge = (age: number, isEn: boolean): string =>
+  (isEn ? ageFormatter.en : ageFormatter.ar).format(age);
+
+export function locationLabel(item: Pick<QueueItem, "branchName" | "locationType">, isEn: boolean): string {
+  if (item.branchName) return item.branchName;
+  if (item.locationType === "ONLINE") return isEn ? "Online" : "أونلاين";
+  if (item.locationType === "OFFLINE") return isEn ? "Offline" : "أوفلاين";
+  return isEn ? "No branch" : "بدون فرع";
+}
+
+/** Numbers are stored with and without the country code; staff dial the local form. */
+export function localPhone(phone: string): string {
+  const digits = phone.replace(/\D/g, "");
+  return /^201\d{9}$/.test(digits) ? `0${digits.slice(2)}` : phone;
+}
+
+/** Matches every stored form of the number in the queue search. */
+export const phoneSearchKey = (phone: string): string => phone.replace(/\D/g, "").slice(-10);
+
+const URGENT_TAG = /^\s*\[عاجل\]\s*/;
+
+export function splitNote(notes: string): { urgent: boolean; text: string } {
+  return { urgent: URGENT_TAG.test(notes), text: notes.replace(URGENT_TAG, "").trim() };
 }
 
 export function normalizeWhatsAppPhone(phone: string | null | undefined): string {

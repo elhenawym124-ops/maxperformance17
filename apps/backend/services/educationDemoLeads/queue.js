@@ -113,7 +113,16 @@ async function getConfirmationQueue({
         ELSE NULL END AS "nextAllowedNoAnswerAt",
       CASE WHEN ${iMax} > 0 AND ans."no_answer_count" >= ${iMax} THEN TRUE ELSE FALSE END AS "maxNoAnswerReached",
       ${slaExpr} AS "slaBreached"
-    FROM base b
+    FROM (
+      SELECT
+        b0.*,
+        CASE
+          WHEN length(RIGHT(regexp_replace(COALESCE(b0.phone, ''), '[^0-9]', '', 'g'), 10)) >= 10 THEN
+            COUNT(*) OVER (PARTITION BY RIGHT(regexp_replace(COALESCE(b0.phone, ''), '[^0-9]', '', 'g'), 10))
+          ELSE 1
+        END::int AS "samePhoneCount"
+      FROM base b0
+    ) b
     LEFT JOIN "branches" br ON br.id = b."branchId" AND br."companyId" = $1
     LEFT JOIN LATERAL (
       SELECT COUNT(*)::int AS "no_answer_count"
@@ -153,6 +162,7 @@ async function getConfirmationQueue({
     studentName: row.studentName || '',
     guardianName: row.guardianName || null,
     phone: row.phone || '',
+    samePhoneCount: Number(row.samePhoneCount || 1),
     age: row.age ?? null,
     branchId: row.branchId || null,
     branchName: row.branchName || null,

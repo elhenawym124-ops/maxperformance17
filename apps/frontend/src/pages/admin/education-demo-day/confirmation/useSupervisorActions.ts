@@ -15,7 +15,7 @@ export function useSupervisorActions(queue: UseConfirmationQueueResult, isEn: bo
       void queue.refresh();
       void queue.refreshWorkload();
     } catch (err) {
-      toast.error(errorMessage(err, isEn ? "Distribution failed" : "فشل توزيع اللحجوزات"));
+      toast.error(errorMessage(err, isEn ? "Distribution failed" : "فشل توزيع الحجوزات"));
       throw err;
     }
   }, [isEn, queue.refresh, queue.refreshWorkload]);
@@ -28,7 +28,7 @@ export function useSupervisorActions(queue: UseConfirmationQueueResult, isEn: bo
         void queue.refresh();
         void queue.refreshWorkload();
       } catch (err) {
-        toast.error(errorMessage(err, isEn ? "Could not move leads" : "فشل نقل اللحجوزات"));
+        toast.error(errorMessage(err, isEn ? "Could not move leads" : "فشل نقل الحجوزات"));
         throw err;
       }
     },

@@ -1,7 +1,7 @@
 import { lazy, Suspense, useCallback, useEffect, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
-import { PhoneCall, Presentation, SlidersHorizontal } from "lucide-react";
+import { Presentation } from "lucide-react";
 import { EducationPageHeader } from "../education-management/EducationPageHeader";
 import { useEducationTabLabel } from "../education-management/useEducationTabLabel";
 import { fetchEducationLookup } from "../education-demo-day/api";
@@ -13,6 +13,11 @@ const DistributionSettingsView = lazy(
 );
 
 type ConfirmationTab = "QUEUE" | "SETTINGS";
+
+const tabClass = (active: boolean) =>
+  `inline-flex h-8 items-center rounded-md px-2.5 text-xs font-semibold transition-colors active:scale-[0.97] focus:outline-none focus-visible:ring-2 focus-visible:ring-primary ${
+    active ? "bg-background text-foreground shadow-xs" : "text-muted-foreground hover:text-foreground"
+  }`;
 
 export default function EducationConfirmationPage() {
   const { i18n } = useTranslation();
@@ -76,61 +81,56 @@ export default function EducationConfirmationPage() {
     setSearchParams(next, { replace: true });
   };
 
-  // The business shell needs this page to scroll itself. The app shell scrolls it, and there a second scroll box stops the sticky bars.
+  // Two frames hold this page. In the app shell .app-shell-content scrolls, so a second scroll box here
+  // would stop the sticky bars; everywhere else <main> is cut off and this box is the one that scrolls.
   return (
     <div
-      className={`mx-auto flex h-full min-h-0 w-full max-w-[1600px] flex-1 flex-col gap-3 overflow-y-auto [.app-shell-content_&]:overflow-visible px-2 py-3 pb-24 font-sans sm:gap-5 sm:p-5 sm:pb-12 lg:p-6 ${isEn ? "ltr" : "rtl"}`}
+      className={`mx-auto flex h-full min-h-0 w-full max-w-[1600px] flex-1 flex-col gap-3 overflow-y-auto px-2 py-3 pb-24 font-sans sm:p-5 sm:pb-12 lg:p-6 [.app-shell-content_&]:h-auto [.app-shell-content_&]:overflow-visible ${isEn ? "ltr" : "rtl"}`}
       dir={isEn ? "ltr" : "rtl"}
     >
       <EducationPageHeader
         tab="confirmation"
         actions={
-          <Link
-            to="/admin/education/demo-day"
-            className="inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-border bg-card px-3 text-xs font-semibold text-foreground transition-colors hover:bg-muted active:scale-[0.97] focus:outline-none focus-visible:ring-2 focus-visible:ring-primary"
-          >
-            <Presentation className="h-3.5 w-3.5 text-primary" aria-hidden="true" />
-            <span>{eventsLabel || (isEn ? "Events" : "الفعالية")}</span>
-          </Link>
+          <>
+            {distributionAccess.allowed ? (
+              <div
+                role="tablist"
+                aria-label={isEn ? "Confirmation & Follow-up sections" : "أقسام التأكيد والمتابعة"}
+                className="flex items-center gap-0.5 rounded-lg border border-border/70 bg-muted/40 p-0.5"
+              >
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={activeTab === "QUEUE"}
+                  onClick={openQueue}
+                  className={tabClass(activeTab === "QUEUE")}
+                >
+                  {isEn ? "Leads" : "الحجوزات"}
+                </button>
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={activeTab === "SETTINGS"}
+                  aria-label={isEn ? "Distribution settings" : "إعدادات التوزيع"}
+                  onClick={openSettings}
+                  className={tabClass(activeTab === "SETTINGS")}
+                >
+                  <span className="sm:hidden">{isEn ? "Settings" : "التوزيع"}</span>
+                  <span className="hidden sm:inline">{isEn ? "Distribution settings" : "إعدادات التوزيع"}</span>
+                </button>
+              </div>
+            ) : null}
+            <Link
+              to="/admin/education/demo-day"
+              aria-label={eventsLabel || (isEn ? "Events" : "الفعالية")}
+              className="inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-border/70 bg-card px-2.5 text-xs font-semibold text-foreground transition-colors hover:bg-muted active:scale-[0.97] focus:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+            >
+              <Presentation className="h-3.5 w-3.5 text-primary" aria-hidden="true" />
+              <span className="hidden sm:inline">{eventsLabel || (isEn ? "Events" : "الفعالية")}</span>
+            </Link>
+          </>
         }
       />
-
-      {distributionAccess.allowed ? (
-        <div
-          role="tablist"
-          aria-label={isEn ? "Confirmation & Follow-up sections" : "أقسام التأكيد والمتابعة"}
-          className="flex max-w-full items-center gap-4 overflow-x-auto whitespace-nowrap border-b border-border/70 scrollbar-none"
-        >
-          <button
-            type="button"
-            role="tab"
-            aria-selected={activeTab === "QUEUE"}
-            onClick={openQueue}
-            className={`-mb-px inline-flex h-10 shrink-0 items-center gap-1.5 border-b-2 text-xs font-semibold transition-colors ${
-              activeTab === "QUEUE"
-                ? "border-primary text-foreground"
-                : "border-transparent text-muted-foreground hover:text-foreground"
-            }`}
-          >
-            <PhoneCall className="h-3.5 w-3.5" aria-hidden="true" />
-            <span>{isEn ? "Confirmation Queue" : "طابور التأكيد والمتابعة"}</span>
-          </button>
-          <button
-            type="button"
-            role="tab"
-            aria-selected={activeTab === "SETTINGS"}
-            onClick={openSettings}
-            className={`-mb-px inline-flex h-10 shrink-0 items-center gap-1.5 border-b-2 text-xs font-semibold transition-colors ${
-              activeTab === "SETTINGS"
-                ? "border-primary text-foreground"
-                : "border-transparent text-muted-foreground hover:text-foreground"
-            }`}
-          >
-            <SlidersHorizontal className="h-3.5 w-3.5" aria-hidden="true" />
-            <span>{isEn ? "Distribution settings" : "إعدادات التوزيع"}</span>
-          </button>
-        </div>
-      ) : null}
 
       {activeTab === "SETTINGS" && distributionAccess.allowed ? (
         <Suspense
