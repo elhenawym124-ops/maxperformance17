@@ -12,7 +12,8 @@ const MAX_BATCHES = 60;
 const HELD_STAGES = new Set(['ON_HOLD_PREP', 'STOCK_SHORTAGE', 'PENDING_STOCK', 'ON_HOLD_STOCK']);
 // Back with the confirmation team: the order is not in the warehouse's list any more.
 const PULLED_STAGES = new Set(['PENDING', 'DRAFT', 'ON_HOLD', 'SCHEDULED', 'NOT_SHIPPED', 'SHORTAGE_FAILED', 'DELIVERY_FAILED']);
-const LEFT_THE_PILE = ['CANCELLED', 'DUPLICATE_ORDER', 'TRASH', 'PENDING', 'ON_HOLD'];
+// RETURNED: a parcel that went out, came back and is sent again belongs to the new pile.
+const LEFT_THE_PILE = ['CANCELLED', 'DUPLICATE_ORDER', 'TRASH', 'PENDING', 'ON_HOLD', 'RETURNED', 'PARTIALLY_RETURNED'];
 
 const STATES = ['READY', 'REPRINT', 'WAITING', 'HELD', 'CANCELLED', 'PULLED', 'MOVED', 'OUT'];
 
@@ -71,7 +72,7 @@ const recordPrint = async ({ prisma = getSharedPrismaClient(), companyId, orderI
     const [owned, rows, left] = await Promise.all([
       tx.order.findMany({ where: { companyId, id: { in: orderIds } }, select: { id: true } }),
       tx.orderPreparationBatchOrder.findMany({
-        where: { companyId, orderId: { in: orderIds }, batchId: { not: null }, handedAt: null, createdAt: { gte: since } },
+        where: { companyId, orderId: { in: orderIds }, batchId: { not: null }, createdAt: { gte: since } },
         select: { orderId: true, createdAt: true },
       }),
       tx.orderStatusHistory.findMany({

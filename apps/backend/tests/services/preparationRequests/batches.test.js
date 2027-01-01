@@ -129,6 +129,15 @@ describe('what makes a new batch', () => {
     expect(w.db.rows.map((row) => [row.batchId, row.orderId])).toEqual([['b1', 'o1'], ['b1', 'o2'], ['b2', 'o3']]);
   });
 
+  test('a copy of a parcel that was already handed over does not open a new batch', async () => {
+    const w = world([{}]);
+    await w.print('o1');
+    await w.pass('ORD-1');
+    expect(await w.print('o1')).toBeNull();
+    const { batches: [batch] } = await batches.list({ prisma: w.prisma, companyId: 'c1' });
+    expect(batch.counts).toMatchObject({ OUT: 1, MOVED: 0 });
+  });
+
   test('an order that left its pile and came back is counted in the new one only', async () => {
     const w = world([{}, {}]);
     await w.print('o1', 'o2');
