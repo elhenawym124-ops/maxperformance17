@@ -292,6 +292,7 @@ READ_TOOL_NAMES: set[str] = (CORE_TOOL_NAMES | ADVANCED_TOOL_NAMES | {
     "order_lookup_by_phone",
     "session_search",
     "delegate_task",
+    "agent_directory",
     "support_ticket_link",
     "help_guide",
     "delayed_orders_check",

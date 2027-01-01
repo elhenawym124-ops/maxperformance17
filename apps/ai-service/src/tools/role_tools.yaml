@@ -51,6 +51,8 @@ roles:
     - help_guide
     - manage_todo
     - delegate_task
+    - agent_directory
+    - agent_spawn
     - handoff_to_agent
     - record_learned_rule
     - manage_agent_skill
@@ -838,6 +840,7 @@ roles:
     - session_search
     - manage_todo
     - delegate_task
+    - agent_directory
     - handoff_to_agent
     - unlock_advanced_tools
     - record_learned_rule
@@ -1367,6 +1370,7 @@ roles:
     # Orchestration, Scheduling, Memory & Self-Evolution
     - manage_todo
     - delegate_task
+    - agent_directory
     - handoff_to_agent
     - agent_spawn
     - scheduler_create_job

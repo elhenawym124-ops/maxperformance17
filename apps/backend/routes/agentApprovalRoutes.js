@@ -721,6 +721,7 @@ const APPROVAL_ACTION_LABELS = {
   competitor_schedule_tracking: 'جدولة متابعة المنافسين الدورية',
   inventory_adjust: 'تعديل مخزون',
   record_learned_rule: 'تثبيت قاعدة تشغيلية',
+  agent_spawn: 'تعيين وكيل جديد',
   manage_agent_skill: 'تعديل مهارة الوكيل',
   update_agent_identity: 'تعديل هوية الوكيل',
   update_agent_instructions: 'تعديل ملفات تعليمات الوكيل',
@@ -763,7 +764,7 @@ function summarizeApprovalArgs(actionType, args = {}) {
   if (actionType === 'store_design_publish' || actionType === 'store_design_restore') {
     return String(args.summary || '').trim().slice(0, 300);
   }
-  if (actionType === 'channel_listing_publish') {
+  if (actionType === 'channel_listing_publish' || actionType === 'agent_spawn') {
     return String(args.summary || '').trim().slice(0, 300);
   }
   if (actionType === 'product_create') return args.name ? `«${args.name}»` : '';

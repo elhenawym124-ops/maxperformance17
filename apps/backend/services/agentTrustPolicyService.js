@@ -49,6 +49,8 @@ const NEVER_AUTO_APPROVE_TOOLS = new Set([
   'update_agent_instructions',
   'update_agent_capabilities',
   'email_send',
+  // A hire may charge the company's wallet every month.
+  'agent_spawn',
 ]);
 
 // Tools that accept both percentage and monetary EGP parameters.

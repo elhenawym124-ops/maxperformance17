@@ -203,6 +203,7 @@
     "manage_todo",
     "delegate_task",
     "handoff_to_agent",
+    "agent_directory",
     "agent_spawn",
     "scheduler_create_job",
     "session_search",

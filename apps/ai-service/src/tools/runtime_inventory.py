@@ -424,6 +424,10 @@ def merge_role_shipping_tools(
         if ea_shipped_tool in role_granted and ea_shipped_tool not in canonical_set:
             _add(tools, ea_shipped_tool)
             canonical_set.add(ea_shipped_tool)
+    for team_tool in ("agent_directory", "agent_spawn"):
+        if team_tool in role_granted and team_tool not in canonical_set:
+            _add(tools, team_tool)
+            canonical_set.add(team_tool)
     # The same for the roles that answer for all of the user's companies.
     if "my_companies_read" in role_granted and "my_companies_read" not in canonical_set:
         _add(tools, "my_companies_read")

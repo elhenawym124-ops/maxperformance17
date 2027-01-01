@@ -136,6 +136,7 @@ class BackendClient:
         params: dict[str, Any] | None = None,
         json_body: dict[str, Any] | None = None,
         as_user: str | None = None,
+        max_attempts: int | None = None,
     ) -> dict[str, Any]:
         """Generic capability call used by the agent tool catalog bridge.
 
@@ -175,6 +176,7 @@ class BackendClient:
             params=params,
             json_body=json_body,
             headers=headers or None,
+            **({"max_attempts": max_attempts} if max_attempts else {}),
         )
 
     async def _request(

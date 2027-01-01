@@ -69,6 +69,7 @@ OPEN_MODE_BLOCKED_TOOLS = frozenset(
         "report_platform_request",
         "email_send",
         "hr_employee_status_update",
+        "agent_spawn",
     }
 )
 
@@ -973,6 +974,16 @@ async def _execute_one_tool(ctx: PipelineContext, registry: Any, tc: dict) -> di
             arguments = dict(plan["action_args"])
             hr_status_summary = plan.get("summary")
 
+        hire_summary = None
+        if canonical_tool_name(func_name) == "agent_spawn":
+            from src.tools.definitions.agents import plan_agent_hire
+
+            plan = await plan_agent_hire({**arguments, "company_id": ctx.company_id}, _asker)
+            if not plan["success"]:
+                return {"tool": func_name, "status": "failed", "error": plan["error"], "result": plan}
+            arguments = plan["action_args"]
+            hire_summary = plan["summary"]
+
         # Checked and prepared exactly as for an approval card. If an owner's trust policy
         # (per-tool or full-permissions) covers it, it runs now and the task goes on;
         # otherwise it waits for a person. An explicit agency AUTO_WITH_LIMITS cap breach
@@ -998,8 +1009,8 @@ async def _execute_one_tool(ctx: PipelineContext, registry: Any, tc: dict) -> di
             except Exception:
                 pass
 
-        plan_summary = lead_plan_summary or workspace_app_summary or hr_status_summary
-        prefix_parts = [p for p in (agency_fallback_reason, workspace_app_summary, hr_status_summary) if p]
+        plan_summary = lead_plan_summary or workspace_app_summary or hr_status_summary or hire_summary
+        prefix_parts = [p for p in (agency_fallback_reason, workspace_app_summary, hr_status_summary, hire_summary) if p]
         prefix_text = f"{' — '.join(prefix_parts)} — " if prefix_parts else ""
         awaiting = {
             "status": "awaiting_approval",
