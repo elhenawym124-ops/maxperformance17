@@ -166,4 +166,7 @@ chat_mute_tool = FunctionTool(
     facts=ToolFacts("كتم المحادثة مؤقتًا", "light"),
 )
 
-__all_tools__ = [chat_mute_tool]
+# This file exports no tools on purpose, so no agent is offered this one: nothing in the reply path asks
+# is_conversation_muted, and the tool would answer "muted" while the customer keeps getting automatic replies.
+# The list of muted conversations also lives in one process and is lost on a restart. Once both are solved, export
+# the tool like the other definition files do and add it to MANAGER_CHAT_SELF_TOOLS.
