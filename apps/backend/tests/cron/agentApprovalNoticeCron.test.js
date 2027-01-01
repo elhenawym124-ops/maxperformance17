@@ -84,6 +84,13 @@ test('one company that fails does not stop the next', async () => {
   expect(await runApprovalNotices()).toEqual({ companies: 2, notified: 1 });
 });
 
+test('a tool without an Arabic name never shows its English one', async () => {
+  mockClaimed = [request('c1', 'some_new_tool', {}, 1)];
+  await runApprovalNotices();
+  expect(mockDeliver.mock.calls[0][0].content).toContain('1. إجراء من الوكيل');
+  expect(mockDeliver.mock.calls[0][0].content).not.toContain('some_new_tool');
+});
+
 test('nothing waiting sends nothing', async () => {
   mockClaimed = [];
   expect(await runApprovalNotices()).toEqual({ companies: 0, notified: 0 });

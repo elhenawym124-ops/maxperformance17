@@ -47,7 +47,7 @@ const CLAIM_SQL = `
 function describe({ actionType, actionArgs }) {
   const tool = String(actionType || '').toLowerCase().replace(/\./g, '_');
   const detail = summarizeApprovalArgs(tool, actionArgs || {});
-  return `${APPROVAL_ACTION_LABELS[tool] || tool}${detail ? `: ${detail}` : ''}`.slice(0, 200);
+  return `${APPROVAL_ACTION_LABELS[tool] || 'إجراء من الوكيل'}${detail ? `: ${detail}` : ''}`.slice(0, 200);
 }
 
 async function notifyCompany(prisma, companyId, requests) {

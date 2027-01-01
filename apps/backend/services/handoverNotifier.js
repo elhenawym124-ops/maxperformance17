@@ -22,6 +22,8 @@ const KINDS = new Set(['knowledge_question', 'escalation']);
 const ACTION_BY_KIND = {
   knowledge_question: 'AI_KNOWLEDGE_QUESTION_NOTIFIED',
   escalation: 'AI_HANDOVER_ESCALATED',
+  // Sent and logged by cron/agentApprovalNoticeCron.js; here only for a refusal that arrives later.
+  approvals: 'AGENT_APPROVALS_OWNER_NOTIFIED',
 };
 const SOCKET_EVENT = 'ai:handover';
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -159,7 +161,7 @@ async function recordAlertDeliveryFailure({ companyId, messageId, reason, prisma
     const reachedSomeone = sent > 0 || Number(metadata.inApp || 0) > 0 || Boolean(metadata.telegram?.success);
     const what = entry.action === ACTION_BY_KIND.knowledge_question
       ? `سؤال معرفة${metadata.questionCode ? ` (${metadata.questionCode})` : ''}`
-      : 'تصعيد بشري';
+      : entry.action === ACTION_BY_KIND.approvals ? 'طلبات مستنية موافقة' : 'تصعيد بشري';
     const why = mappedReason === 'outside_24h_window' ? ': آخر رسالة من المستلم أقدم من 24 ساعة' : '';
     await prisma.activityLog.update({
       where: { id: entry.id },

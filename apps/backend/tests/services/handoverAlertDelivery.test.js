@@ -49,6 +49,13 @@ test('the only recipient was refused: the log says it did not arrive, and why', 
   assert.deepEqual([whatsapp.success, whatsapp.sent, whatsapp.results[0].ok], [false, 0, false]);
 });
 
+test('a refused notice about waiting approvals is named as one', async () => {
+  const ctx = setup({ results: [{ messageId: 'w1', ok: true }], action: 'AGENT_APPROVALS_OWNER_NOTIFIED' });
+  assert.equal(await run(ctx), true);
+  assert.equal(ctx.updates[0].isSuccess, false);
+  assert.match(ctx.updates[0].description, /لم يصل على واتساب — طلبات مستنية موافقة/);
+});
+
 test('one of two recipients was refused: the alert still counts as delivered', async () => {
   const ctx = setup({ results: [{ messageId: 'w1', ok: true }, { messageId: 'w2', ok: true }] });
   await run(ctx);
