@@ -230,7 +230,7 @@ def test_policy_files_reach_the_agent_in_chat():
     import asyncio
     from types import SimpleNamespace
 
-    from src.pipeline.stages.skills_pipeline import _filter_skills_for_agent
+    from src.pipeline.stages.skills_pipeline import _execute_one_tool, _filter_skills_for_agent
     from src.tools.registry import get_skill_registry
 
     agent = SimpleNamespace(
@@ -241,7 +241,14 @@ def test_policy_files_reach_the_agent_in_chat():
     offered = {t.name for t in _filter_skills_for_agent(ctx, get_skill_registry())}
     assert "read_skill_resource" in offered
 
-    reader = get_tool("read_skill_resource")
+    # The way the chat runs it: calling the function directly hid that the chat could not.
     for platform in ("amazon", "noon", "jumia"):
-        text = asyncio.run(reader.func("channel-listing", f"{platform}.md"))
-        assert "ممنوع بيعه" in text, platform
+        call = {"function": {"name": "read_skill_resource", "arguments": json.dumps({"skill_id": "channel-listing", "resource_name": f"{platform}.md"})}}
+        result = asyncio.run(_execute_one_tool(_chat_context(agent), get_skill_registry(), call))
+        assert result["status"] == "success" and "ممنوع بيعه" in result["result"], platform
+
+
+def _chat_context(agent):
+    from src.pipeline.context import PipelineContext
+
+    return PipelineContext(message="x", thread_id="t", company_id="c", customer_id="u", agent=agent, channel="dashboard")
