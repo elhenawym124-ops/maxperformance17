@@ -432,6 +432,7 @@ model Order {
   deliveredAt             DateTime?
   statusHistory           OrderStatusHistory[]
   statusChangeRequests    OrderStatusChangeRequest[]
+  preparationRequests     OrderPreparationRequest[]
   workflowAuditLogs       OrderWorkflowAuditLog[]
   affiliateReferral       AffiliateReferral?        @relation("OrderAffiliateReferral")
   callAttemptLogs         CallAttemptLog[]

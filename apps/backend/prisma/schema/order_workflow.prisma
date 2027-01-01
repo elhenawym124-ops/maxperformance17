@@ -115,3 +115,35 @@ model OrderWorkflowAuditLog {
   @@index([createdAt])
   @@map("order_workflow_audit_logs")
 }
+
+/// A cancel or edit asked for while the warehouse is already working on the order.
+/// The order is frozen while status is PENDING.
+model OrderPreparationRequest {
+  id              String    @id @default(cuid())
+  companyId       String
+  orderId         String
+  type            String    // CANCEL / EDIT
+  status          String    @default("PENDING") // PENDING / APPROVED / REJECTED / WITHDRAWN / REPLACED
+  source          String    @default("STAFF") // STAFF / CUSTOMER / SYSTEM
+  stage           String?
+  reason          String?
+  changes         Json?
+  payload         Json?
+  requestedBy     String?
+  requestedByName String?
+  decidedBy       String?
+  decidedByName   String?
+  decidedAt       DateTime?
+  rejectCode      String?
+  rejectNote      String?
+  carrier         Json?
+  remindedAt      DateTime?
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+  company         Company   @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  order           Order     @relation(fields: [orderId], references: [id], onDelete: Cascade)
+
+  @@index([companyId, status, createdAt])
+  @@index([orderId, status])
+  @@map("order_preparation_requests")
+}

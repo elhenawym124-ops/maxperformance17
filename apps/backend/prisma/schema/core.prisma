@@ -206,6 +206,7 @@ model Company {
   orderStatusDefinitions         OrderStatusDefinition[]
   orderWorkflowTransitions       OrderWorkflowTransition[]
   statusChangeRequests           OrderStatusChangeRequest[]
+  preparationRequests            OrderPreparationRequest[]
   orderWorkflowAuditLogs         OrderWorkflowAuditLog[]
   orderConfirmationSettings      OrderConfirmationSettings?
   orderAssignments               OrderAssignment[]
