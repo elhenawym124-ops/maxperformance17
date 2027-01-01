@@ -427,3 +427,99 @@ async def test_rerank_visual_batches_beyond_16_catalog_products(monkeypatch):
     assert batch_calls == 2
     assert ranked[0]["name"] == "Product 20"
     assert ranked[0]["score"] == 0.97
+
+
+@pytest.mark.asyncio
+async def test_rerank_visual_falls_back_to_openrouter_on_google_429(monkeypatch):
+    """When direct Google Gemini Vision returns 429, _rerank_visual falls back to OpenRouter Vision."""
+    monkeypatch.setattr(vps, "_google_vision_cooldown_until", 0.0)
+    async def _fake_key(provider="GOOGLE"):
+        return "google-key" if provider == "GOOGLE" else "openrouter-key"
+
+    monkeypatch.setattr("src.llm.key_resolver.get_active_key", _fake_key)
+    monkeypatch.setattr("src.config.get_settings", lambda: SimpleNamespace(maxp_api_url="https://maxp.online"))
+
+    called_urls: list[str] = []
+
+    class _Resp:
+        def __init__(self, status_code=200, content=b"img", json_data=None):
+            self.status_code = status_code
+            self.is_success = 200 <= status_code < 300
+            self.content = content
+            self._json = json_data or {}
+            self.text = "quota exceeded" if status_code == 429 else ""
+
+        def json(self):
+            return self._json
+
+    class _AsyncClient:
+        def __init__(self, *args, **kwargs):
+            pass
+
+        async def __aenter__(self):
+            return self
+
+        async def __aexit__(self, *args):
+            return False
+
+        async def get(self, url):
+            return _Resp(200, content=b"catalog-img")
+
+        async def post(self, url, **kwargs):
+            called_urls.append(url)
+            if "googleapis.com" in url:
+                return _Resp(429)
+            return _Resp(
+                200,
+                json_data={
+                    "choices": [
+                        {"message": {"content": '{"1": 0.22, "2": 0.93}'}}
+                    ]
+                },
+            )
+
+    monkeypatch.setattr("httpx.AsyncClient", _AsyncClient)
+
+    candidates = [
+        {"id": "p1", "name": "Shoe A", "image_url": "/uploads/products/a.jpg", "score": 0.0, "_needs_vision_score": True},
+        {"id": "p2", "name": "Shoe B", "image_url": "/uploads/products/b.jpg", "score": 0.0, "_needs_vision_score": True},
+    ]
+    ranked = await vps._rerank_visual(b"recompressed-query", "image/jpeg", candidates, limit=2)
+    assert any("openrouter.ai" in u for u in called_urls)
+    assert ranked[0]["name"] == "Shoe B"
+    assert ranked[0]["score"] == 0.93
+
+
+@pytest.mark.asyncio
+async def test_rerank_visual_short_circuits_on_exact_image_bytes(monkeypatch):
+    """Exact catalog photo bytes match immediately with score 1.0 even without calling external Vision APIs."""
+    monkeypatch.setattr("src.llm.key_resolver.get_active_key", AsyncMock(return_value=None))
+    monkeypatch.setattr("src.config.get_settings", lambda: SimpleNamespace(maxp_api_url="https://maxp.online"))
+
+    class _Resp:
+        def __init__(self, content):
+            self.status_code = 200
+            self.content = content
+
+    class _AsyncClient:
+        def __init__(self, *args, **kwargs):
+            pass
+
+        async def __aenter__(self):
+            return self
+
+        async def __aexit__(self, *args):
+            return False
+
+        async def get(self, url):
+            return _Resp(b"exact-shoe-bytes" if url.endswith("/b.jpg") else b"other-bytes")
+
+    monkeypatch.setattr("httpx.AsyncClient", _AsyncClient)
+    candidates = [
+        {"id": "p1", "name": "Shoe A", "image_url": "/uploads/products/a.jpg", "score": 0.0, "_needs_vision_score": True},
+        {"id": "p2", "name": "Shoe B", "image_url": "/uploads/products/b.jpg", "score": 0.0, "_needs_vision_score": True},
+    ]
+    ranked = await vps._rerank_visual(b"exact-shoe-bytes", "image/jpeg", candidates, limit=2)
+    assert ranked[0]["name"] == "Shoe B"
+    assert ranked[0]["score"] == 1.0
+    assert ranked[0]["rerank"] is True

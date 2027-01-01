@@ -618,17 +618,135 @@ async def _fallback_catalog_visual_candidates(
         return []
 
 
+_google_vision_cooldown_until: float = 0.0
+_GOOGLE_VISION_COOLDOWN_SECONDS = 120.0
+
+
+def _guess_image_mime(raw: bytes, fallback: str = "image/jpeg") -> str:
+    if raw.startswith(b"\x89PNG\r\n\x1a\n"):
+        return "image/png"
+    if len(raw) >= 12 and raw[:4] == b"RIFF" and raw[8:12] == b"WEBP":
+        return "image/webp"
+    if raw.startswith(b"GIF8"):
+        return "image/gif"
+    return fallback
+
+
+async def _call_google_vision(
+    api_key: str,
+    query_b64: str,
+    query_mime: str,
+    batch: list[dict[str, Any]],
+    product_images: list[bytes | None],
+) -> tuple[str | None, int]:
+    """Call Google Gemini 2.5 Flash directly. Returns (text, http_status)."""
+    import httpx
+
+    parts: list[dict[str, Any]] = [
+        {"text": "Query image (image 0):"},
+        {"inlineData": {"mimeType": query_mime, "data": query_b64}},
+    ]
+    for idx, (prod, img_bytes) in enumerate(zip(batch, product_images)):
+        if img_bytes:
+            parts.append({"text": f"[{idx + 1}] {prod.get('name', 'Product')}"})
+            parts.append({
+                "inlineData": {
+                    "mimeType": _guess_image_mime(img_bytes),
+                    "data": base64.b64encode(img_bytes).decode(),
+                }
+            })
+        else:
+            parts.append({"text": f"[{idx + 1}] {prod.get('name', 'unknown')} (no image)"})
+    parts.append({"text": _RERANK_VISUAL_PROMPT})
+
+    url = "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent"
+    async with httpx.AsyncClient(timeout=30) as c:
+        r = await c.post(
+            url,
+            headers={"x-goog-api-key": api_key},
+            json={
+                "contents": [{"role": "user", "parts": parts}],
+                "generationConfig": {
+                    "temperature": 0.1,
+                    "maxOutputTokens": 1024,
+                    "response_mime_type": "application/json",
+                },
+            },
+        )
+        if not r.is_success:
+            logger.warning("rerank_vision_api_failed", provider="GOOGLE", status=r.status_code, body=r.text[:200])
+            return None, r.status_code
+        data = r.json()
+        text = data.get("candidates", [{}])[0].get("content", {}).get("parts", [{}])[0].get("text", "")
+        return text or None, r.status_code
+
+
+async def _call_openrouter_vision(
+    api_key: str,
+    query_b64: str,
+    query_mime: str,
+    batch: list[dict[str, Any]],
+    product_images: list[bytes | None],
+) -> tuple[str | None, int]:
+    """Call Gemini 2.5 Flash Vision via OpenRouter OpenAI-compatible multimodal endpoint."""
+    import httpx
+
+    content: list[dict[str, Any]] = [
+        {"type": "text", "text": "Query image (image 0):"},
+        {"type": "image_url", "image_url": {"url": f"data:{query_mime};base64,{query_b64}"}},
+    ]
+    for idx, (prod, img_bytes) in enumerate(zip(batch, product_images)):
+        if img_bytes:
+            mime = _guess_image_mime(img_bytes)
+            b64 = base64.b64encode(img_bytes).decode()
+            content.append({"type": "text", "text": f"[{idx + 1}] {prod.get('name', 'Product')}"})
+            content.append({"type": "image_url", "image_url": {"url": f"data:{mime};base64,{b64}"}})
+        else:
+            content.append({"type": "text", "text": f"[{idx + 1}] {prod.get('name', 'unknown')} (no image)"})
+    content.append({"type": "text", "text": _RERANK_VISUAL_PROMPT})
+
+    async with httpx.AsyncClient(timeout=35) as c:
+        r = await c.post(
+            "https://openrouter.ai/api/v1/chat/completions",
+            headers={
+                "Authorization": f"Bearer {api_key}",
+                "HTTP-Referer": "https://maxp.online",
+                "X-Title": "MaxP Visual Product Search",
+            },
+            json={
+                "model": "google/gemini-2.5-flash",
+                "messages": [{"role": "user", "content": content}],
+                "temperature": 0.1,
+                "max_tokens": 1024,
+            },
+        )
+        if not r.is_success:
+            logger.warning("rerank_vision_api_failed", provider="OPENROUTER", status=r.status_code, body=r.text[:200])
+            return None, r.status_code
+        data = r.json()
+        msg = (data.get("choices") or [{}])[0].get("message", {})
+        raw_content = msg.get("content")
+        if isinstance(raw_content, list):
+            text = "".join(str(p.get("text") or "") for p in raw_content if isinstance(p, dict))
+        else:
+            text = str(raw_content or "")
+        return text or None, r.status_code
+
+
 async def _score_vision_batch(
     query_image_bytes: bytes,
     mime_type: str | None,
     batch: list[dict[str, Any]],
-    api_key: str,
+    google_key: str | None,
     base_url: str | None,
 ) -> bool:
-    """Score one batch (<=16) of catalog candidates against the query image via Gemini Flash Vision."""
+    """Score one batch (<=16) of catalog candidates against the query image via Vision (Google -> OpenRouter)."""
+    global _google_vision_cooldown_until
+    import hashlib
     import httpx
     import json as _json
     import re
+    from src.llm.key_resolver import get_active_key
 
     async def _dl(url: str) -> bytes | None:
         if not url:
@@ -648,50 +766,37 @@ async def _score_vision_batch(
     urls = [p.get("image_url", "") for p in batch]
     product_images = await asyncio.gather(*[_dl(u) for u in urls])
 
-    parts: list[dict[str, Any]] = [
-        {"text": "Query image (image 0):"},
-        {
-            "inlineData": {
-                "mimeType": mime_type or "image/jpeg",
-                "data": base64.b64encode(query_image_bytes).decode(),
-            }
-        },
-    ]
-    for idx, (prod, img_bytes) in enumerate(zip(batch, product_images)):
-        if img_bytes:
-            parts.append({"text": f"[{idx + 1}] {prod.get('name', 'Product')}"})
-            parts.append({
-                "inlineData": {
-                    "mimeType": "image/jpeg",
-                    "data": base64.b64encode(img_bytes).decode(),
-                }
-            })
-        else:
-            parts.append({"text": f"[{idx + 1}] {prod.get('name', 'unknown')} (no image)"})
+    # Exact byte-identical catalog photo match (zero latency / zero token cost)
+    q_hash = hashlib.sha256(query_image_bytes).digest()
+    exact_hits = 0
+    for prod, img_bytes in zip(batch, product_images):
+        if img_bytes and hashlib.sha256(img_bytes).digest() == q_hash:
+            prod.pop("_needs_vision_score", None)
+            prod["score"] = 1.0
+            prod["rerank"] = True
+            exact_hits += 1
+    if exact_hits:
+        return True
 
-    parts.append({"text": _RERANK_VISUAL_PROMPT})
+    query_mime = mime_type or _guess_image_mime(query_image_bytes)
+    query_b64 = base64.b64encode(query_image_bytes).decode()
 
-    url = "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent"
     logger.debug("rerank_vision_start", candidate_count=len(batch), has_base_url=bool(base_url))
+    text: str | None = None
     try:
-        async with httpx.AsyncClient(timeout=30) as c:
-            r = await c.post(
-                url,
-                headers={"x-goog-api-key": api_key},
-                json={
-                    "contents": [{"role": "user", "parts": parts}],
-                    "generationConfig": {"temperature": 0.1, "maxOutputTokens": 1024, "response_mime_type": "application/json"},
-                },
-            )
-            logger.debug("rerank_vision_response", status=r.status_code)
-            if not r.is_success:
-                logger.warning("rerank_vision_api_failed", status=r.status_code, body=r.text[:200])
-                return False
-            data = r.json()
-            text = data.get("candidates", [{}])[0].get("content", {}).get("parts", [{}])[0].get("text", "")
-            logger.debug("rerank_vision_completed", preview=text[:120])
-            if not text:
-                return False
+        now_m = time.monotonic()
+        if google_key and now_m >= _google_vision_cooldown_until:
+            text, status = await _call_google_vision(google_key, query_b64, query_mime, batch, product_images)
+            if status == 429:
+                _google_vision_cooldown_until = time.monotonic() + _GOOGLE_VISION_COOLDOWN_SECONDS
+
+        if not text:
+            openrouter_key = await get_active_key("OPENROUTER")
+            if openrouter_key:
+                text, _ = await _call_openrouter_vision(openrouter_key, query_b64, query_mime, batch, product_images)
+
+        if not text:
+            return False
 
         match = re.search(r"\{[\s\S]*\}", text)
         if not match:
@@ -731,17 +836,14 @@ async def _rerank_visual(
     from src.config import get_settings
     from src.llm.key_resolver import get_active_key
 
-    api_key = await get_active_key("GOOGLE")
-    if not api_key:
-        return results
-
+    google_key = await get_active_key("GOOGLE")
     _settings = get_settings()
     base_url = _settings.maxp_api_url.rstrip("/") if _settings.maxp_api_url else None
 
     batch_size = 16
     batches = [candidates[i:i + batch_size] for i in range(0, len(candidates), batch_size)]
     outcomes = await asyncio.gather(
-        *[_score_vision_batch(query_image_bytes, mime_type, batch, api_key, base_url) for batch in batches]
+        *[_score_vision_batch(query_image_bytes, mime_type, batch, google_key, base_url) for batch in batches]
     )
     if not any(outcomes):
         return results
