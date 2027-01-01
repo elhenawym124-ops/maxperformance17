@@ -1377,7 +1377,9 @@ def _compact_for_llm(result: Any, tool_name: str = "") -> Any:
     try:
         from src.agents.compactor import ToolResultCompactor
 
-        compacted = ToolResultCompactor.compact(result, tool_name=tool_name)
+        # A skill and its files are instructions: the agent opened them to read them, not to keep the two ends.
+        whole = canonical_tool_name(tool_name) in _SKILL_LOADER_TOOLS
+        compacted = result if whole else ToolResultCompactor.compact(result, tool_name=tool_name)
         # Token budget (not a char chop): the note tells the model how to narrow
         # the call instead of leaving it to guess what was dropped.
         return ToolResultCompactor.enforce_budget(compacted, tool_name=tool_name)

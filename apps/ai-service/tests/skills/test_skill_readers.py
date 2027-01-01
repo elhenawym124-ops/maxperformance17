@@ -7,8 +7,8 @@ from types import SimpleNamespace
 import pytest
 
 from src.pipeline.context import PipelineContext
-from src.pipeline.stages.skills_pipeline import _execute_one_tool
-from src.skills.integration import SKILL_TOOLS
+from src.pipeline.stages.skills_pipeline import _compact_for_llm, _execute_one_tool
+from src.skills.integration import _SKILLS_ROOT, SKILL_TOOLS
 from src.skills.scope import skill_scope
 from src.tools.registry import get_all_tools, get_skill_registry
 
@@ -31,6 +31,23 @@ def test_the_chat_can_build_the_input_of_every_tool():
 async def test_an_agent_opens_its_own_skill_and_its_files():
     assert "# Skill:" in (await _run("load_skill", skill_id="channel-listing"))["result"]
     assert "ممنوع بيعه" in (await _run("read_skill_resource", skill_id="channel-listing", resource_name="amazon.md"))["result"]
+
+
+@pytest.mark.asyncio
+async def test_the_model_reads_the_whole_file_and_the_whole_skill():
+    """Long text answers are cut to their two ends, and the image rules of noon are in the middle of its file."""
+    opened = await _run("read_skill_resource", skill_id="channel-listing", resource_name="noon.md")
+    assert _compact_for_llm(opened["result"], tool_name="read_skill_resource") == opened["result"]
+    assert "JPEG/JPG" in opened["result"]
+    skill = (await _run("load_skill", skill_id="channel-listing"))["result"]
+    assert _compact_for_llm(skill, tool_name="load_skill") == skill
+    assert len(_compact_for_llm("x" * 5000, tool_name="web_search")) < 1200  # the others are still cut
+
+
+def test_no_skill_file_is_too_big_to_be_read_whole():
+    for file in _SKILLS_ROOT.glob("*/**/*.md"):
+        text = file.read_text(encoding="utf-8")
+        assert _compact_for_llm(text, tool_name="read_skill_resource") == text, f"{file} is over the limit: split it"
 
 
 @pytest.mark.asyncio
