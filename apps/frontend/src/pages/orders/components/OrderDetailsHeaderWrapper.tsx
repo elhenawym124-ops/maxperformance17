@@ -16,7 +16,6 @@ export interface OrderDetailsHeaderWrapperProps {
   saveChanges: () => Promise<void> | void;
   handlePrintInvoice: () => void;
   handlePrintPreparationSlip: () => void;
-  setShowTicketModal: (show: boolean) => void;
   isMerchant: boolean;
   canUpdateOrderStatus: boolean;
   currentStatusConfig: any;
@@ -43,7 +42,6 @@ export const OrderDetailsHeaderWrapper: React.FC<OrderDetailsHeaderWrapperProps>
   saveChanges,
   handlePrintInvoice,
   handlePrintPreparationSlip,
-  setShowTicketModal,
   isMerchant,
   canUpdateOrderStatus,
   currentStatusConfig,
@@ -95,7 +93,6 @@ export const OrderDetailsHeaderWrapper: React.FC<OrderDetailsHeaderWrapperProps>
       onSave={saveChanges}
       onPrint={handlePrintInvoice}
       onPrintPreparationSlip={handlePrintPreparationSlip}
-      onOpenTicket={() => setShowTicketModal(true)}
       onBack={() => navigate("/orders")}
       canEditOrder={canEditOrderDetails}
       canPrintPreparationSlip={!isMerchant}

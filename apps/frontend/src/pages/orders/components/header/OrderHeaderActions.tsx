@@ -8,11 +8,11 @@ import {
   CreditCard,
   Calendar,
   Truck,
-  Ticket,
   ArrowLeftRight,
   XCircle,
 } from "lucide-react";
 import { WhatsAppIcon } from "../../../../components/icons/brands";
+import OrderTicketButton from "../../tickets/OrderTicketButton";
 import type { OrderDetailsType } from "../../types";
 
 export interface OrderHeaderActionsProps {
@@ -24,7 +24,6 @@ export interface OrderHeaderActionsProps {
   onSave: () => void;
   onPrint: () => void;
   onPrintPreparationSlip: () => void;
-  onOpenTicket?: () => void;
   canEditOrder?: boolean;
   canPrintPreparationSlip?: boolean;
   whatsappChatUrl?: string | null;
@@ -47,7 +46,6 @@ export const OrderHeaderActions: React.FC<OrderHeaderActionsProps> = ({
   onSave,
   onPrint,
   onPrintPreparationSlip,
-  onOpenTicket,
   canEditOrder = true,
   canPrintPreparationSlip = true,
   whatsappChatUrl,
@@ -156,24 +154,13 @@ export const OrderHeaderActions: React.FC<OrderHeaderActionsProps> = ({
             </button>
           )}
 
-          {onOpenTicket && (
-            <button
-              type="button"
-              onClick={onOpenTicket}
-              aria-label={String(
-                t("orderDetails.supportTickets", { defaultValue: "تذاكر الدعم" })
-              )}
-              className="inline-flex items-center justify-center sm:justify-start gap-1.5 h-9 w-9 sm:h-auto sm:w-auto sm:px-3 sm:py-2 border border-warning/30 text-xs sm:text-sm font-medium rounded-xl text-warning dark:text-warning bg-warning/10 hover:bg-warning/20 whitespace-nowrap shrink-0 transition active:scale-97 shadow-xs"
-              title="فتح أو متابعة تذاكر الدعم لهذا الطلب"
-            >
-              <Ticket className="h-4 w-4 shrink-0 text-warning dark:text-warning" />
-              <span className="sr-only sm:not-sr-only">
-                {t("orderDetails.supportTickets", {
-                  defaultValue: "تذاكر الدعم",
-                })}
-              </span>
-            </button>
-          )}
+          <OrderTicketButton
+            orderRef={order.orderNumber}
+            orderLabel={order.orderNumber}
+            source="STAFF"
+            iconOnlyOnPhone
+            className="inline-flex items-center justify-center sm:justify-start gap-1.5 h-9 w-9 sm:h-auto sm:w-auto sm:px-3 sm:py-2 border border-warning/30 text-xs sm:text-sm font-medium rounded-xl text-warning dark:text-warning bg-warning/10 hover:bg-warning/20 whitespace-nowrap shrink-0 transition active:scale-97 shadow-xs"
+          />
 
           {whatsappChatUrl && (
             <Link

@@ -9,6 +9,7 @@ import { InOrderCompany } from "../../components/orders/InOrderCompany";
 import OrderCallTimeline from "../../components/orders/OrderCallTimeline";
 import { OrderDetailsModalsHost } from "./components/OrderDetailsModalsHost";
 import OrderPreparationRequestBanner from "./components/OrderPreparationRequestBanner";
+import OrderTicketsStrip from "./tickets/OrderTicketsStrip";
 import { useOrderPrepRequests } from "./preparation/requests/useOrderPrepRequests";
 import { OrderDetailsNotFound } from "./components/OrderDetailsNotFound";
 import { useOrderDetailsController } from "./hooks/useOrderDetailsController";
@@ -128,6 +129,7 @@ export const OrderDetails: React.FC = () => {
           await prepRequests.refetch();
         }}
       />
+      {!isMerchant && <OrderTicketsStrip orderNumber={order.orderNumber} />}
       {/* Header */}
       <OrderDetailsHeaderWrapper
         order={order}
@@ -140,7 +142,6 @@ export const OrderDetails: React.FC = () => {
         saveChanges={saveChanges}
         handlePrintInvoice={unlessHeld(handlePrintInvoice)}
         handlePrintPreparationSlip={unlessHeld(handlePrintPreparationSlip)}
-        setShowTicketModal={setShowTicketModal}
         isMerchant={isMerchant}
         canUpdateOrderStatus={canUpdateOrderStatus}
         currentStatusConfig={currentStatusConfig}

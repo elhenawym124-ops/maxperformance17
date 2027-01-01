@@ -216,6 +216,7 @@ export const CustomerPanel: React.FC<CustomerPanelProps> = ({
             profile={profile}
             contactId={conversation.contactId}
             companyId={conversation.companyId}
+            conversationId={conversation.id}
           />
         ) : activeTab === 'timeline' ? (
           <CustomerTimelineTab profile={profile} />

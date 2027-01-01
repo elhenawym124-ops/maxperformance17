@@ -21829,5 +21829,114 @@
     "please_activate_dc67": "يرجى تفعيل المزامنة أولاً من الإعدادات",
     "msg_3a63": "تم بدء المزامنة بنجاح",
     "msg_56af": "فشل بدء المزامنة"
+  },
+  "orderTickets": {
+    "title": "Order tickets",
+    "ticket": "Ticket",
+    "newTicket": "New ticket",
+    "openTicket": "Open ticket",
+    "order": "Order",
+    "views": {
+      "mine": "Mine",
+      "late": "Late",
+      "waiting": "Waiting",
+      "open": "Open",
+      "solved": "Solved"
+    },
+    "kinds": {
+      "LATE": "Late shipment",
+      "EXCHANGE": "Size or exchange",
+      "DAMAGED": "Damaged or missing",
+      "RETURN": "Return",
+      "COURIER": "Courier problem",
+      "MONEY": "Money problem",
+      "OTHER": "Other problem"
+    },
+    "status": {
+      "NEW": "New",
+      "WORKING": "In progress",
+      "WAITING": "Waiting",
+      "SOLVED": "Solved"
+    },
+    "waitingFor": {
+      "CUSTOMER": "the customer",
+      "CARRIER": "the carrier",
+      "WAREHOUSE": "the warehouse"
+    },
+    "waitingOn": "Waiting for {{name}}",
+    "allKinds": "All problems",
+    "search": "Order number, customer name or phone",
+    "dueIn": "{{time}} left",
+    "lateBy": "{{time}} late",
+    "minutes": "{{n}} min",
+    "hours": "{{n}} h",
+    "days": "{{n}} d",
+    "owner": "Owner",
+    "noOwner": "No owner",
+    "due": "Due",
+    "problem": "Problem",
+    "details": "Details",
+    "orderNumber": "Order number",
+    "create": "Open ticket",
+    "cancel": "Back",
+    "save": "Save",
+    "created": "Ticket opened",
+    "added": "This problem already has an open ticket, your details were added to it",
+    "notePlaceholder": "Write a note",
+    "addNote": "Add",
+    "actions": {
+      "start": "Start",
+      "exchange": "Exchange",
+      "return": "Return",
+      "carrier": "Contact carrier",
+      "chat": "Reply to customer",
+      "wait": "Wait for an answer",
+      "solve": "Solved",
+      "reopen": "Reopen",
+      "back": "Answer received"
+    },
+    "solveTitle": "How was it solved?",
+    "returnTitle": "Return this order",
+    "returnReason": "Reason",
+    "returnCreated": "Return recorded",
+    "links": {
+      "RETURN": "Return",
+      "EXCHANGE": "Exchange order",
+      "CARRIER": "Carrier ticket"
+    },
+    "returnState": {
+      "PENDING": "Waiting for review",
+      "APPROVED": "Approved",
+      "REJECTED": "Rejected",
+      "COMPLETED": "Completed"
+    },
+    "events": {
+      "CREATED": "{{name}} opened the ticket",
+      "NOTE": "{{name}}",
+      "STATUS_WORKING": "{{name}} started working",
+      "STATUS_WAITING": "{{name}}: waiting for {{who}}",
+      "ASSIGNED": "{{name}} gave the ticket to {{who}}",
+      "DUE": "{{name}} moved the due time to {{date}}",
+      "LINK_RETURN": "A return was recorded",
+      "LINK_EXCHANGE": "An exchange order was made",
+      "LINK_CARRIER": "A ticket was opened with the carrier",
+      "SOLVED": "{{name}} closed the ticket",
+      "REOPENED": "{{name}} reopened the ticket"
+    },
+    "empty": {
+      "mine": "No tickets on you",
+      "late": "No late tickets",
+      "waiting": "No tickets waiting",
+      "open": "No open tickets",
+      "solved": "No solved tickets yet",
+      "search": "No results"
+    },
+    "pick": "Pick a ticket from the list",
+    "loadFailed": "Tickets did not load",
+    "retry": "Try again",
+    "failed": "It did not work, try again",
+    "more": "Show more",
+    "backToList": "Back to the list",
+    "call": "Call"
   }
 }

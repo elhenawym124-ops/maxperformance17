@@ -28,8 +28,11 @@ const findOrder = async (prisma, companyId, ref) => {
     where: { companyId, OR: [{ id: key }, { orderNumber: key }] },
     select: { id: true, orderNumber: true, assignedTo: true, conversationId: true },
   });
-  if (!order) throw fail('الطلب مش موجود', 404);
-  return order;
+  if (order) return order;
+  const guest = key && await prisma.guestOrder.findFirst({
+    where: { companyId, OR: [{ id: key }, { orderNumber: key }] }, select: { id: true },
+  });
+  throw fail(guest ? 'الطلب ده لسه ما اتسجلش كأوردر كامل' : 'الطلب مش موجود', 404);
 };
 
 /** One writer at a time in a company: two tickets must not take one number, nor one problem two tickets. */

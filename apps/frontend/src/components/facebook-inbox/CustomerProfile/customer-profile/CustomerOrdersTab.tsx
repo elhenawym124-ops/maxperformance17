@@ -17,6 +17,7 @@ import { getOrderStatusTheme } from "./styles";
 import { CustomerOrdersPhoneBanner } from "./CustomerOrdersPhoneBanner";
 import { InboxConversation } from "../../../../types/inbox.types";
 import { useRecordCompanyId } from "../../../../contexts/RecordCompany";
+import OrderTicketButton from "../../../../pages/orders/tickets/OrderTicketButton";
 
 interface CustomerOrdersTabProps {
   orders: any[];
@@ -305,6 +306,15 @@ export const CustomerOrdersTab: React.FC<CustomerOrdersTabProps> = ({
                   <span>صفحة الطلب</span>
                 </a>
               </div>
+
+              {order.orderNumber ? (
+                <OrderTicketButton
+                  orderRef={String(order.id || order.orderNumber)}
+                  orderLabel={String(order.orderNumber)}
+                  source="CHAT"
+                  conversationId={conversation?.id}
+                />
+              ) : null}
             </div>
           );
         })

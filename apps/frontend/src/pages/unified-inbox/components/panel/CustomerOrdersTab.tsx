@@ -2,6 +2,7 @@ import React from 'react';
 import { useTranslation } from 'react-i18next';
 import { ShoppingBag } from 'lucide-react';
 import type { CustomerProfile } from '../../types/unifiedInboxTypes';
+import OrderTicketButton from '../../../orders/tickets/OrderTicketButton';
 import {
   formatEgp,
   formatPanelDate,
@@ -13,6 +14,7 @@ interface CustomerOrdersTabProps {
   profile: CustomerProfile | null;
   contactId?: string;
   companyId?: string;
+  conversationId?: string;
 }
 
 interface PanelOrder {
@@ -28,6 +30,7 @@ export const CustomerOrdersTab: React.FC<CustomerOrdersTabProps> = ({
   profile,
   contactId,
   companyId,
+  conversationId,
 }) => {
   /** Opens in the customer's company, whichever one the new tab starts in. */
   const inItsCompany = companyId ? `switchCompany=${encodeURIComponent(companyId)}` : '';
@@ -107,6 +110,14 @@ export const CustomerOrdersTab: React.FC<CustomerOrdersTabProps> = ({
               >
                 {t('unifiedInbox.viewOrder')}
               </button>
+            ) : null}
+            {orderNumber ? (
+              <OrderTicketButton
+                orderRef={orderId ?? String(orderNumber)}
+                orderLabel={String(orderNumber)}
+                source="CHAT"
+                conversationId={conversationId}
+              />
             ) : null}
           </article>
         );
