@@ -5,11 +5,12 @@ every use. This module only asks, and treats any doubt as "no".
 """
 from __future__ import annotations
 
-import os
 from typing import Any
 
 import httpx
 import structlog
+
+from src.config import get_settings
 
 logger = structlog.get_logger(__name__)
 
@@ -30,9 +31,14 @@ async def evaluate_trust_policy(
 
     Never raises: a missing address or token, a timeout or any error means the action waits.
     """
-    base = (os.getenv("MAXP_API_URL") or "").rstrip("/")
-    token = os.getenv("MAXP_SERVICE_TOKEN") or os.getenv("AI_SERVICE_TOKEN") or ""
-    if not base or not token or not company_id or not action_type:
+    if not company_id or not action_type:
+        return None
+    # From the settings, never os.getenv: on the server both live only in the .env file.
+    settings = get_settings()
+    base = settings.maxp_api_url.rstrip("/")
+    token = settings.maxp_service_token
+    if not base or not token:
+        logger.warning("trust_policy_backend_not_configured", action_type=action_type)
         return None
     payload: dict[str, Any] = {
         "actionType": action_type,

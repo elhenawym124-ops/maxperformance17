@@ -103,8 +103,14 @@ describe('a request already waiting for a person', () => {
   });
 
   test('is approved by a policy for that very tool', async () => {
+    mockPolicies = [{ id: 'p', tool: 'report_platform_request', dailyLimit: 25, enabled: true }];
+    expect(await notify('report_platform_request')).toBe(true);
+  });
+
+  test('a cancellation waits even with its own policy: nobody here knows whether staff or a customer asked', async () => {
     mockPolicies = [{ id: 'p', tool: 'order_cancel', dailyLimit: 25, enabled: true }];
-    expect(await notify('order_cancel')).toBe(true);
+    expect(await notify('order_cancel')).toBe(false);
+    expect(mockResume).not.toHaveBeenCalled();
   });
 
   test('a browser action is not judged again by the address it names', async () => {

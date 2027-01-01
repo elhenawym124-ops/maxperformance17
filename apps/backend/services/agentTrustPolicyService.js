@@ -563,6 +563,12 @@ async function evaluatePolicy(
     return { allowed: false };
   }
 
+  // A customer who wants another size or colour has come through as a cancellation: an order is cancelled
+  // unattended only when a known member of staff asked. `/internal/notify` names nobody, so it waits there.
+  if (normTool === 'order_cancel' && (!normRole || normChannel === 'customer')) {
+    return { allowed: false };
+  }
+
   const isCriticalTool = NEVER_AUTO_APPROVE_TOOLS.has(normTool);
   if (isCriticalTool && !allowFullAccessOverride) {
     return { allowed: false };

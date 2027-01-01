@@ -30,7 +30,6 @@ test.each([
   ['returns_request_review', { refund_amount: 1500 }],
   ['ads_manage', { new_daily_budget: 900, current_daily_budget: 5000 }],
   ['ads_bulk', { budget_updates: [{ id: '1', daily_budget: 100 }, { id: '2', daily_budget: 200 }] }],
-  ['order_cancel', { order_number: '9000', reason: 'x' }],
   ['report_platform_request', { title: 'مشكلة ربط', summary: 'تفاصيل' }],
 ])('approves %s within the ceiling', async (tool, args) => {
   expect(await allowed(tool, args)).toBe(true);
@@ -46,6 +45,15 @@ test.each([
   ['agency_client_update', { base_retainer: 20000 }],
 ])('leaves %s above the ceiling to a person', async (tool, args) => {
   expect(await allowed(tool, args)).toBe(false);
+});
+
+test('cancels an order unattended only when a known member of staff asked', async () => {
+  const ask = (evalOpts) => allowed('order_cancel', { order_number: '9000', reason: 'x' }, null, {}, evalOpts);
+  expect(await ask({ actorRole: 'OWNER', channelType: 'owner_studio' })).toBe(true);
+  expect(await ask({ channelType: 'customer' })).toBe(false);
+  expect(await ask({ actorRole: 'OWNER', channelType: 'customer' })).toBe(false);
+  expect(await ask({ channelType: 'owner_studio' })).toBe(false);
+  expect(await ask({})).toBe(false); // /internal/notify names nobody
 });
 
 test('leaves a refund that names no amount to a person: it is the whole order', async () => {

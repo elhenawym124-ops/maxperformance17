@@ -1099,6 +1099,11 @@ async def _run_under_trust_policy(
     # A preview never writes, and MCP actions cannot run through approvals at all.
     if _is_customer_preview(ctx) or getattr(ctx, "dry_run", False) or canonical.startswith("mcp_"):
         return None
+    # A customer who wants another size or colour has come through as a cancellation, so an order is
+    # cancelled unattended only when a signed-in member of staff asked. The backend refuses it too, but
+    # a deploy restarts this service minutes before the backend.
+    if canonical == "order_cancel" and not asker:
+        return None
 
     from src.pipeline.trust_policy import evaluate_trust_policy
 

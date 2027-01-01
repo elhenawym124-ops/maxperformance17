@@ -444,6 +444,41 @@ async def test_trust_policy_runs_the_write_tool_in_the_same_turn(monkeypatch):
 
 
 @pytest.mark.asyncio
+@pytest.mark.parametrize("channel", ["WHATSAPP", "messenger", "a_channel_nobody_listed", "scheduler"])
+async def test_a_cancellation_no_staff_member_asked_for_waits_whatever_the_policy_says(monkeypatch, channel):
+    """A customer who wants another size has come through as a cancellation: a person decides."""
+    asked = _policy(monkeypatch, "pol_1")
+    run = _gateway(monkeypatch, {"status": "success", "result": {"success": True}})
+    ctx = _open_ctx(channel=channel, agent_config={})
+    ctx.customer_id = "cust_1"
+
+    result = await _execute_one_tool(
+        ctx, _write_registry(AsyncMock(), "order_cancel"), _tool_call("order_cancel", {"order_number": "1", "reason": "مقاس تاني"})
+    )
+
+    assert result["status"] == "awaiting_approval"
+    asked.assert_not_awaited()
+    run.assert_not_awaited()
+
+
+@pytest.mark.asyncio
+async def test_a_cancellation_a_signed_in_person_asked_for_follows_the_policy(monkeypatch):
+    from src.tools.gateway import ToolResultStatus
+
+    asked = _policy(monkeypatch, "pol_1")
+    _gateway(monkeypatch, {"status": ToolResultStatus.SUCCESS, "result": {"success": True}})
+    ctx = _open_ctx(channel="dashboard", agent_config={})
+    ctx.customer_id = "user_1"
+
+    result = await _execute_one_tool(
+        ctx, _write_registry(AsyncMock(), "order_cancel"), _tool_call("order_cancel", {"order_number": "1", "reason": "x"})
+    )
+
+    assert result["status"] == "success"
+    assert asked.await_args.kwargs["actor_user_id"] == "user_1"
+
+
+@pytest.mark.asyncio
 async def test_without_a_trust_policy_the_write_tool_still_waits(monkeypatch):
     asked = _policy(monkeypatch, None)
     func = AsyncMock(side_effect=AssertionError("must not execute"))

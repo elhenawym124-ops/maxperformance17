@@ -29,6 +29,20 @@ def _backend(monkeypatch, handler):
     return seen
 
 
+@pytest.fixture
+def only_in_env_file(monkeypatch, tmp_path):
+    """The server as it is: address and token stand in the .env file, not in the process environment."""
+    from src.config import get_settings
+
+    for name in ("MAXP_API_URL", "MAXP_SERVICE_TOKEN", "AI_SERVICE_TOKEN"):
+        monkeypatch.delenv(name, raising=False)
+    (tmp_path / ".env").write_text("MAXP_API_URL=https://backend.example/\nMAXP_SERVICE_TOKEN=from-the-file\n", encoding="utf-8")
+    monkeypatch.chdir(tmp_path)
+    get_settings.cache_clear()
+    yield
+    get_settings.cache_clear()
+
+
 async def _ask(evaluate, **over):
     return await evaluate(
         **{"company_id": "comp1", "action_type": "discount_create", "action_args": {"discount_percent": 10}, "agent_id": "agent_1", **over}
@@ -77,17 +91,30 @@ async def test_a_dead_backend_means_wait(evaluate, monkeypatch):
 
 
 @pytest.mark.asyncio
+async def test_address_and_token_from_the_env_file_are_enough(evaluate, only_in_env_file, monkeypatch):
+    """Read with os.getenv they were missing on the server, so every saved policy was silently ignored."""
+    seen = _backend(monkeypatch, lambda request: httpx.Response(200, json={"success": True, "allowed": True, "policyId": "pol_9"}))
+
+    assert await _ask(evaluate) == "pol_9"
+    assert str(seen[0].url) == "https://backend.example/api/v1/agent/approvals/internal/evaluate"
+    assert seen[0].headers["authorization"] == "Bearer from-the-file"
+
+
+@pytest.mark.asyncio
 async def test_no_address_or_token_never_calls_out(evaluate, monkeypatch):
+    from types import SimpleNamespace
+
+    import src.pipeline.trust_policy as trust_policy
+
     seen = _backend(monkeypatch, lambda request: httpx.Response(200, json={"allowed": True, "policyId": "pol_9"}))
-    monkeypatch.delenv("MAXP_SERVICE_TOKEN", raising=False)
-    monkeypatch.delenv("AI_SERVICE_TOKEN", raising=False)
+    monkeypatch.setattr(trust_policy, "get_settings", lambda: SimpleNamespace(maxp_api_url="http://x", maxp_service_token=""))
 
     assert await _ask(evaluate) is None
     assert seen == []
 
 
 @pytest.mark.asyncio
-async def test_a_new_draft_tells_the_backend_which_agent_asked(monkeypatch):
+async def test_a_new_draft_tells_the_backend_which_agent_asked(only_in_env_file, monkeypatch):
     """Without the agent, a trust policy saved for one agent never matches at the backend."""
     import asyncio
     import json
@@ -111,6 +138,7 @@ async def test_a_new_draft_tells_the_backend_which_agent_asked(monkeypatch):
         await asyncio.sleep(0.01)
 
     assert seen[0].url.path == "/api/v1/agent/approvals/internal/notify"
+    assert seen[0].headers["authorization"] == "Bearer from-the-file"
     assert json.loads(seen[0].read())["agentId"] == "agent_1"
 
 

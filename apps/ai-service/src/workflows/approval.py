@@ -3,7 +3,6 @@ from __future__ import annotations
 import asyncio
 import hashlib
 import json
-import os
 from datetime import UTC, datetime, timedelta
 from typing import Any
 
@@ -12,6 +11,7 @@ import structlog
 from agent_framework import Content, WorkflowCheckpoint
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from src.config import get_settings
 from src.db.repo.approval_repo import APPROVAL_TTL_HOURS, ApprovalRepository
 from src.pipeline.agent_scope import asking_user, asking_user_scope
 from src.pipeline.context import PipelineContext
@@ -94,9 +94,12 @@ def _fire_created_notification(
     """
 
     async def _post() -> None:
-        base = (os.getenv("MAXP_API_URL") or "").rstrip("/")
-        token = os.getenv("MAXP_SERVICE_TOKEN") or os.getenv("AI_SERVICE_TOKEN") or ""
+        # From the settings, never os.getenv: on the server both live only in the .env file.
+        settings = get_settings()
+        base = settings.maxp_api_url.rstrip("/")
+        token = settings.maxp_service_token
         if not base or not token:
+            logger.warning("approval_notification_backend_not_configured", draft_id=draft_id)
             return
         try:
             async with httpx.AsyncClient(timeout=4.0) as client:
