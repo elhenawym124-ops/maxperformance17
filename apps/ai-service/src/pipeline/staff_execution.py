@@ -6,7 +6,8 @@ below in the prompt, a directive after tool results that says "go on" rather tha
 that stops early, and a plan that outlives the turn.
 
 Nothing here widens what an agent may do. After the check the agent follows its own suggestion, not a request, so for the
-rest of the turn actions that run without a card are refused and the others always show one, saved approvals included.
+rest of the turn actions that never show a card are refused. The others keep the owner's rules: a card, or an approval
+the owner saved.
 """
 
 from __future__ import annotations

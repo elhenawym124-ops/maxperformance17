@@ -222,8 +222,6 @@ def _is_customer_run(ctx: PipelineContext) -> bool:
 
 def _agent_open_mode(ctx: PipelineContext) -> bool:
     """True when this agent's config lets write tools run without approval."""
-    if getattr(ctx, "finish_checked", False):
-        return False  # the agent's own suggestion, see staff_execution
     agent = getattr(ctx, "agent", None)
     config = getattr(agent, "config", None) or {}
     if isinstance(config, dict):
@@ -749,7 +747,7 @@ async def _execute_one_tool(ctx: PipelineContext, registry: Any, tc: dict) -> di
                 and not agency_decision.get("auto_execute")
             )
             agency_fallback_reason = agency_decision.get("fallback_reason")
-            if agency_decision.get("auto_execute") and not getattr(ctx, "finish_checked", False):
+            if agency_decision.get("auto_execute"):
                 logger.info(
                     "agency_action_auto_approved",
                     name=canonical_name,
@@ -1136,9 +1134,6 @@ async def _run_under_trust_policy(
     canonical = canonical_tool_name(func_name)
     # A preview never writes, and MCP actions cannot run through approvals at all.
     if _is_customer_preview(ctx) or getattr(ctx, "dry_run", False) or canonical.startswith("mcp_"):
-        return None
-    # Saved approvals cover what people ask for, not the agent's own suggestion (staff_execution).
-    if getattr(ctx, "finish_checked", False):
         return None
     # A customer who wants another size or colour has come through as a cancellation, so an order is
     # cancelled unattended only when a signed-in member of staff asked. The backend refuses it too, but

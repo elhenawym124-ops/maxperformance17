@@ -198,14 +198,14 @@ async def test_after_the_check_nothing_runs_that_has_no_card(drive, tool):
     assert ctx.final_reply == "محتاج كلمتك قبل ما أبعتله."
 
 
-async def test_after_the_check_a_saved_approval_does_not_apply(drive, monkeypatch):
-    policy = AsyncMock(return_value="pol_1")
-    monkeypatch.setattr("src.pipeline.trust_policy.evaluate_trust_policy", policy)
+@pytest.mark.parametrize(("policy_id", "status"), [(None, "awaiting_approval"), ("pol_1", "success")])
+async def test_after_the_check_a_gated_action_keeps_the_owners_rules(drive, monkeypatch, policy_id, status):
+    monkeypatch.setattr("src.pipeline.trust_policy.evaluate_trust_policy", AsyncMock(return_value=policy_id))
+    monkeypatch.setattr("src.tools.gateway.gateway.execute", AsyncMock(return_value={"status": "success", "result": {"success": True}}))
     ctx, _, func = await drive([
-        _turn(tool="order_summary"), _turn("الطلب متأخر. تحب ألغيه؟"), _turn(tool="order_cancel", order_number="1"), _turn("جهزته لموافقتك."),
+        _turn(tool="order_summary"), _turn("فيه خصم ناقص. تحب أجهزه؟"), _turn(tool="discount_create", discount_percent=10), _turn("تم."),
     ])
-    policy.assert_not_awaited()
-    assert ctx.executed_tools[-1]["status"] == "awaiting_approval" and func.await_count == 1
+    assert ctx.executed_tools[-1]["status"] == status and func.await_count == 1
 
 
 async def test_what_the_person_asked_for_still_runs(drive):
