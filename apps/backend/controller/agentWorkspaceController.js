@@ -617,14 +617,16 @@ const formatWorkspaceOrderRecord = (order, isGuest, assignedAt, assignedTo = nul
           meta = v.metadata;
         }
         const attrs = meta.attributeValues || {};
-        const variantColor = extractAttributeValue(attrs, COLOR_ATTR_ALIASES) || v.color || null;
-        const variantSize = extractAttributeValue(attrs, SIZE_ATTR_ALIASES) || (v.size != null ? String(v.size) : null);
+        const shared = variantColorSize(v);
+        const variantColor = extractAttributeValue(attrs, COLOR_ATTR_ALIASES) || v.color || shared.color;
+        const variantSize = extractAttributeValue(attrs, SIZE_ATTR_ALIASES) || (v.size != null ? String(v.size) : null) || shared.size;
         return {
           id: v.id,
           name: v.name,
           sku: v.sku,
           price: parseFloat(v.price || item.product?.price || 0),
           stock: v.stock,
+          trackInventory: v.trackInventory !== false,
           color: variantColor,
           size: variantSize,
           images: v.images,
