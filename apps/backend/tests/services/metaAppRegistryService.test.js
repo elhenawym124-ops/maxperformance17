@@ -149,6 +149,23 @@ describe('metaAppRegistryService', () => {
     });
   });
 
+  test('getDefaultSignupAppKey reads the app marked for new companies, without touching the tables', async () => {
+    const mockPrisma = {
+      $queryRawUnsafe: jest.fn().mockResolvedValue([{ key: 'Growth' }]),
+      $executeRawUnsafe: jest.fn(),
+    };
+    jest.spyOn(sharedDatabase, 'getSharedPrismaClient').mockReturnValue(mockPrisma);
+
+    await expect(metaAppRegistry.getDefaultSignupAppKey()).resolves.toBe('growth');
+    expect(mockPrisma.$executeRawUnsafe).not.toHaveBeenCalled();
+
+    mockPrisma.$queryRawUnsafe.mockResolvedValue([]);
+    await expect(metaAppRegistry.getDefaultSignupAppKey()).resolves.toBe('primary');
+
+    mockPrisma.$queryRawUnsafe.mockRejectedValue(new Error('down'));
+    await expect(metaAppRegistry.getDefaultSignupAppKey()).resolves.toBe('primary');
+  });
+
   test('featureRequiresGrowth gates features with Arabic message and REAUTH_REQUIRED', () => {
     const gated = metaAppRegistry.featureRequiresGrowth('growth_ad_management', 'primary');
     expect(gated.allowed).toBe(false);

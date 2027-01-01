@@ -14,6 +14,7 @@ const { getSharedPrismaClient } = require('./sharedDatabase');
 const WhatsAppAiReplyPolicyService = require('./whatsapp/WhatsAppAiReplyPolicyService');
 const agencyMetaSync = require('./agencyMetaSyncService');
 const FacebookAdsService = require('./facebookAdsService');
+const { getDefaultSignupAppKey } = require('./metaAppRegistryService');
 
 const ALLOWED_AGENCY_ROLES = new Set(['OWNER', 'COMPANY_ADMIN', 'MANAGER', 'SUPER_ADMIN']);
 
@@ -615,6 +616,7 @@ async function provisionClientWorkspace({
     const createdCompany = await prisma.company.create({
       data: {
         name: client.name,
+        facebookAppKey: await getDefaultSignupAppKey(),
         slug,
         email,
         phone: client.phone || null,

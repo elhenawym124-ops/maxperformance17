@@ -6,6 +6,7 @@
 const { getSharedPrismaClient } = require('../services/sharedDatabase');
 const { generateUniqueCompanySlug, ensureCompanySlug } = require('../utils/companySlug');
 const { generateUniqueCompanyPublicCode } = require('../utils/companyPublicCode');
+const { getDefaultSignupAppKey } = require('../services/metaAppRegistryService');
 
 /**
  * Get all companies where the current user is OWNER
@@ -792,6 +793,8 @@ const createOwnerCompany = async (req, res) => {
             });
         }
 
+        const facebookAppKey = await getDefaultSignupAppKey();
+
         // Create company and link user in a transaction
         let result;
         for (let attempt = 0; attempt < 3; attempt += 1) {
@@ -807,6 +810,7 @@ const createOwnerCompany = async (req, res) => {
                     const newCompany = await tx.company.create({
                         data: {
                             name,
+                            facebookAppKey,
                             slug,
                             publicCode,
                             email,

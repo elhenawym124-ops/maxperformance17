@@ -6,6 +6,7 @@ const { sendBrowserPushToUser } = require('../services/browserPushService');
 const { generateUniqueCompanySlug, ensureCompanySlug } = require('../utils/companySlug');
 const { generateUniqueCompanyPublicCode } = require('../utils/companyPublicCode');
 const { withoutCompanySecrets } = require('../utils/companySecrets');
+const { getDefaultSignupAppKey } = require('../services/metaAppRegistryService');
 const {
     FOLLOW_UP_STATUSES,
     getCompanyFollowUp,
@@ -1414,6 +1415,8 @@ const createNewCompany = async (req, res) => {
             console.warn('Failed to fetch platform default sidebar:', e.message);
         }
 
+        const facebookAppKey = await getDefaultSignupAppKey();
+
         // Create company
         let company;
         for (let attempt = 0; attempt < 3; attempt += 1) {
@@ -1421,6 +1424,7 @@ const createNewCompany = async (req, res) => {
                 company = await getSharedPrismaClient().company.create({
                     data: {
                         name,
+                        facebookAppKey,
                         slug: uniqueSlug,
                         publicCode,
                         email,

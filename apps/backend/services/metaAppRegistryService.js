@@ -291,7 +291,6 @@ async function toggleAppStatus(key, isActive) {
  */
 async function getDefaultSignupAppKey() {
   try {
-    await ensureSchema();
     const prisma = getPrismaClient();
     if (!prisma?.$queryRawUnsafe) return PRIMARY_APP_KEY;
 

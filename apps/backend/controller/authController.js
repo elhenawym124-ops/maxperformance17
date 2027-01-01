@@ -19,6 +19,7 @@ const businessSpecialtyService = require('../services/businessSpecialtyService')
 const { filterActiveCompanyAppSlugs, isCompanyAppInstallationValid, resolveEffectiveCompanyAppStatus } = require('../middleware/checkAppAccess');
 const { roleInCompany } = require('../utils/merchantAccountScope');
 const { removeAllDeviceTokens } = require('../services/firebaseMessagingService');
+const { getDefaultSignupAppKey } = require('../services/metaAppRegistryService');
 const normalizeEmail = (value = '') => value.trim().toLowerCase();
 
 const sanitizeInstalledApps = (rawInstalledApps = [], company = null) => {
@@ -396,12 +397,15 @@ const register = async (req, res) => {
       sidebarSettings: defaultSidebarSections,
     };
 
+    const facebookAppKey = await getDefaultSignupAppKey();
+
     let company;
     for (let attempt = 0; attempt < 3; attempt += 1) {
       try {
         company = await prisma.company.create({
           data: {
             name: trimmedCompanyName,
+            facebookAppKey,
             slug: uniqueSlug,
             publicCode,
             email: normalizedEmail,

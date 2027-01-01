@@ -24,6 +24,7 @@ const {
 } = require("../utils/companyPublicCode");
 const { withoutCompanySecrets } = require("../utils/companySecrets");
 const permissionService = require("../services/permissionService");
+const { getDefaultSignupAppKey } = require("../services/metaAppRegistryService");
 // Role name mapping for display (fallback when roleRef relation is not available)
 // ponytail: keep in sync with BUILT_IN_ROLES in seedPermissions.js
 const VALID_ROLE_ENUMS = ['OWNER', 'COMPANY_ADMIN', 'MANAGER', 'AGENT', 'AFFILIATE'];
@@ -806,6 +807,8 @@ const createNewCompany = async (req, res) => {
       }
     }
 
+    const facebookAppKey = await getDefaultSignupAppKey();
+
     // Transaction to create company and optional social profiles
     let transactionResult;
     for (let attempt = 0; attempt < 3; attempt += 1) {
@@ -841,6 +844,7 @@ const createNewCompany = async (req, res) => {
           const createdCompany = await tx.company.create({
             data: {
               name,
+              facebookAppKey,
               slug: uniqueSlug,
               publicCode,
               email,

@@ -2,6 +2,7 @@ process.env.JWT_SECRET = 'test-jwt-secret-for-testing-1234567890';
 process.env.JWT_REFRESH_SECRET = 'test-refresh-secret-for-testing-1234567890';
 
 const mockPrisma = {
+  $queryRawUnsafe: jest.fn().mockResolvedValue([{ key: 'growth' }]),
   user: {
     findFirst: jest.fn(),
     create: jest.fn(),
@@ -132,6 +133,10 @@ describe('Register New Company & Dental Technician Isolation', () => {
     await register(req, res);
 
     expect(res.status).toHaveBeenCalledWith(201);
+    // A new company starts on the Meta app the platform marks for new companies
+    expect(mockPrisma.company.create).toHaveBeenCalledWith({
+      data: expect.objectContaining({ facebookAppKey: 'growth' }),
+    });
     expect(res.json).toHaveBeenCalledWith(
       expect.objectContaining({
         success: true,
