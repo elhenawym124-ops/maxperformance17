@@ -53,6 +53,7 @@ jobs:
       backend-deps-changed: ${{ steps.diff-check.outputs.backend-deps-changed }}
       prisma-changed: ${{ steps.diff-check.outputs.prisma-changed }}
       ai-changed: ${{ steps.diff-check.outputs.ai-changed }}
+      ai-tests-needed: ${{ steps.diff-check.outputs.ai-tests-needed }}
       copilot-changed: ${{ steps.diff-check.outputs.copilot-changed }}
       manufacturing-changed: ${{ steps.diff-check.outputs.manufacturing-changed }}
       ar-changed: ${{ steps.diff-check.outputs.ar-changed }}
@@ -163,6 +164,18 @@ jobs:
           EVENT_BEFORE: ${{ github.event.before }}
           COMMIT_SHA: ${{ github.sha }}
         run: |
+          # AI tests: compare with the live commit, not with the last push. Every deploy ships
+          # the whole AI service, so a push after a failed one would carry the failed code.
+          # Live commit unknown: run the tests.
+          LIVE=$(curl -fsS --max-time 15 -A "Mozilla/5.0 (maxp-deploy)" https://maxp.online/api/health 2>/dev/null \
+            | python3 -c "import sys,json;print(json.load(sys.stdin)['build']['gitSha'])" 2>/dev/null || true)
+          if [ -n "$LIVE" ] && git cat-file -e "$LIVE^{commit}" 2>/dev/null \
+            && git diff --quiet "$LIVE" "$COMMIT_SHA" -- apps/ai-service apps/backend/agents; then
+            echo "ai-tests-needed=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "ai-tests-needed=true" >> "$GITHUB_OUTPUT"
+          fi
+
           if [ "$FORCE_ALL" = "true" ]; then
             echo "⚡ Force rebuild requested — marking all components changed"
             echo "fb-changed=true" >> "$GITHUB_OUTPUT"
@@ -523,6 +536,13 @@ jobs:
           retention-days: 1
           if-no-files-found: error
 
+  # Same tests as on dev; they run here because only this file can stop the deploy.
+  ai-tests:
+    name: AI service tests
+    needs: build
+    if: needs.build.outputs.is-latest == 'true' && needs.build.outputs.ai-tests-needed == 'true'
+    uses: ./.github/workflows/ai-service-tests.yml
+
   # ═══════════════════════════════════════════════════════════════════
   # PREFLIGHT job — بوابة "هل هذا الـcommit لسه هو رأس main؟"
   #
@@ -539,8 +559,9 @@ jobs:
   preflight:
     name: Preflight (still the head of main?)
     runs-on: ubuntu-latest
-    needs: build
-    if: needs.build.outputs.is-latest == 'true'
+    needs: [build, ai-tests]
+    # No AI change: ai-tests is skipped and the deploy goes on. A failed test stops it here.
+    if: ${{ !cancelled() && needs.build.result == 'success' && needs.build.outputs.is-latest == 'true' && (needs.ai-tests.result == 'success' || needs.ai-tests.result == 'skipped') }}
     timeout-minutes: 5
     outputs:
       proceed: ${{ steps.decide.outputs.proceed }}
@@ -602,7 +623,8 @@ jobs:
     # لسه هو رأس main. لو رجع proceed=false الـjob ده كله يبقى skipped
     # (رمادي) — مستحيل يطلع success من غير نشر.
     needs: [build, preflight]
-    if: needs.build.outputs.is-latest == 'true' && needs.preflight.outputs.proceed == 'true'
+    # Results are checked by name: with a skipped ai-tests the default check would skip this job too.
+    if: ${{ !cancelled() && needs.build.result == 'success' && needs.preflight.result == 'success' && needs.build.outputs.is-latest == 'true' && needs.preflight.outputs.proceed == 'true' }}
     environment: production
     concurrency:
       group: production-deploy-apply

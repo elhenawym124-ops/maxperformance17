@@ -8,17 +8,34 @@ permissions:
     paths:
       - "apps/ai-service/**"
       - "apps/backend/agents/**"
+      # read by the contract tests
+      - "apps/backend/services/agentMarketplaceCatalogService.js"
+      - "apps/backend/services/agentCategoryService.js"
+      - "apps/backend/utils/agentApprovalText.js"
+      - "apps/backend/controller/aiAgentChatController.js"
+      - "apps/backend/prisma/schema/**"
+      - "apps/frontend/src/App.tsx"
       - "scripts/validate-agent-skills.js"
+  # main is tested inside deploy.yml, which waits for the result.
+  workflow_call:
   push:
-    branches: [main, dev]
+    branches: [dev]
     paths:
       - "apps/ai-service/**"
       - "apps/backend/agents/**"
+      # read by the contract tests
+      - "apps/backend/services/agentMarketplaceCatalogService.js"
+      - "apps/backend/services/agentCategoryService.js"
+      - "apps/backend/utils/agentApprovalText.js"
+      - "apps/backend/controller/aiAgentChatController.js"
+      - "apps/backend/prisma/schema/**"
+      - "apps/frontend/src/App.tsx"
       - "scripts/validate-agent-skills.js"
   workflow_dispatch:
 
 concurrency:
-  group: ai-service-tests-${{ github.head_ref || github.ref }}
+  # A deploy gets its own group, so the next push cannot cancel its tests.
+  group: ai-service-tests-${{ github.ref == 'refs/heads/main' && github.run_id || github.head_ref || github.ref }}
   cancel-in-progress: true
 
 jobs:
@@ -54,48 +71,13 @@ jobs:
           # Two migration heads make every deploy skip its migrations.
           uv run pytest tests/integration/test_migrations.py -q
 
-      - name: Framework and mcp compatibility (blocking)
+      - name: Full suite (no database, no live models)
         working-directory: apps/ai-service
-        # agent-framework-core 1.24+ imports mcp 2.x-only names while MaxP
-        # pins mcp 1.x (until src/mcp_integration/ migrates). A dependency
-        # bump that breaks this fails here instead of at runtime in production.
+        # Blocks the deploy (deploy.yml calls this file). db tests need services the
+        # runner does not have; live tests call real models.
         run: |
-          uv run pytest tests/mcp -q
-          uv run pytest "tests/agents/test_base.py::TestBuild::test_build_attaches_sdk_mcp_skills_provider" -q
-
-      - name: Multi-tenant Support Agent, Carrier Capabilities & Evals (blocking)
-        working-directory: apps/ai-service
-        env:
-          DATABASE_URL: postgresql+asyncpg://test:test@localhost:5432/test
-          MAXP_API_URL: http://localhost:3007
-          MAXP_SERVICE_TOKEN: ci-test-token
-        run: |
-          uv run pytest -q \
-            tests/tools/test_carrier_scope_and_layered_prompts.py \
-            tests/tools/test_multi_carrier_tracking.py \
-            tests/evals/test_whatsapp_support_eval_suite.py \
-            tests/evals/test_template_evals_contract.py \
-            tests/agents/test_whatsapp_support_agent_contract.py
+          uv run pytest -m "not db and not live" --timeout=90 -q
           uv run python -m src.evals.whatsapp_support_eval --offline
-
-      - name: Team Room v4 Endpoints & Multi-Vertical Eval Suite (blocking)
-        working-directory: apps/ai-service
-        env:
-          DATABASE_URL: postgresql+asyncpg://test:test@localhost:5432/test
-          MAXP_API_URL: http://localhost:3007
-          MAXP_SERVICE_TOKEN: ci-test-token
-        run: |
-          uv run pytest -q \
-            tests/api/test_team_room_endpoints.py \
-            tests/evals/test_team_room_eval_suite.py
-
-      - name: Full suite (non-db, timed) — advisory until deterministic debt lands
-        working-directory: apps/ai-service
-        continue-on-error: true
-        # db/redis-marked tests need live services the runner doesn't have;
-        # `live` calls real LLM APIs. Flip continue-on-error off once the
-        # known deterministic failures are fixed.
-        run: uv run pytest -m "not db and not live" --timeout=90 -q
 
       - name: Capability Policy Tests
         run: python apps/ai-service/tests/tools/test_capability_policy.py
