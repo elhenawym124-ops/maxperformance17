@@ -40,7 +40,8 @@ const replyPrivately = (commentId, text, pageId, token) =>
 /** The page's own reply under a comment, or null: an attempt may have arrived although we never heard so, or staff answered inside Facebook. */
 async function findPageReply(commentId, pageId, token) {
   const { data } = await call('get', `${commentId}/comments?fields=from,message&limit=50`, token);
-  return data?.find((reply) => String(reply.from?.id) === String(pageId))?.message || null;
+  const reply = data?.find(({ from }) => String(from?.id) === String(pageId));
+  return reply ? reply.message || '(صورة)' : null;
 }
 
 const setHidden = (commentId, hidden, token) => call('post', commentId, token, { is_hidden: hidden });
