@@ -1,10 +1,12 @@
 from __future__ import annotations
 
 from collections import OrderedDict
+from html import escape
 from typing import Any, Literal
 import structlog
 from agent_framework import FunctionTool
 from pydantic import BaseModel, Field
+from src.tools.facts import ToolFacts
 
 logger = structlog.get_logger(__name__)
 
@@ -72,6 +74,8 @@ def _sanitize_tasks(tasks: list[dict[str, Any]]) -> list[dict[str, Any]]:
         title = _cap_title(raw.get("title") or f"خطوة {task_id}")
         status = normalize_todo_status(raw.get("status"))
         entry: dict[str, Any] = {"id": task_id, "title": title, "status": status}
+        if raw.get("note"):
+            entry["note"] = str(raw["note"])
         parent = raw.get("parent")
         if parent is not None and parent != "":
             try:
@@ -115,6 +119,10 @@ class TaskItem(BaseModel):
         default=None,
         description="Optional parent task ID to nest this item as a subtask",
     )
+    note: str | None = Field(
+        default=None,
+        description="Ids, figures or links this step produced that later steps need; kept for the next turns",
+    )
 
 
 class ManageTodoInput(BaseModel):
@@ -139,17 +147,22 @@ class ManageTodoInput(BaseModel):
 
 
 # Bounded LRU in-memory store keyed strictly by (company_id, conversation_id) so concurrent
-# agents and conversations in the same company never overwrite each other's plan.
+# agents and conversations in the same company never overwrite each other's plan. After a restart
+# `staff_execution.open_plan_block` reads it back from the stored chat.
 _ACTIVE_TODO_PLANS: OrderedDict[str, dict[str, Any]] = OrderedDict()
 
 
-def _plan_store_key(company_id: str | None, conversation_id: str | None) -> str:
+def conversation_key(company_id: str | None, conversation_id: str | None) -> str:
     cid = str(company_id or "default_tenant").strip() or "default_tenant"
     tid = str(conversation_id or "default_session").strip() or "default_session"
     return f"{cid}:{tid}"
 
 
-def _put_plan(key: str, plan: dict[str, Any]) -> None:
+def remembered_plan(key: str) -> dict[str, Any] | None:
+    return _ACTIVE_TODO_PLANS.get(key)
+
+
+def remember_plan(key: str, plan: dict[str, Any]) -> None:
     _ACTIVE_TODO_PLANS[key] = plan
     _ACTIVE_TODO_PLANS.move_to_end(key)
     while len(_ACTIVE_TODO_PLANS) > MAX_STORED_SESSIONS:
@@ -158,7 +171,7 @@ def _put_plan(key: str, plan: dict[str, Any]) -> None:
 
 def get_active_todo_plan(company_id: str | None, conversation_id: str | None) -> dict[str, Any] | None:
     """Return a shallow copy of the active plan for (company_id, conversation_id), if any."""
-    key = _plan_store_key(company_id, conversation_id)
+    key = conversation_key(company_id, conversation_id)
     plan = _ACTIVE_TODO_PLANS.get(key)
     if not plan:
         return None
@@ -169,6 +182,7 @@ def get_active_todo_plan(company_id: str | None, conversation_id: str | None) ->
 def format_active_todos_for_injection(company_id: str | None, conversation_id: str | None) -> str | None:
     """Render ONLY unfinished tasks (plus active-child parent context) for post-compaction injection.
 
+    A title can quote a page or a customer: it stays text, never markup of the prompt.
     Omitting completed standalone tasks prevents the model from re-running finished work after compression.
     """
     plan = get_active_todo_plan(company_id, conversation_id)
@@ -201,7 +215,7 @@ def format_active_todos_for_injection(company_id: str | None, conversation_id: s
         keep = item["status"] in ACTIVE_STATUSES or has_active_kid
         if keep:
             indent = "  " * depth
-            lines.append(f"{indent}- {markers.get(item['status'], '[ ]')} {item['id']}. {item['title']} ({item['status']})")
+            lines.append(f"{indent}- {markers.get(item['status'], '[ ]')} {item['id']}. {escape(item['title'], quote=False)} ({item['status']})")
             lines.extend(kid_lines)
         return keep
 
@@ -212,7 +226,7 @@ def format_active_todos_for_injection(company_id: str | None, conversation_id: s
         return None
 
     title = plan.get("title") or "خطة العمل"
-    return "\n".join([TODO_INJECTION_HEADER, f"الخطة: {title}", *lines, TODO_INJECTION_FOOTER])
+    return "\n".join([TODO_INJECTION_HEADER, f"الخطة: {escape(title, quote=False)}", *lines, TODO_INJECTION_FOOTER])
 
 
 def _build_plan_payload(
@@ -243,7 +257,7 @@ async def manage_todo(input_data: ManageTodoInput) -> dict[str, Any]:
     Session-isolated, revisioned checklist supporting merge updates, subtasks, flexible status aliases,
     and automatic post-compaction preservation of unfinished steps.
     """
-    key = _plan_store_key(input_data.company_id, input_data.conversation_id)
+    key = conversation_key(input_data.company_id, input_data.conversation_id)
     action = input_data.action
     existing = _ACTIVE_TODO_PLANS.get(key)
 
@@ -268,7 +282,7 @@ async def manage_todo(input_data: ManageTodoInput) -> dict[str, Any]:
             revision=next_rev,
             conversation_id=input_data.conversation_id,
         )
-        _put_plan(key, plan)
+        remember_plan(key, plan)
 
         return {
             "success": True,
@@ -297,6 +311,8 @@ async def manage_todo(input_data: ManageTodoInput) -> dict[str, Any]:
                             cur["title"] = patch["title"]
                         if patch.get("status"):
                             cur["status"] = normalize_todo_status(patch["status"])
+                        if patch.get("note"):
+                            cur["note"] = patch["note"]
                         if patch.get("parent") is not None:
                             cur["parent"] = patch["parent"]
                     else:
@@ -304,6 +320,7 @@ async def manage_todo(input_data: ManageTodoInput) -> dict[str, Any]:
                             "id": tid,
                             "title": patch.get("title") or f"خطوة {tid}",
                             "status": normalize_todo_status(patch.get("status")),
+                            "note": patch.get("note"),
                             **({"parent": patch["parent"]} if patch.get("parent") is not None else {}),
                         }
                         order.append(tid)
@@ -317,7 +334,7 @@ async def manage_todo(input_data: ManageTodoInput) -> dict[str, Any]:
                 revision=next_rev,
                 conversation_id=input_data.conversation_id,
             )
-            _put_plan(key, plan)
+            remember_plan(key, plan)
             return {
                 "success": True,
                 "action": "update",
@@ -332,7 +349,7 @@ async def manage_todo(input_data: ManageTodoInput) -> dict[str, Any]:
             revision=next_rev,
             conversation_id=input_data.conversation_id,
         )
-        _put_plan(key, updated_existing)
+        remember_plan(key, updated_existing)
         return {"success": True, "action": "update", "plan": updated_existing}
 
     # action == "get"
@@ -382,6 +399,7 @@ todo_tool = FunctionTool(
     func=manage_todo,
     input_model=ManageTodoInput,
     format_result=format_todo_result,
+    facts=ToolFacts("خطة المهام", "direct"),
 )
 
 __all_tools__ = [
