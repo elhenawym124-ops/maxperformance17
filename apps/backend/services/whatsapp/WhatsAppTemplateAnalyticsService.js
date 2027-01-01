@@ -5,6 +5,7 @@ const MetaCloudProvider = require('./providers/MetaCloudProvider');
 const GRAPH_BASE = 'https://graph.facebook.com';
 const MAX_RANGE_DAYS = 90;
 const MAX_TEMPLATE_IDS = 10;
+const MAX_CONCURRENT_BATCHES = 4;
 const DATE_ONLY = /^\d{4}-\d{2}-\d{2}$/;
 
 function requestError(message, statusCode, code) {
@@ -115,6 +116,7 @@ async function fetchTemplateAnalytics({ apiVersion, accessToken, wabaId, templat
       metric_types: 'cost,delivered,sent',
       template_ids: serializeTemplateIds(templateIds),
       use_waba_timezone: true,
+      limit: 1000,
     };
     if (after) params.after = after;
 
@@ -214,32 +216,34 @@ async function getTemplateCosts(companyId, { startDate, endDate }) {
   const currencyPromise = fetchCurrency({ apiVersion, accessToken, wabaId });
   const metricsById = new Map();
   if (templatesById.size > 0) {
-    const ids = Array.from(templatesById.keys());
-    for (const batch of chunk(ids, MAX_TEMPLATE_IDS)) {
-      let points;
+    const batches = chunk(Array.from(templatesById.keys()), MAX_TEMPLATE_IDS);
+    for (const group of chunk(batches, MAX_CONCURRENT_BATCHES)) {
+      let groupPoints;
       try {
-        points = await fetchTemplateAnalytics({
+        groupPoints = await Promise.all(group.map((templateIds) => fetchTemplateAnalytics({
           apiVersion,
           accessToken,
           wabaId,
-          templateIds: batch,
+          templateIds,
           startDate: range.startDate,
           endDate: range.endDate,
-        });
+        })));
       } catch (error) {
         throw mapMetaError(error);
       }
-      for (const point of points) {
-        const id = String(point?.template_id || '');
-        if (!templatesById.has(id)) continue;
-        const current = metricsById.get(id) || { sent: 0, delivered: 0, cost: 0 };
-        current.sent += Number(point.sent) || 0;
-        current.delivered += Number(point.delivered) || 0;
-        const amount = Array.isArray(point.cost)
-          ? point.cost.find((item) => item?.type === 'amount_spent')
-          : null;
-        current.cost += Number(amount?.value) || 0;
-        metricsById.set(id, current);
+      for (const points of groupPoints) {
+        for (const point of points) {
+          const id = String(point?.template_id || '');
+          if (!templatesById.has(id)) continue;
+          const current = metricsById.get(id) || { sent: 0, delivered: 0, cost: 0 };
+          current.sent += Number(point.sent) || 0;
+          current.delivered += Number(point.delivered) || 0;
+          const amount = Array.isArray(point.cost)
+            ? point.cost.find((item) => item?.type === 'amount_spent')
+            : null;
+          current.cost += Number(amount?.value) || 0;
+          metricsById.set(id, current);
+        }
       }
     }
   }
