@@ -2182,6 +2182,13 @@ try {
   console.error("❌ [PREP-REQUEST-CRON] Failed to start:", error);
 }
 
+// Order tickets: follow the work done for them, and tell who is late
+try {
+  require("./cron/orderTicketCron").startOrderTicketCron();
+} catch (error) {
+  console.error("❌ [ORDER-TICKET-CRON] Failed to start:", error);
+}
+
 // Start Order Status Auto-Change cron (rule-based)
 try {
   const { startOrderStatusAutoChangeCron } = require("./cron/orderStatusAutoChangeCron");
