@@ -25,6 +25,8 @@ jest.mock("react-i18next", () => ({
 jest.mock("../../../../hooks/useAuthSimple", () => ({ useAuth: () => ({ user: { companyId: "c1" } }) }));
 jest.mock("sonner", () => ({ toast: { success: jest.fn(), error: jest.fn(), info: jest.fn() } }));
 jest.mock("../../../../services/apiClient", () => ({ apiClient: { get: jest.fn(), post: jest.fn() } }));
+// It asks the server by itself and has its own test.
+jest.mock("../components/ExitsMonthlyCancels", () => ({ ExitsMonthlyCancels: () => null }));
 jest.mock("../exportExits", () => ({ downloadExitsWorkbook: jest.fn().mockResolvedValue(undefined) }));
 
 jest.mock("@base-ui/react/alert-dialog", () => {

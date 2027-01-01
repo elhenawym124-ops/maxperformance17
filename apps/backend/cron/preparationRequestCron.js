@@ -9,13 +9,16 @@ try {
 
 let running = false;
 
-/** Tells the managers about a request nobody answered in ten minutes, once. */
+/** Tells the managers about a request nobody answered in ten minutes, once, and closes old cancel questions. */
 async function triggerPreparationRequestReminders(options = {}) {
   if (running) return { reminded: 0, skippedOverlap: true };
   running = true;
   try {
     const { bypass } = require('../services/tenantContext');
-    return await bypass(() => require('../services/preparationRequests/decide').remindOverdue(options));
+    return await bypass(async () => {
+      const result = await require('../services/preparationRequests/decide').remindOverdue(options);
+      return { ...result, cancelQuestions: await require('../services/whatsapp/cancelOffer').closeUnanswered(options) };
+    });
   } finally {
     running = false;
   }

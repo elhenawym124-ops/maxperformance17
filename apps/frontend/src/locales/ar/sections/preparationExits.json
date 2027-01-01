@@ -29,6 +29,20 @@
     "cancelled_in_work": "اتلغت وهي بتتجهز",
     "shortage_expired": "نواقص مهلتها خلصت"
   },
+  "monthly": {
+    "inPreparation": "الإلغاء وقت التجهيز في {{month}}",
+    "requests": "طلب",
+    "stopped": "اتلحق",
+    "rejected": "اترفض",
+    "shippedAnyway": "خرج برضه",
+    "waiting": "مستني",
+    "whatsapp": "سؤال الواتساب قبل الإلغاء في {{month}}",
+    "asked": "اتسأل",
+    "changed": "غيّر",
+    "postponed": "أجّل",
+    "kept": "كمّل",
+    "cancelled": "لغى"
+  },
   "badges": {
     "shippedAnyway": "اتشحنت برضه",
     "shippedEarly": "قبل ما تجهز"

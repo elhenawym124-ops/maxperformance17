@@ -4563,6 +4563,7 @@
     },
     "requests": {
       "settingToggle": "Preparation approves cancel and edit requests",
+      "cancelOfferToggle": "Ask about a change or a later date before a WhatsApp cancel",
       "typeCancel": "Cancel",
       "typeEdit": "Edit",
       "remaining": "{{count}} more",
@@ -4641,6 +4642,20 @@
       "cancelled_shipped": "Cancelled but shipped anyway",
       "cancelled_in_work": "Cancelled while being prepared",
       "shortage_expired": "Shortage expired"
+    },
+    "monthly": {
+      "inPreparation": "Cancels during preparation in {{month}}",
+      "requests": "requests",
+      "stopped": "caught",
+      "rejected": "refused",
+      "shippedAnyway": "shipped anyway",
+      "waiting": "waiting",
+      "whatsapp": "Asked on WhatsApp before cancelling in {{month}}",
+      "asked": "asked",
+      "changed": "changed",
+      "postponed": "postponed",
+      "kept": "kept",
+      "cancelled": "cancelled"
     },
     "badges": {
       "shippedAnyway": "Shipped anyway",

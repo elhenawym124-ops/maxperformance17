@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import { usePreparationExits } from "./usePreparationExits";
 import { ExitsToolbar } from "./components/ExitsToolbar";
 import { ExitsAttention } from "./components/ExitsAttention";
+import { ExitsMonthlyCancels } from "./components/ExitsMonthlyCancels";
 import { ExitsGroups } from "./components/ExitsGroups";
 import { ExitsContent } from "./components/ExitsContent";
 import { ExitsSelectionBar } from "./components/ExitsSelectionBar";
@@ -42,6 +43,15 @@ const PreparationExitsPage: React.FC = () => {
             items={state.data?.attention ?? []}
             selectedFlag={state.flag}
             onSelectFlag={state.selectFlag}
+          />
+        )}
+
+        {!state.isSearching && (
+          <ExitsMonthlyCancels
+            t={t}
+            lang={lang}
+            companyId={state.companyId}
+            month={state.to.slice(0, 7)}
           />
         )}
 

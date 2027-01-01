@@ -6234,6 +6234,20 @@ router.get('/preparation/exits', verifyToken.authenticateToken, (req, res, next)
   }
 });
 
+router.get('/preparation/exits/cancels', verifyToken.authenticateToken, async (req, res) => {
+  try {
+    const companyId = req.user?.effectiveCompanyId || req.user?.companyId;
+    if (isMerchantUser(req.user) || !companyId) {
+      return res.status(403).json({ success: false, message: 'غير مصرح' });
+    }
+    const { monthlyCancels } = require('../services/preparationRequests/monthlyCancels');
+    res.json({ success: true, data: await monthlyCancels({ companyId, month: req.query.month }) });
+  } catch (error) {
+    console.error('❌ Error fetching monthly cancels:', error);
+    res.status(500).json({ success: false, message: 'خطأ في جلب ملخص الإلغاء' });
+  }
+});
+
 router.post('/preparation/exits/return', verifyToken.authenticateToken, requireDbPermission('orders.status.change'), async (req, res) => {
   try {
     const companyId = req.user?.effectiveCompanyId || req.user?.companyId;

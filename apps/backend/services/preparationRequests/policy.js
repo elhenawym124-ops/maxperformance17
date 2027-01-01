@@ -45,16 +45,19 @@ const parseObject = (value) => {
 const CACHE_MS = 30 * 1000;
 const cache = new Map();
 
-/** Off until the company turns it on in the preparation settings. */
-const isEnabled = async (companyId, prisma = getSharedPrismaClient()) => {
+/** A switch in the preparation settings. Off until the company turns it on. */
+const hasSetting = async (companyId, key, prisma = getSharedPrismaClient()) => {
   if (!companyId || typeof prisma?.company?.findUnique !== 'function') return false;
-  const hit = cache.get(companyId);
-  if (hit && hit.until > Date.now()) return hit.value;
-  const company = await prisma.company.findUnique({ where: { id: companyId }, select: { settings: true } });
-  const value = parseObject(company?.settings).orderPreparation?.changeRequests === true;
-  cache.set(companyId, { value, until: Date.now() + CACHE_MS });
-  return value;
+  let hit = cache.get(companyId);
+  if (!hit || hit.until <= Date.now()) {
+    const company = await prisma.company.findUnique({ where: { id: companyId }, select: { settings: true } });
+    hit = { settings: parseObject(company?.settings).orderPreparation || {}, until: Date.now() + CACHE_MS };
+    cache.set(companyId, hit);
+  }
+  return hit.settings[key] === true;
 };
+
+const isEnabled = (companyId, prisma) => hasSetting(companyId, 'changeRequests', prisma);
 
 const currentStage = (order) => {
   const status = upper(order?.status);
@@ -84,6 +87,7 @@ module.exports = {
   REJECT_REASONS,
   SHIPPED_MEANWHILE,
   rejectReasonLabel,
+  hasSetting,
   isEnabled,
   currentStage,
   startedStage,

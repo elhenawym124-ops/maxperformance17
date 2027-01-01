@@ -174,6 +174,7 @@ export function usePreparationExits(t: TFunction, lang: string) {
   };
 
   return {
+    companyId,
     data: query.data,
     rows,
     statusNames: query.data?.statusNames ?? {},

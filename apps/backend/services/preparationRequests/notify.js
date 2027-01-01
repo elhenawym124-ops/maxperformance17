@@ -96,4 +96,14 @@ const overdue = async ({ request, order }) => {
   });
 };
 
-module.exports = { created, decided, overdue, memberIds, PUSH_TYPE };
+/** Whoever may confirm or edit orders. Used when a customer wants something other than a cancel. */
+const tellOrderStaff = ({ order, title, body }) => quietly(async () => {
+  await push(await memberIds(order.companyId, ['orders.status.change', 'orders.edit']), {
+    request: { id: `customer-${order.id}`, companyId: order.companyId, orderId: order.id },
+    title,
+    body,
+    url: `/orders/${encodeURIComponent(order.orderNumber || order.id)}`,
+  });
+});
+
+module.exports = { created, decided, overdue, tellOrderStaff, memberIds, PUSH_TYPE };

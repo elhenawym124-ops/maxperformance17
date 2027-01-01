@@ -224,6 +224,27 @@ export async function fetchPreparationExits(
   return response.data.data;
 }
 
+export interface CancelReasonCount { label: string; count: number }
+export interface MonthlyCancels {
+  month: string;
+  preparation: {
+    total: number; stopped: number; rejected: number; waiting: number; shippedAnyway: number;
+    reasons: CancelReasonCount[];
+  };
+  whatsapp: {
+    asked: number; changed: number; postponed: number; kept: number; cancelled: number;
+    reasons: CancelReasonCount[];
+  };
+}
+
+export async function fetchMonthlyCancels(month: string, signal?: AbortSignal): Promise<MonthlyCancels> {
+  const response = await apiClient.get<{ data: MonthlyCancels }>(
+    "/orders-new/preparation/exits/cancels",
+    { params: { month }, signal },
+  );
+  return response.data.data;
+}
+
 export async function returnOrdersToPreparation(payload: ReturnOrdersPayload): Promise<BulkStatusResponse> {
   const response = await apiClient.post<{ data: BulkStatusResponse }>(
     "/orders-new/preparation/exits/return",

@@ -82,6 +82,7 @@ const OrderPreparationSettings: React.FC = () => {
             handoffStatus={settings.handoffStatus}
             defaultWarehouseId={settings.defaultWarehouseId}
             changeRequests={settings.changeRequests}
+            cancelOffer={settings.cancelOffer}
             preparationStatuses={preparationStatuses}
             handoffStatuses={handoffStatuses}
             warehouses={warehouses}

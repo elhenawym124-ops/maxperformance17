@@ -4563,6 +4563,7 @@
     },
     "requests": {
       "settingToggle": "التجهيز يوافق على الإلغاء والتعديل",
+      "cancelOfferToggle": "سؤال العميل عن تغيير أو تأجيل قبل الإلغاء من الواتساب",
       "typeCancel": "إلغاء",
       "typeEdit": "تعديل",
       "remaining": "باقي {{count}}",
@@ -4644,6 +4645,20 @@
       "cancelled_shipped": "اتلغت واتشحنت برضه",
       "cancelled_in_work": "اتلغت وهي بتتجهز",
       "shortage_expired": "نواقص مهلتها خلصت"
+    },
+    "monthly": {
+      "inPreparation": "الإلغاء وقت التجهيز في {{month}}",
+      "requests": "طلب",
+      "stopped": "اتلحق",
+      "rejected": "اترفض",
+      "shippedAnyway": "خرج برضه",
+      "waiting": "مستني",
+      "whatsapp": "سؤال الواتساب قبل الإلغاء في {{month}}",
+      "asked": "اتسأل",
+      "changed": "غيّر",
+      "postponed": "أجّل",
+      "kept": "كمّل",
+      "cancelled": "لغى"
     },
     "badges": {
       "shippedAnyway": "اتشحنت برضه",

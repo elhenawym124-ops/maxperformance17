@@ -4,6 +4,8 @@ const orderService = require('../orderService');
 const taskNotificationService = require('../taskNotificationService');
 const { recordLateCustomerConfirmation } = require('../orderConfirmationSource');
 
+const cancelOffer = () => require('./cancelOffer');
+
 function normalizeInteractiveData(interactiveData = {}) {
     if (interactiveData.id) {
         return {
@@ -78,7 +80,7 @@ const ORDER_STATUS_LABELS_AR = {
 const BUTTON_STATUS_POLICY = {
     CONFIRM: ['PENDING', 'PENDING_CONFIRMATION', 'DRAFT', 'CREATED', 'NEW'],
     POSTPONE: ['PENDING', 'CONFIRMED', 'PROCESSING', 'CREATED', 'NEW'],
-    CANCEL: ['PENDING', 'CONFIRMED', 'PROCESSING', 'CREATED', 'NEW']
+    CANCEL: ['PENDING', 'CONFIRMED', 'PROCESSING', 'CREATED', 'NEW', 'SCHEDULED']
 };
 
 function buildStaleButtonReply(order, currentStatus) {
@@ -208,6 +210,9 @@ const WhatsAppInteractionService = {
         } catch (demoDayErr) {
             console.warn('[INTERACTION] demo-day button check failed:', demoDayErr.message);
         }
+
+        const answered = await cancelOffer().handleAnswer({ companyId, sessionId, remoteJid, id });
+        if (answered) return answered;
 
         // 0-3. معالجة أزرار حالة الطلب (set_status_ / CONFIRM_ORDER_ / POSTPONE_ORDER_ / CANCEL_ORDER_) بحاجز الانتقالات
         const orderButton = this._parseOrderButtonPayload(id);
@@ -437,7 +442,8 @@ const WhatsAppInteractionService = {
                 return guardCheck.response;
             }
 
-            return await this.updateOrderStatus(order.id, effectiveCompanyId, action.status, action.note);
+            const asked = await this._askBeforeCancel(order, action.status, sessionId, remoteJid);
+            return asked || await this.updateOrderStatus(order.id, effectiveCompanyId, action.status, action.note);
         }
 
         // 6. 🎓 fallback: مسار الأوردر/السلة مالوش حاجة للزر ده — جرّب حجز ديمو داي
@@ -670,6 +676,7 @@ const WhatsAppInteractionService = {
     },
 
     async _sendAlreadyConfirmedReply(order, sessionId, remoteJid) {
+        await cancelOffer().keep({ order });
         await this._recordLateConfirmation(order);
         const replyText = `أهلاً بحضرتك يا ${order.customerName || 'عميلنا العزيز'} ✨\nطلبك رقم ${order.orderNumber} مؤكد بالفعل وقيد التجهيز حالياً للبدء في الشحن فوراً! نسعد بخدمتك دائماً 🙏`;
         try {
@@ -795,7 +802,15 @@ const WhatsAppInteractionService = {
             return guardCheck.response;
         }
 
-        return await this.updateOrderStatus(order.id, effectiveCompanyId, targetStatus, note);
+        const asked = await this._askBeforeCancel(order, targetStatus, sessionId, remoteJid);
+        return asked || await this.updateOrderStatus(order.id, effectiveCompanyId, targetStatus, note);
+    },
+
+    /** Asks about a change or a later date first, when the company wants that. Null means: go on. */
+    async _askBeforeCancel(order, targetStatus, sessionId, remoteJid) {
+        if (targetStatus === 'CONFIRMED') await cancelOffer().keep({ order });
+        if (targetStatus !== 'CANCELLED') return null;
+        return cancelOffer().offer({ companyId: order.companyId, sessionId, remoteJid, order });
     },
 
     /**

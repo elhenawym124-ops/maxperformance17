@@ -1,5 +1,6 @@
 const { getSharedPrismaClient } = require('./sharedDatabase');
 const socketService = require('./socketService');
+const { parseObject } = require('./preparationRequests/policy');
 
 class ScheduledOrderService {
   
@@ -37,7 +38,8 @@ class ScheduledOrderService {
       for (const order of ordersToTransition) {
         try {
           const settings = await this.getScheduledOrderSettings(order.companyId);
-          const targetStatus = settings?.targetStatusAfterTransition || 'CONFIRMED';
+          // An order the customer postponed before anybody confirmed it still needs a confirmation.
+          const targetStatus = parseObject(order.metadata).scheduledReturnStatus || settings?.targetStatusAfterTransition || 'CONFIRMED';
 
           const updatedOrder = await prisma.order.update({
             where: { id: order.id },

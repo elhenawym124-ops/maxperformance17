@@ -14,6 +14,9 @@ const ORDER_EVENT_ACTIONS = Object.freeze({
   INVOICE_PRINTED: 'order.invoice.printed',
   HANDED_OVER: 'order.handover.scanned',
   STOCK_CHANGED: 'order.stock.changed',
+  CANCEL_ASKED: 'order.cancel.asked',
+  CANCEL_ANSWERED: 'order.cancel.answered',
+  CANCEL_REASON: 'order.cancel.reason',
 });
 
 const ACTION_DESCRIPTIONS = {
@@ -27,6 +30,9 @@ const ACTION_DESCRIPTIONS = {
   [ORDER_EVENT_ACTIONS.INVOICE_PRINTED]: 'طباعة الفاتورة',
   [ORDER_EVENT_ACTIONS.HANDED_OVER]: 'مسح الطرد عند التسليم لشركة الشحن',
   [ORDER_EVENT_ACTIONS.STOCK_CHANGED]: 'حركة مخزون للطلب',
+  [ORDER_EVENT_ACTIONS.CANCEL_ASKED]: 'سؤال العميل قبل الإلغاء',
+  [ORDER_EVENT_ACTIONS.CANCEL_ANSWERED]: 'رد العميل على سؤال الإلغاء',
+  [ORDER_EVENT_ACTIONS.CANCEL_REASON]: 'سبب الإلغاء من العميل',
 };
 
 const SYSTEM_ACTOR_TOKENS = new Set([
