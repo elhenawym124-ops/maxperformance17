@@ -60,22 +60,10 @@ interface VaultRequest {
   createdAt?: string | null;
 }
 
-const CREDENTIAL_TYPE_OPTIONS = [
-  { value: "META_ACCESS_TOKEN", label: "توكن Meta Ads (Access Token)" },
-  { value: "PASSWORD", label: "كلمة مرور" },
-  { value: "ACCOUNT_LOGIN", label: "بيانات دخول حساب موقع" },
-  { value: "API_KEY", label: "مفتاح API" },
-  { value: "OTHER", label: "اعتماد آخر" },
-];
-
 const STATUS_META: Record<string, { label: string; className: string }> = {
   ACTIVE: {
     label: "نشط",
     className: "border-emerald-500/30 bg-emerald-500/10 text-emerald-600 dark:text-emerald-400",
-  },
-  FAILED: {
-    label: "فشل التحقق",
-    className: "border-destructive/40 bg-destructive/10 text-destructive",
   },
   EXPIRED: {
     label: "منتهي الصلاحية",
@@ -128,10 +116,7 @@ export const AgencyVaultSection: React.FC<AgencyVaultSectionProps> = ({ clients 
 
   const [activeRequestId, setActiveRequestId] = useState<string | null>(null);
   const [label, setLabel] = useState("");
-  const [credentialType, setCredentialType] = useState("META_ACCESS_TOKEN");
   const [scopeClientId, setScopeClientId] = useState<string>("__AGENCY__");
-  const [username, setUsername] = useState("");
-  const [targetUrl, setTargetUrl] = useState("");
   const [secret, setSecret] = useState("");
   const [expiresAt, setExpiresAt] = useState("");
 
@@ -153,7 +138,6 @@ export const AgencyVaultSection: React.FC<AgencyVaultSectionProps> = ({ clients 
           if (hit) {
             setActiveRequestId(hit.id);
             setLabel(hit.label || "");
-            setCredentialType(hit.credentialType || "META_ACCESS_TOKEN");
             setScopeClientId(hit.clientId || "__AGENCY__");
             setFormOpen(true);
           }
@@ -173,10 +157,7 @@ export const AgencyVaultSection: React.FC<AgencyVaultSectionProps> = ({ clients 
   const resetForm = () => {
     setActiveRequestId(null);
     setLabel("");
-    setCredentialType("META_ACCESS_TOKEN");
     setScopeClientId("__AGENCY__");
-    setUsername("");
-    setTargetUrl("");
     setSecret("");
     setExpiresAt("");
     setFormOpen(false);
@@ -185,7 +166,6 @@ export const AgencyVaultSection: React.FC<AgencyVaultSectionProps> = ({ clients 
   const handleFulfillRequest = (req: VaultRequest) => {
     setActiveRequestId(req.id);
     setLabel(req.label || "");
-    setCredentialType(req.credentialType || "META_ACCESS_TOKEN");
     setScopeClientId(req.clientId || "__AGENCY__");
     setSecret("");
     setFormOpen(true);
@@ -194,11 +174,11 @@ export const AgencyVaultSection: React.FC<AgencyVaultSectionProps> = ({ clients 
   const handleSubmit = async (event: React.FormEvent) => {
     event.preventDefault();
     if (!label.trim()) {
-      toast.error("اكتب الاسم المرجعي للاعتماد أولاً");
+      toast.error("اكتب اسم التوكن الأول");
       return;
     }
     if (secret.trim().length < 4) {
-      toast.error("أدخل قيمة التوكن أو كلمة المرور (4 أحرف على الأقل)");
+      toast.error("الصق التوكن الأول");
       return;
     }
 
@@ -211,17 +191,15 @@ export const AgencyVaultSection: React.FC<AgencyVaultSectionProps> = ({ clients 
       setSubmitting(true);
       const res = await apiClient.post("/agency/vault", {
         label: label.trim(),
-        credentialType,
+        credentialType: "META_ACCESS_TOKEN",
         secret: secret.trim(),
         clientId: selectedClient ? selectedClient.id : null,
         clientName: selectedClient ? selectedClient.name : null,
-        username: username.trim() || null,
-        targetUrl: targetUrl.trim() || null,
         expiresAt: expiresAt ? new Date(expiresAt).toISOString() : null,
         requestId: activeRequestId || null,
       });
       if (res?.data?.success) {
-        toast.success("تم حفظ الاعتماد مشفّرًا داخل خزنة الوكالة");
+        toast.success("اتحفظ التوكن في الخزنة");
         resetForm();
         await loadVault();
       }
@@ -270,10 +248,7 @@ export const AgencyVaultSection: React.FC<AgencyVaultSectionProps> = ({ clients 
             <ShieldCheck className="size-4" aria-hidden="true" />
           </span>
           <div>
-            <h2 className="text-[13px] font-bold text-foreground">خزنة الاعتمادات الآمنة للوكلاء</h2>
-            <p className="text-[11px] text-muted-foreground">
-              احفظ توكنات Meta وكلمات المرور مشفّرة (AES-256-GCM) ليستخدمها الوكيل داخليًا دون لصقها في الشات.
-            </p>
+            <h2 className="text-[13px] font-bold text-foreground">خزنة توكنات Meta</h2>
           </div>
         </div>
         <Button
@@ -284,7 +259,7 @@ export const AgencyVaultSection: React.FC<AgencyVaultSectionProps> = ({ clients 
           className="h-8 gap-1.5 text-[12px] font-bold"
         >
           {formOpen ? <X className="size-3.5" aria-hidden="true" /> : <Plus className="size-3.5" aria-hidden="true" />}
-          {formOpen ? "إغلاق النموذج" : "إضافة اعتماد مشفّر"}
+          {formOpen ? "إغلاق النموذج" : "إضافة توكن"}
         </Button>
       </div>
 
@@ -292,7 +267,7 @@ export const AgencyVaultSection: React.FC<AgencyVaultSectionProps> = ({ clients 
       {requests.length > 0 && (
         <div className="mb-4 space-y-2">
           <p className="text-[12px] font-bold text-foreground">
-            طلبات إدخال آمن معلّقة من الوكلاء ({requests.length})
+            توكنات طلبها الوكلاء ({requests.length})
           </p>
           {requests.map((req) => {
             const isHighlighted = req.id === requestedIdFromUrl || req.id === activeRequestId;
@@ -327,7 +302,7 @@ export const AgencyVaultSection: React.FC<AgencyVaultSectionProps> = ({ clients 
                     onClick={() => handleFulfillRequest(req)}
                     className="h-8 text-[11px] font-bold"
                   >
-                    إدخال الاعتماد بأمان
+                    إدخال التوكن
                   </Button>
                   <Button
                     type="button"
@@ -355,8 +330,8 @@ export const AgencyVaultSection: React.FC<AgencyVaultSectionProps> = ({ clients 
             <Lock className="size-3.5" aria-hidden="true" />
             <span>
               {activeRequestId
-                ? "استجابة آمنة لطلب الوكيل — القيمة تُشفّر فور الحفظ ولا تُكشف في الشات"
-                : "إضافة اعتماد مشفّر جديد"}
+                ? "التوكن اللي طلبه الوكيل"
+                : "توكن جديد"}
             </span>
           </div>
 
@@ -374,24 +349,6 @@ export const AgencyVaultSection: React.FC<AgencyVaultSectionProps> = ({ clients 
                 maxLength={120}
                 required
               />
-            </div>
-
-            <div className="space-y-1">
-              <Label htmlFor="vault-type" className="text-[12px] font-bold">
-                نوع الاعتماد
-              </Label>
-              <Select value={credentialType} onValueChange={setCredentialType}>
-                <SelectTrigger id="vault-type" className="h-9 bg-card text-[12px]">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  {CREDENTIAL_TYPE_OPTIONS.map((opt) => (
-                    <SelectItem key={opt.value} value={opt.value}>
-                      {opt.label}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
             </div>
 
             <div className="space-y-1">
@@ -426,40 +383,9 @@ export const AgencyVaultSection: React.FC<AgencyVaultSectionProps> = ({ clients 
               />
             </div>
 
-            {(credentialType === "ACCOUNT_LOGIN" || credentialType === "PASSWORD") && (
-              <>
-                <div className="space-y-1">
-                  <Label htmlFor="vault-username" className="text-[12px] font-bold">
-                    اسم المستخدم أو البريد (اختياري)
-                  </Label>
-                  <Input
-                    id="vault-username"
-                    value={username}
-                    onChange={(e) => setUsername(e.target.value)}
-                    placeholder="user@domain.com"
-                    className="h-9 bg-card text-[12px]"
-                    dir="ltr"
-                  />
-                </div>
-                <div className="space-y-1">
-                  <Label htmlFor="vault-url" className="text-[12px] font-bold">
-                    رابط الموقع أو اللوحة (اختياري)
-                  </Label>
-                  <Input
-                    id="vault-url"
-                    value={targetUrl}
-                    onChange={(e) => setTargetUrl(e.target.value)}
-                    placeholder="https://business.facebook.com"
-                    className="h-9 bg-card text-[12px]"
-                    dir="ltr"
-                  />
-                </div>
-              </>
-            )}
-
             <div className="space-y-1 sm:col-span-2">
               <Label htmlFor="vault-secret" className="text-[12px] font-bold">
-                قيمة التوكن أو كلمة المرور (مشفّر بالكامل)
+                التوكن
               </Label>
               <Input
                 id="vault-secret"
@@ -467,13 +393,13 @@ export const AgencyVaultSection: React.FC<AgencyVaultSectionProps> = ({ clients 
                 autoComplete="new-password"
                 value={secret}
                 onChange={(e) => setSecret(e.target.value)}
-                placeholder="الصق الـ Access Token أو كلمة المرور هنا بأمان..."
+                placeholder="EAA…"
                 className="h-9 bg-card font-mono text-[12px]"
                 dir="ltr"
                 required
               />
               <p className="text-[11px] text-muted-foreground">
-                لا يمكن عرض القيمة الكاملة بعد الحفظ — ستظهر مقنّعة فقط وتُستخدم تلقائيًا في أدوات الوكالة والربط الإعلاني.
+                مش هيظهر كامل تاني بعد الحفظ.
               </p>
             </div>
           </div>
@@ -484,7 +410,7 @@ export const AgencyVaultSection: React.FC<AgencyVaultSectionProps> = ({ clients 
             </Button>
             <Button type="submit" size="sm" disabled={submitting} className="h-8 gap-1.5 text-[12px] font-bold">
               <ShieldCheck className="size-3.5" aria-hidden="true" />
-              {submitting ? "جارٍ التشفير والحفظ…" : "تشفير وحفظ في الخزنة"}
+              {submitting ? "جارٍ الحفظ…" : "حفظ"}
             </Button>
           </div>
         </form>
@@ -492,10 +418,10 @@ export const AgencyVaultSection: React.FC<AgencyVaultSectionProps> = ({ clients 
 
       {/* قائمة الاعتمادات المحفوظة (مقنّعة فقط) */}
       {loading && credentials.length === 0 ? (
-        <p className="text-[12px] text-muted-foreground">جارٍ تحميل خزنة الاعتمادات…</p>
+        <p className="text-[12px] text-muted-foreground">جارٍ التحميل…</p>
       ) : credentials.length === 0 ? (
         <div className="rounded-lg border border-dashed border-border/80 bg-background/60 p-4 text-center text-[12px] text-muted-foreground">
-          لا توجد اعتمادات محفوظة في الخزنة بعد. أضف Meta Access Token أو بيانات دخول مشفّرة ليستخدمها الوكيل تلقائيًا.
+          مفيش توكنات محفوظة.
         </div>
       ) : (
         <div className="space-y-2">

@@ -60,15 +60,10 @@ function normalizeCredentialType(raw) {
   return 'OTHER';
 }
 
+/** Only a long token shows its two ends: four letters are a large part of a password. */
 function maskSecret(raw) {
   const s = String(raw || '').trim();
-  if (!s) return '••••';
-  if (s.length <= 6) return '••••';
-  const last4 = s.slice(-4);
-  if (s.length >= 20 && !/\s/.test(s)) {
-    return `${s.slice(0, 3)}••••${last4}`;
-  }
-  return `••••${last4}`;
+  return s.length >= 20 && !/\s/.test(s) ? `${s.slice(0, 3)}••••${s.slice(-4)}` : '••••';
 }
 
 function isMetaAuthExpiredError(err) {
@@ -80,7 +75,6 @@ function isMetaAuthExpiredError(err) {
   if (code === 190 || code === 102) return true;
   const text = String(raw || '').toLowerCase();
   return (
-    text.includes('oauthexception') ||
     text.includes('error validating access token') ||
     text.includes('invalid oauth access token') ||
     text.includes('session has expired') ||
@@ -149,6 +143,19 @@ function toPublicRequest(row) {
     createdAt: toIso(row.createdAt),
     updatedAt: toIso(row.updatedAt),
   };
+}
+
+/** Nothing on the platform can use or show the other types yet, so a value saved under them would be lost. */
+function assertUsableType(raw) {
+  if (normalizeCredentialType(raw) !== 'META_ACCESS_TOKEN') {
+    throw httpError(400, 'الخزنة بتحفظ توكنات Meta بس حاليًا', 'CREDENTIAL_TYPE_NOT_SUPPORTED');
+  }
+}
+
+/** The stored value in clear, or null: decryptField hands back the encrypted text when it fails. */
+function openSecret(stored) {
+  const secret = decryptField(stored);
+  return typeof secret === 'string' && secret && !secret.startsWith('enc:') ? secret : null;
 }
 
 function httpError(statusCode, message, code) {
@@ -347,6 +354,7 @@ async function createVaultEntry(
   if (rawSecret.length > 4096) {
     throw httpError(400, 'قيمة الاعتماد تتجاوز الحد المسموح', 'SECRET_TOO_LONG');
   }
+  assertUsableType(credentialType);
 
   let parsedExpiresAt = null;
   if (expiresAt) {
@@ -367,9 +375,13 @@ async function createVaultEntry(
   const cleanClientName = cleanStr(clientName, 160) || null;
   const cleanUsername = cleanStr(username, 160) || null;
   const cleanTargetUrl = cleanStr(targetUrl, 300) || null;
+  // encryptField hands the value back as it is when it cannot encrypt.
   const secretEncrypted = encryptField(rawSecret);
+  if (!String(secretEncrypted).startsWith('enc:')) {
+    throw httpError(500, 'تعذر تشفير القيمة، فلم يتم حفظها', 'VAULT_ENCRYPTION_FAILED');
+  }
   const secretMasked = maskSecret(rawSecret);
-  const secretLast4 = rawSecret.length > 6 ? rawSecret.slice(-4) : null;
+  const secretLast4 = secretMasked === '••••' ? null : rawSecret.slice(-4);
   const id = `vault_${Date.now()}_${crypto.randomBytes(4).toString('hex')}`;
 
   const rows = await prisma.$queryRawUnsafe(
@@ -459,6 +471,7 @@ async function revokeVaultEntry(
   const rows = await prisma.$queryRawUnsafe(
     `UPDATE "agency_vault_credentials"
      SET "status" = 'REVOKED',
+         "secretEncrypted" = '',
          "revokedAt" = CURRENT_TIMESTAMP,
          "revokedBy" = $1,
          "revokedReason" = $2,
@@ -517,6 +530,7 @@ async function createVaultRequest(
   if (!companyId) throw httpError(400, 'معرف الشركة مطلوب', 'MISSING_COMPANY_ID');
   const cleanLabel = cleanStr(label, 120);
   if (!cleanLabel) throw httpError(400, 'عنوان الاعتماد المطلوب إجباري', 'LABEL_REQUIRED');
+  assertUsableType(credentialType);
 
   await ensureSchema(prisma);
   const normalizedType = normalizeCredentialType(credentialType);
@@ -642,7 +656,8 @@ async function resolveSecretForInternalUse(
   if (credentialId) {
     const rows = await prisma.$queryRawUnsafe(
       `SELECT "id", "companyId", "clientId", "clientName", "label", "credentialType",
-              "username", "targetUrl", "secretEncrypted", "secretMasked"
+              "username", "targetUrl", "secretEncrypted", "secretMasked",
+              "lastUsedAt", "lastUsedPurpose"
        FROM "agency_vault_credentials"
        WHERE "id" = $1 AND "companyId" = $2 AND "status" = 'ACTIVE'
          AND ("expiresAt" IS NULL OR "expiresAt" > CURRENT_TIMESTAMP)
@@ -656,7 +671,8 @@ async function resolveSecretForInternalUse(
     if (clientId) {
       const rows = await prisma.$queryRawUnsafe(
         `SELECT "id", "companyId", "clientId", "clientName", "label", "credentialType",
-                "username", "targetUrl", "secretEncrypted", "secretMasked"
+                "username", "targetUrl", "secretEncrypted", "secretMasked",
+              "lastUsedAt", "lastUsedPurpose"
          FROM "agency_vault_credentials"
          WHERE "companyId" = $1 AND "credentialType" = $2 AND "status" = 'ACTIVE'
            AND "clientId" = $3
@@ -672,7 +688,8 @@ async function resolveSecretForInternalUse(
     if (!row && (allowAgencyFallback || !clientId)) {
       const rows = await prisma.$queryRawUnsafe(
         `SELECT "id", "companyId", "clientId", "clientName", "label", "credentialType",
-                "username", "targetUrl", "secretEncrypted", "secretMasked"
+                "username", "targetUrl", "secretEncrypted", "secretMasked",
+              "lastUsedAt", "lastUsedPurpose"
          FROM "agency_vault_credentials"
          WHERE "companyId" = $1 AND "credentialType" = $2 AND "status" = 'ACTIVE'
            AND "clientId" IS NULL
@@ -686,9 +703,8 @@ async function resolveSecretForInternalUse(
     }
   }
 
-  if (!row || !row.secretEncrypted) return null;
-  const secret = decryptField(row.secretEncrypted);
-  if (!secret || typeof secret !== 'string') return null;
+  const secret = openSecret(row?.secretEncrypted);
+  if (!secret) return null;
 
   const usedBy = cleanStr(actorName || actorUserId, 120) || 'النظام (حقن تلقائي)';
   const cleanPurpose = cleanStr(purpose, 120) || 'internal_tool';
@@ -709,7 +725,10 @@ async function resolveSecretForInternalUse(
     )
     .catch(() => {});
 
-  await logAgencyActivity({
+  // Every ads request reads the token; one line an hour per purpose keeps the activity log readable.
+  const loggedLately =
+    row.lastUsedPurpose === cleanPurpose && Date.now() - new Date(row.lastUsedAt).getTime() < 60 * 60 * 1000;
+  if (!loggedLately) await logAgencyActivity({
     prisma,
     companyId,
     userId: actorUserId,
@@ -742,6 +761,7 @@ async function resolveSecretForInternalUse(
 
 /**
  * استرجاع كل توكنات Meta النشطة في الخزنة لاكتشاف الحسابات الإعلانية داخليًا على السيرفر.
+ * The agency's own tokens only: a client's token would list that client's accounts as the agency's.
  */
 async function resolveAllActiveVaultMetaTokens(
   companyId,
@@ -756,6 +776,7 @@ async function resolveAllActiveVaultMetaTokens(
      FROM "agency_vault_credentials"
      WHERE "companyId" = $1
        AND "credentialType" = 'META_ACCESS_TOKEN'
+       AND "clientId" IS NULL
        AND "status" = 'ACTIVE'
        AND ("expiresAt" IS NULL OR "expiresAt" > CURRENT_TIMESTAMP)
      ORDER BY "createdAt" DESC
@@ -765,8 +786,8 @@ async function resolveAllActiveVaultMetaTokens(
 
   const out = [];
   for (const row of Array.isArray(rows) ? rows : []) {
-    const secret = decryptField(row.secretEncrypted);
-    if (!secret || typeof secret !== 'string') continue;
+    const secret = openSecret(row.secretEncrypted);
+    if (!secret) continue;
     out.push({
       id: row.id,
       label: row.label,
@@ -779,26 +800,33 @@ async function resolveAllActiveVaultMetaTokens(
   return out;
 }
 
+/** Whether this token is one of the vault's, so that no caller keeps a copy of it elsewhere. */
+async function holdsMetaToken(companyId, token, { prisma = getSharedPrismaClient() } = {}) {
+  if (!token) return false;
+  return (await resolveAllActiveVaultMetaTokens(companyId, { prisma })).some((entry) => entry.secret === token);
+}
+
 /**
- * تسجيل فشل اعتماد عند رفضه من المنصة الخارجية (مع إبطال تلقائي إن انتهت صلاحيته).
+ * Stops using a token that Meta no longer accepts. Any other refusal (a wrong budget, a busy service)
+ * says nothing about the token, so it stays active.
  */
 async function markVaultCredentialFailure(
   companyId,
   credentialId,
   {
-    errorMessage = 'فشل التحقق من الاعتماد مع المنصة الخارجية',
+    errorMessage = 'انتهت صلاحية التوكن',
     isAuthExpired = false,
     actorUserId = null,
     actorName = null,
     prisma = getSharedPrismaClient(),
   } = {},
 ) {
-  if (!companyId || !credentialId || !prisma || typeof prisma.$queryRawUnsafe !== 'function') {
+  if (!isAuthExpired || !companyId || !credentialId || !prisma || typeof prisma.$queryRawUnsafe !== 'function') {
     return null;
   }
   await ensureSchema(prisma);
-  const nextStatus = isAuthExpired ? 'EXPIRED' : 'FAILED';
-  const cleanErr = cleanStr(errorMessage, 300) || 'فشل الاعتماد';
+  const nextStatus = 'EXPIRED';
+  const cleanErr = cleanStr(String(errorMessage || '').replace(/EAA[A-Za-z0-9]+/g, '…'), 300) || 'انتهت صلاحية التوكن';
 
   const rows = await prisma.$queryRawUnsafe(
     `UPDATE "agency_vault_credentials"
@@ -827,12 +855,10 @@ async function markVaultCredentialFailure(
     companyId,
     userId: actorUserId,
     userName: actorName || 'النظام',
-    action: isAuthExpired ? 'VAULT_CREDENTIAL_EXPIRED' : 'VAULT_CREDENTIAL_FAILED',
+    action: 'VAULT_CREDENTIAL_EXPIRED',
     clientId: updated.clientId || null,
     clientName: updated.clientName || null,
-    description: isAuthExpired
-      ? `انتهت صلاحية الاعتماد "${updated.label}" وتم إبطاله تلقائيًا: ${cleanErr}`
-      : `فشل استخدام الاعتماد "${updated.label}": ${cleanErr}`,
+    description: `انتهت صلاحية الاعتماد "${updated.label}" وتم إبطاله تلقائيًا: ${cleanErr}`,
     metadata: {
       credentialId: updated.id,
       credentialType: updated.credentialType,
@@ -861,6 +887,7 @@ module.exports = {
   cancelVaultRequest,
   resolveSecretForInternalUse,
   resolveAllActiveVaultMetaTokens,
+  holdsMetaToken,
   markVaultCredentialFailure,
   resetSchemaStateForTests,
 };

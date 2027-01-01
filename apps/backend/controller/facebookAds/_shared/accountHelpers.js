@@ -5,6 +5,7 @@ const { getSharedPrismaClient, FacebookAdsService } = require("./dependencies");
 const { toNullableNumber, toMajorCurrencyUnit } = require("./utils");
 const { isHiddenAdAccount } = require("../../../utils/facebookAdAccountVisibility");
 const { readMoneyLeft } = require("../../../utils/facebookAdMoneyLeft");
+const agencyVaultService = require("../../../services/agencyVaultService");
 
 function sanitizeFacebookAdAccountForClient(adAccount) {
   if (!adAccount || typeof adAccount !== "object") {
@@ -298,6 +299,10 @@ async function upsertAdAccount(companyId, accessToken, accountData, options = {}
     mergedSettingsStr = JSON.stringify({ ...prevSettings, ...settingsPatch });
   }
 
+  // A copy of a vault token here would stay in clear text and keep working after it is removed from the vault.
+  const inVault =
+    !preserveSystemUserToken && (await agencyVaultService.holdsMetaToken(companyId, accessToken).catch(() => false));
+
   const adAccount = await prisma.$transaction(async (tx) => {
     if (setAsDefault) {
       await tx.facebookAdAccount.updateMany({
@@ -311,7 +316,7 @@ async function upsertAdAccount(companyId, accessToken, accountData, options = {}
       });
     }
 
-    const tokenField = preserveSystemUserToken ? { accessToken: null } : { accessToken };
+    const tokenField = preserveSystemUserToken || inVault ? { accessToken: null } : { accessToken };
     const appKeyFields = appKey ? { facebookAppKey: appKey, fbAppKey: appKey } : {};
     const settingsField = mergedSettingsStr !== undefined ? { settings: mergedSettingsStr } : {};
 

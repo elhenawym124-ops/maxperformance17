@@ -1748,7 +1748,7 @@ class AgencyVaultRequestInput(BaseModel):
     )
     credential_type: str = Field(
         default="META_ACCESS_TOKEN",
-        description="Credential type: META_ACCESS_TOKEN, PASSWORD, ACCOUNT_LOGIN, API_KEY, or OTHER",
+        description="Only META_ACCESS_TOKEN is supported: the platform cannot store or use passwords and other keys yet",
     )
     client_id: str | None = Field(
         default=None,
@@ -1879,9 +1879,10 @@ agency_vault_list_tool = FunctionTool(
 agency_vault_request_tool = FunctionTool(
     name="agency_vault_request",
     description=(
-        "Request an access token, password, API key, or account login from the agency manager via a secure "
-        "encrypted Vault input card/link (/agency?tab=settings&vaultRequest=<id>). "
-        "ALWAYS use this tool instead of asking the manager to paste secrets or tokens into chat text."
+        "Ask the agency manager for a Meta access token through the encrypted Vault page "
+        "(/agency?tab=settings&vaultRequest=<id>). "
+        "ALWAYS use this tool instead of asking the manager to paste a token into the chat. "
+        "It cannot take passwords or other keys; tell the manager so and never ask for them in the chat."
     ),
     func=agency_vault_request,
     input_model=AgencyVaultRequestInput,

@@ -284,7 +284,7 @@ describe('agencyVaultService', () => {
   test('maskSecret hides short values and masks tokens safely', () => {
     expect(agencyVaultService.maskSecret('')).toBe('••••');
     expect(agencyVaultService.maskSecret('123456')).toBe('••••');
-    expect(agencyVaultService.maskSecret('MyPass@2027')).toBe('••••2027');
+    expect(agencyVaultService.maskSecret('MyPass@2027')).toBe('••••');
     expect(agencyVaultService.maskSecret('EAABwzLixnjYBAZB4x12345678909xK2')).toBe('EAA••••9xK2');
   });
 
@@ -293,6 +293,10 @@ describe('agencyVaultService', () => {
     expect(agencyVaultService.isMetaAuthExpiredError('Error validating access token: Session has expired')).toBe(true);
     expect(agencyVaultService.isMetaAuthExpiredError({ error: { code: 102 } })).toBe(true);
     expect(agencyVaultService.isMetaAuthExpiredError('Rate limit exceeded temporarily')).toBe(false);
+    // Meta files most refusals under this type, also a budget that is too low.
+    expect(
+      agencyVaultService.isMetaAuthExpiredError({ error: { code: 100, type: 'OAuthException', message: 'Invalid parameter' } }),
+    ).toBe(false);
   });
 
   test('encrypts at rest, never leaks plaintext on create/list, resolves client-first then agency fallback, and audits usage', async () => {
@@ -425,9 +429,8 @@ describe('agencyVaultService', () => {
 
     // Third entry: 1-click revoke stops internal resolution immediately
     const entry3 = await agencyVaultService.createVaultEntry(companyId, {
-      label: 'كلمة مرور حساب',
-      credentialType: 'PASSWORD',
-      secret: 'SuperSecretPass#88',
+      label: 'توكن قديم',
+      secret: 'EAAG_THIRD_TOKEN_SECRET_VALUE_8888',
       prisma,
     });
     const revoked = await agencyVaultService.revokeVaultEntry(companyId, entry3.id, {
@@ -437,6 +440,7 @@ describe('agencyVaultService', () => {
       prisma,
     });
     expect(revoked.status).toBe('REVOKED');
+    expect(prisma.$queryRawUnsafe.mock.calls.some(([sql]) => sql.includes("'REVOKED'") && sql.includes('"secretEncrypted" = \'\''))).toBe(true);
     expect(
       await agencyVaultService.resolveSecretForInternalUse(companyId, {
         credentialId: entry3.id,
@@ -444,5 +448,62 @@ describe('agencyVaultService', () => {
       }),
     ).toBeNull();
     expect(prisma._activityLogs.some((l) => l.action === 'VAULT_CREDENTIAL_REVOKED')).toBe(true);
+  });
+
+  const save = (prisma, over = {}) =>
+    agencyVaultService.createVaultEntry('comp_x', { label: 'توكن', secret: 'EAAG_SOME_TOKEN_SECRET_VALUE_1234', prisma, ...over });
+
+  test('keeps a token active when Meta refuses the request and not the token', async () => {
+    const prisma = createInMemoryVaultPrisma();
+    const entry = await save(prisma);
+    const result = await agencyVaultService.markVaultCredentialFailure('comp_x', entry.id, {
+      errorMessage: 'Budget is too low', isAuthExpired: false, prisma,
+    });
+    expect(result).toBeNull();
+    expect(prisma._credentials[0].status).toBe('ACTIVE');
+  });
+
+  test.each(['PASSWORD', 'ACCOUNT_LOGIN', 'API_KEY', 'OTHER'])('refuses to keep a %s nothing can use or show', async (credentialType) => {
+    const prisma = createInMemoryVaultPrisma();
+    await expect(save(prisma, { credentialType })).rejects.toMatchObject({ statusCode: 400, code: 'CREDENTIAL_TYPE_NOT_SUPPORTED' });
+    await expect(
+      agencyVaultService.createVaultRequest('comp_x', { label: 'x', credentialType, prisma }),
+    ).rejects.toMatchObject({ statusCode: 400 });
+    expect(prisma._credentials).toHaveLength(0);
+  });
+
+  test('saves nothing when the value cannot be encrypted', async () => {
+    const prisma = createInMemoryVaultPrisma();
+    const spy = jest.spyOn(require('crypto'), 'createCipheriv').mockImplementation(() => { throw new Error('no cipher'); });
+    try {
+      await expect(save(prisma)).rejects.toMatchObject({ code: 'VAULT_ENCRYPTION_FAILED' });
+    } finally {
+      spy.mockRestore();
+    }
+    expect(prisma._credentials).toHaveLength(0);
+  });
+
+  test('never hands out the encrypted text when it cannot be opened', async () => {
+    const prisma = createInMemoryVaultPrisma();
+    await save(prisma);
+    prisma._credentials[0].secretEncrypted = 'enc:v1:broken';
+    expect(await agencyVaultService.resolveSecretForInternalUse('comp_x', { prisma })).toBeNull();
+  });
+
+  test('writes one activity line an hour for the same use', async () => {
+    const prisma = createInMemoryVaultPrisma();
+    await save(prisma);
+    for (const purpose of ['ads', 'ads', 'ads', 'sync']) {
+      await agencyVaultService.resolveSecretForInternalUse('comp_x', { purpose, prisma });
+    }
+    expect(prisma._credentials[0].usageCount).toBe(4);
+    expect(prisma._activityLogs.filter((l) => l.action === 'VAULT_CREDENTIAL_USED')).toHaveLength(2);
+  });
+
+  test('looks for ad accounts with the agency tokens only, never with a client token', async () => {
+    const prisma = createInMemoryVaultPrisma();
+    await agencyVaultService.resolveAllActiveVaultMetaTokens('comp_x', { prisma });
+    const sql = prisma.$queryRawUnsafe.mock.calls.map(([q]) => q).find((q) => q.includes('LIMIT 25'));
+    expect(sql).toContain('"clientId" IS NULL');
   });
 });
