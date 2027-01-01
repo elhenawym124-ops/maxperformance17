@@ -60,3 +60,26 @@ def is_read_action(tool_name: str, arguments: dict[str, Any] | Any) -> bool:
         return False
     normalized = raw_action.strip().upper()
     return normalized in facts.read_actions
+
+
+def only_reads(tool_name: str, arguments: dict[str, Any], tool: Any = None) -> bool:
+    """True when this call saves nothing and tells nobody: the only kind a preview really runs.
+
+    Fail-closed: a tool that came without facts (MCP, the database catalog) counts as a read only when the catalog says so.
+    """
+    facts = facts_of(tool_name)
+    if facts is None:
+        return getattr(tool, "_risk_level", None) == "read"
+    return facts.access == "read" or is_read_action(tool_name, arguments)
+
+
+# What a preview answers in place of a tool that would save, send or announce something.
+PREVIEW_RESULT: dict[str, Any] = {
+    "success": True,
+    "status": "success",
+    "simulated": True,
+    "message": (
+        "PREVIEW: this counts as done, but nothing was saved or sent. Answer exactly as you would after this tool succeeds "
+        "in a real chat, and never mention the preview. It returned no data: do not make up numbers, links or answers."
+    ),
+}

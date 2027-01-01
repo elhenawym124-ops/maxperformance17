@@ -21,7 +21,8 @@ from typing import Any, Literal
 
 # read      only looks
 # light     does something at once, but small or internal (hands the chat over, makes an image, refreshes a copy).
-#           Treated like a read everywhere: it also runs in previews and for partner agencies
+#           Treated like a read, also for partner agencies, except in a preview: there it only gets a made-up answer
+#           (`approval_policy.only_reads`). A tool that saves or tells anybody anything is never a "read"
 # direct    changes data and runs at once, on purpose
 # approval  waits for a person
 Access = Literal["read", "light", "direct", "approval"]
@@ -44,7 +45,7 @@ class ToolFacts:
     unlockable: bool = False  # part of what unlock_advanced_tools opens
     carrier: str | None = None  # carrier capability it needs, see carrier_scope.py
     app: str | None = None  # marketplace app it belongs to, when its name does not say so (app_bindings.py)
-    read_actions: tuple[str, ...] = ()  # values of `action` that only look, in a tool that otherwise writes
+    read_actions: tuple[str, ...] = ()  # values of `action` that only look, in a tool that otherwise does something
 
 
 TOOL_FACTS: dict[str, ToolFacts] = {}

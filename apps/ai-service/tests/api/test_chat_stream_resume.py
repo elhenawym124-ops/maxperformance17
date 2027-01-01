@@ -84,6 +84,19 @@ async def test_chat_stream_carries_run_id_and_finishes(monkeypatch):
     assert any(frame["name"] == "text_delta" for frame in frames)
 
 
+@pytest.mark.parametrize("dry_run", [True, False])
+async def test_chat_stream_passes_the_dry_run_on(monkeypatch, dry_run):
+    seen = {}
+
+    async def fake_orchestration(**kwargs):
+        seen.update(kwargs)
+        return {"reply": "رد", "tool_results": [], "response_attachments": []}
+
+    monkeypatch.setattr("src.api.chat.run_orchestration", fake_orchestration)
+    await _consume(await chat_stream(ChatRequest(message="ابدأ", dry_run=dry_run), _make_request()))
+    assert seen["dry_run"] is dry_run
+
+
 async def test_chat_stream_resumes_finished_run():
     run = await run_registry.create_run(COMPANY, "thread_1", None)
     run_registry.publish(run, "text_delta", {"delta": "جزء"})

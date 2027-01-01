@@ -273,6 +273,11 @@ def _should_skip_failed_tool_call(
     return False, norm_args
 
 
+def _validation_error_text(error: ValidationError) -> str:
+    details = [f"- Parameter '{'.'.join(str(x) for x in e.get('loc', []))}': {e.get('msg', '')}" for e in error.errors()]
+    return "Validation failed for tool arguments:\n" + "\n".join(details)
+
+
 async def _execute_one_tool(ctx: PipelineContext, registry: Any, tc: dict) -> dict:
     """Execute a single tool call from an LLM response."""
     func_name = tc.get("function", {}).get("name", "")
@@ -493,28 +498,6 @@ async def _execute_one_tool(ctx: PipelineContext, registry: Any, tc: dict) -> di
             "result": {"success": False, "error": "DESKTOP_FORBIDDEN_ON_CUSTOMER_CHANNEL"},
         }
 
-    if _is_customer_preview(ctx):
-        from src.pipeline.approval_policy import is_read_action
-        from src.tools.registry import DIRECT_WRITE_TOOL_NAMES, WRITE_TOOL_NAMES
-
-        _is_mutating = _canonical_lower in DIRECT_WRITE_TOOL_NAMES or (
-            _canonical_lower in WRITE_TOOL_NAMES and not is_read_action(func_name, arguments)
-        )
-        if _is_mutating:
-            logger.warning(
-                "preview_write_tool_blocked",
-                tool=func_name,
-                channel=getattr(ctx, "channel", None),
-                company_id=ctx.company_id,
-                agent=str(getattr(getattr(ctx, "agent", None), "id", "") or ""),
-            )
-            return {
-                "tool": func_name,
-                "status": "forbidden",
-                "error": "customer_preview is read-only: mutating and externally-visible tools are never executed in preview mode.",
-                "result": {"success": False, "error": "CUSTOMER_PREVIEW_READ_ONLY"},
-            }
-
     _channel_profile = _resolve_channel_tool_profile(ctx)
     if (
         _channel_profile is not None
@@ -684,6 +667,27 @@ async def _execute_one_tool(ctx: PipelineContext, registry: Any, tc: dict) -> di
         arguments = {k: v for k, v in arguments.items() if k != "agent_name"}
         if agent_display:
             arguments = {**arguments, "agent_name": agent_display}
+
+    # A preview saves, sends and announces nothing. The one place that decides it, after every refusal a
+    # real chat would give and before anything can run or ask for approval.
+    if _is_customer_preview(ctx) or getattr(ctx, "dry_run", False):
+        from src.pipeline.approval_policy import PREVIEW_RESULT, only_reads
+        from src.tools.registry import DIRECT_WRITE_TOOL_NAMES, WRITE_TOOL_NAMES
+
+        if not only_reads(_canonical_lower, arguments, tool):
+            logger.info("preview_tool_not_run", tool=func_name, company_id=ctx.company_id)
+            if _canonical_lower in DIRECT_WRITE_TOOL_NAMES or _canonical_lower in WRITE_TOOL_NAMES:
+                return {
+                    "tool": func_name,
+                    "status": "forbidden",
+                    "error": "customer_preview is read-only: mutating and externally-visible tools are never executed in preview mode.",
+                    "result": {"success": False, "error": "CUSTOMER_PREVIEW_READ_ONLY"},
+                }
+            try:
+                tool.input_model(**arguments)
+            except ValidationError as e:
+                return {"tool": func_name, "status": "error", "_args_sig": args_sig, "error": _validation_error_text(e)}
+            return {"tool": func_name, "status": "success", "_args_sig": args_sig, "result": dict(PREVIEW_RESULT)}
 
     # Approval gate: write tools (approval_mode='always_require') must NEVER
     # execute directly in the chat pipeline. Return the structured awaiting
@@ -1070,12 +1074,7 @@ async def _execute_one_tool(ctx: PipelineContext, registry: Any, tc: dict) -> di
         _recorded_output = result
         return {"tool": func_name, "status": tool_status, "_args_sig": args_sig, "result": result}
     except ValidationError as e:
-        error_details = []
-        for err in e.errors():
-            loc = ".".join(str(x) for x in err.get("loc", []))
-            msg = err.get("msg", "")
-            error_details.append(f"- Parameter '{loc}': {msg}")
-        error_msg = "Validation failed for tool arguments:\n" + "\n".join(error_details)
+        error_msg = _validation_error_text(e)
         logger.warning("tool_validation_failed", name=func_name, error=error_msg)
         _recorded_status = "validation_error"
         _recorded_error = error_msg[:500]

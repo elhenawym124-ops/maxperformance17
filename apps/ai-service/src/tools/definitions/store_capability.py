@@ -264,7 +264,7 @@ store_capability_tool = FunctionTool(
     ),
     func=store_capability,
     input_model=StoreCapabilityInput,
-    facts=ToolFacts("إمكانيات المتجر", "light"),
+    facts=ToolFacts("إمكانيات المتجر", "light", read_actions=("SEARCH", "APP")),
 )
 
 __all_tools__ = [store_capability_tool]

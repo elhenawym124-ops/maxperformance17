@@ -169,6 +169,25 @@ def test_chat_passes_original_thread_id_as_conversation_id(client, mock_session)
     uuid.UUID(run_mock.await_args.kwargs["thread_id"])
 
 
+@pytest.mark.parametrize(("dry_run", "rows"), [(True, 0), (False, 1)])
+def test_a_draft_for_the_merchant_opens_no_thread(client, mock_session, monkeypatch, dry_run, rows):
+    found = MagicMock(scalar_one_or_none=MagicMock(return_value=None))
+    found.scalars.return_value.first.return_value = None
+    mock_session.execute.return_value = found
+    run = AsyncMock(return_value={"reply": "أهلًا بحضرتك.", "agent_id": "a1"})
+    monkeypatch.setattr("src.api.chat.run_orchestration", run)
+
+    resp = client.post(
+        "/chat",
+        json={"message": "السلام عليكم", "thread_id": "conv_1", "channel": "WHATSAPP", "dry_run": dry_run},
+        headers={"X-Company-Id": "comp1", "X-Customer-Id": "cust1", "Authorization": "Bearer test-service-token"},
+    )
+
+    assert resp.json()["reply"] == "أهلًا بحضرتك."
+    assert run.await_args.kwargs["dry_run"] is dry_run
+    assert mock_session.add.call_count == rows
+
+
 def test_chat_strips_internal_thought_markers(client, mock_session):
     mock_session.execute.return_value = MagicMock(
         scalar_one_or_none=MagicMock(return_value=None)

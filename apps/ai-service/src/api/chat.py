@@ -277,7 +277,7 @@ async def chat(
             logger.warning("thread_triple_lookup_failed", error=str(exc))
             await session.rollback()
 
-    if thread is None:
+    if thread is None and not body.dry_run:
         new_thread_id = thread_uuid if body.thread_id else uuid.uuid4()
         try:
             thread = Thread(
@@ -620,6 +620,7 @@ async def chat_stream(
                     memory_context=body.memory_context,
                     conversation_id=body.thread_id,
                     attachments=remaining_atts,
+                    dry_run=body.dry_run,
                 )
             tool_results = outcome.get("tool_results") or []
             for idx, tr in enumerate(tool_results):

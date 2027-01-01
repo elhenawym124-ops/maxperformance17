@@ -1258,8 +1258,10 @@ async def chat_with_agent(body: AgentChatRequest, session: SessionDep) -> AgentC
     if status == "error" and not error_message:
         error_message = "تعذر توليد رد من الوكيل — أعد المحاولة."
 
+    is_preview = str((body.memory_context or {}).get("chatMode") or "").strip().lower() == "customer_preview"
+
     # Durable ledger recording for shipping agent executions (T26 §4.3)
-    if agent.role == "SHIPPING" or getattr(agent, "template_slug", None) == "shipping-agent":
+    if not is_preview and (agent.role == "SHIPPING" or getattr(agent, "template_slug", None) == "shipping-agent"):
         async with fresh_session(fallback=session) as ledger_session:
             await _record_shipping_agent_run(
                 session=ledger_session,
@@ -1279,10 +1281,7 @@ async def chat_with_agent(body: AgentChatRequest, session: SessionDep) -> AgentC
         for t in (tools if isinstance(tools, list) else [])
     )
 
-    _is_customer_or_preview_chat = (
-        (body.channel or "").strip().lower() not in ("", "dashboard")
-        or str((body.memory_context or {}).get("chatMode") or "").strip().lower() == "customer_preview"
-    )
+    _is_customer_or_preview_chat = is_preview or (body.channel or "").strip().lower() not in ("", "dashboard")
     raw_telemetry = payload.get("telemetry")
     manager_telemetry = raw_telemetry if (not _is_customer_or_preview_chat and isinstance(raw_telemetry, dict)) else None
 

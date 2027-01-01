@@ -534,7 +534,7 @@ competitor_instagram_inspect_tool = FunctionTool(
     ),
     func=competitor_instagram_inspect,
     input_model=CompetitorInstagramInspectInput,
-    facts=ToolFacts("تحليل إنستجرام منافس", "read", unlockable=True),
+    facts=ToolFacts("تحليل إنستجرام منافس", "light", unlockable=True),
 )
 
 competitor_youtube_analyze_tool = FunctionTool(
@@ -545,7 +545,7 @@ competitor_youtube_analyze_tool = FunctionTool(
     ),
     func=competitor_youtube_analyze,
     input_model=CompetitorYouTubeAnalyzeInput,
-    facts=ToolFacts("تحليل يوتيوب وتعليقات منافس", "read", unlockable=True),
+    facts=ToolFacts("تحليل يوتيوب وتعليقات منافس", "light", unlockable=True),
 )
 
 competitor_scan_tech_tool = FunctionTool(
@@ -556,7 +556,7 @@ competitor_scan_tech_tool = FunctionTool(
     ),
     func=competitor_scan_tech,
     input_model=CompetitorScanTechInput,
-    facts=ToolFacts("فحص تقنيات موقع منافس", "read", unlockable=True),
+    facts=ToolFacts("فحص تقنيات موقع منافس", "light", unlockable=True),
 )
 
 competitor_battlecard_tool = FunctionTool(
@@ -600,7 +600,7 @@ competitor_google_maps_check_tool = FunctionTool(
     ),
     func=competitor_google_maps_check,
     input_model=CompetitorGoogleMapsCheckInput,
-    facts=ToolFacts("تقييمات خرائط جوجل للمنافس", "read", unlockable=True),
+    facts=ToolFacts("تقييمات خرائط جوجل للمنافس", "light", unlockable=True),
 )
 
 competitor_tiktok_ad_library_search_tool = FunctionTool(
@@ -612,7 +612,7 @@ competitor_tiktok_ad_library_search_tool = FunctionTool(
     ),
     func=competitor_tiktok_ad_library_search,
     input_model=CompetitorTikTokAdLibrarySearchInput,
-    facts=ToolFacts("رادار مكتبة إعلانات تيك توك", "read", unlockable=True),
+    facts=ToolFacts("رادار مكتبة إعلانات تيك توك", "light", unlockable=True),
 )
 
 competitor_google_ads_transparency_tool = FunctionTool(
@@ -624,7 +624,7 @@ competitor_google_ads_transparency_tool = FunctionTool(
     ),
     func=competitor_google_ads_transparency,
     input_model=CompetitorGoogleAdsTransparencyInput,
-    facts=ToolFacts("رادار إعلانات جوجل الشفافة", "read", unlockable=True),
+    facts=ToolFacts("رادار إعلانات جوجل الشفافة", "light", unlockable=True),
 )
 
 __all_tools__ = [

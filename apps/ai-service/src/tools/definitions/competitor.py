@@ -1345,7 +1345,7 @@ competitor_ad_library_search_tool = FunctionTool(
     ),
     func=competitor_ad_library_search,
     input_model=CompetitorAdLibrarySearchInput,
-    facts=ToolFacts("البحث الحي في مكتبة إعلانات Meta", "read", unlockable=True),
+    facts=ToolFacts("البحث الحي في مكتبة إعلانات Meta", "light", unlockable=True),
 )
 
 competitor_schedule_tracking_tool = FunctionTool(

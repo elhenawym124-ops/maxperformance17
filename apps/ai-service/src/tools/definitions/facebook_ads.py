@@ -2821,7 +2821,7 @@ facebook_ad_get_decision_tool = FunctionTool(
     func=facebook_ad_get_decision,
     input_model=FacebookAdGetDecisionInput,
     format_result=_format_facebook_ad_get_decision,
-    facts=ToolFacts("توصيات الحملات", "read", unlockable=True),
+    facts=ToolFacts("توصيات الحملات", "light", unlockable=True),
 )
 
 facebook_ad_daily_insights_tool = FunctionTool(
@@ -4274,7 +4274,7 @@ storefront_pixel_inspect_tool = FunctionTool(
     ),
     func=storefront_pixel_inspect,
     input_model=StorefrontPixelInspectInput,
-    facts=ToolFacts("فحص بيكسل ميتا على المتجر", "read", unlockable=True),
+    facts=ToolFacts("فحص بيكسل ميتا على المتجر", "light", unlockable=True),
 )
 
 storefront_pixel_configure_tool = FunctionTool(
