@@ -76,9 +76,10 @@ export default function EducationConfirmationPage() {
     setSearchParams(next, { replace: true });
   };
 
+  // No overflow here: .app-shell-content scrolls, and a second scroll box stops the sticky bars from sticking.
   return (
     <div
-      className={`mx-auto flex h-full min-h-0 w-full max-w-[1600px] flex-1 flex-col gap-3 overflow-y-auto px-2 py-3 pb-24 font-sans sm:gap-5 sm:p-5 sm:pb-12 lg:p-6 ${isEn ? "ltr" : "rtl"}`}
+      className={`mx-auto flex w-full max-w-[1600px] flex-col gap-3 px-2 py-3 pb-24 font-sans sm:gap-5 sm:p-5 sm:pb-12 lg:p-6 ${isEn ? "ltr" : "rtl"}`}
       dir={isEn ? "ltr" : "rtl"}
     >
       <EducationPageHeader

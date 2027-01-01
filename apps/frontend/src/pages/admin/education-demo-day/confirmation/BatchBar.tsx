@@ -33,8 +33,9 @@ export function BatchBar({
   if (count === 0) return null;
   const allRequests = selectedItems.every((item) => item.kind === "DEMO_REQUEST");
 
+  // 2.625rem: the phone bottom nav (66px) minus the shell padding (24px).
   return (
-    <div className="sticky bottom-0 z-20 flex flex-wrap sm:-bottom-12 lg:-bottom-6 items-center gap-2 border-t border-border/70 bg-card px-3 py-2.5">
+    <div className="sticky bottom-[calc(2.625rem+max(env(safe-area-inset-bottom,0px),var(--app-safe-bottom,0px)))] z-20 lg:-bottom-6 flex flex-wrap items-center gap-2 border-t border-border/70 bg-card px-3 py-2.5">
       <span className="text-xs font-semibold text-foreground">
         {isEn ? "Selected" : "محدد"}{" "}
         <span className="font-mono tabular-nums">{count}/100</span>
