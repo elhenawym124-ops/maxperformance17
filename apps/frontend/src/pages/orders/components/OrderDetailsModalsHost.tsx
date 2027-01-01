@@ -2,7 +2,9 @@
 import React from "react";
 import { OrderActionModalsContainer } from "./OrderActionModalsContainer";
 import { OrderShipmentModals } from "./OrderShipmentModals";
+import { ConfirmSourceDialog } from "./ConfirmSourceDialog";
 import { COMMON_RETURN_REASONS } from "../utils/returnHelper";
+import type { ManualConfirmationSource } from "../confirmationSource";
 import type { OrderDetailsType } from "../types";
 
 export interface OrderDetailsModalsHostProps {
@@ -35,6 +37,9 @@ export interface OrderDetailsModalsHostProps {
     isModalCancellationStatus: boolean;
     isModalReturnStatus: boolean;
     updating: boolean;
+    pendingConfirmStatus?: { status: string; notes: string; isOverride: boolean } | null;
+    confirmPendingStatus?: (source: ManualConfirmationSource) => Promise<void> | void;
+    cancelPendingStatus?: () => void;
     onUpdateStatus: (e: React.FormEvent) => void;
   };
   // Payment operations
@@ -173,6 +178,15 @@ export const OrderDetailsModalsHost: React.FC<OrderDetailsModalsHostProps> = ({
         handleRecreateShipment={shippingActions.handleRecreateShipment}
         turboLoading={turboLoading}
       />
+
+      {statusOperations.confirmPendingStatus && statusOperations.cancelPendingStatus && (
+        <ConfirmSourceDialog
+          open={Boolean(statusOperations.pendingConfirmStatus)}
+          busy={statusOperations.updating}
+          onSelect={(source) => void statusOperations.confirmPendingStatus?.(source)}
+          onCancel={statusOperations.cancelPendingStatus}
+        />
+      )}
     </>
   );
 };

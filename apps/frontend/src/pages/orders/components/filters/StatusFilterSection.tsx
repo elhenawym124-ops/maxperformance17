@@ -1,7 +1,8 @@
-import React from "react";
+import React, { useMemo } from "react";
 import { useTranslation } from "react-i18next";
-import { CheckCircle2, CreditCard, Globe } from "lucide-react";
+import { CheckCircle2, CreditCard, Globe, ShieldCheck } from "lucide-react";
 import { MultiSelectFilter, type MultiSelectOption } from "../MultiSelectFilter";
+import { buildConfirmationSourceOptions } from "../../utils/toolbarOptions";
 import type { OrdersFilters } from "../../Orders";
 
 export interface StatusFilterSectionProps {
@@ -9,6 +10,7 @@ export interface StatusFilterSectionProps {
   statusOptions: MultiSelectOption[];
   paymentStatusOptions: MultiSelectOption[];
   sourceOptions: MultiSelectOption[];
+  confirmationSourceOptions?: MultiSelectOption[];
   showOrderSourceFilter: boolean;
   multiSelectCommon: {
     searchPlaceholder: string;
@@ -25,11 +27,19 @@ export const StatusFilterSection: React.FC<StatusFilterSectionProps> = ({
   statusOptions,
   paymentStatusOptions,
   sourceOptions,
+  confirmationSourceOptions,
   showOrderSourceFilter,
   multiSelectCommon,
   onFilterChange,
 }) => {
   const { t } = useTranslation();
+  const resolvedConfirmationSourceOptions = useMemo(
+    () => confirmationSourceOptions ?? buildConfirmationSourceOptions(t),
+    [confirmationSourceOptions, t],
+  );
+  const selectedConfirmationSources = Array.isArray(filters.confirmationSource)
+    ? filters.confirmationSource
+    : [];
 
   return (
     <div className="py-4 space-y-3.5">
@@ -103,6 +113,29 @@ export const StatusFilterSection: React.FC<StatusFilterSectionProps> = ({
           />
         </div>
       )}
+
+      {/* Confirmation Source */}
+      <div className="space-y-1.5">
+        <div className="flex items-center justify-between">
+          <span className="flex items-center gap-2 text-xs font-bold text-foreground">
+            <ShieldCheck className="h-4 w-4 text-primary shrink-0" />
+            <span>{t("orders.confirmationSource", { defaultValue: "مصدر التأكيد" })}</span>
+          </span>
+          {selectedConfirmationSources.length > 0 && (
+            <span className="inline-flex items-center rounded-full bg-primary/10 px-2 py-0.5 text-[11px] font-bold text-primary font-mono tabular-nums">
+              {selectedConfirmationSources.length}
+            </span>
+          )}
+        </div>
+        <MultiSelectFilter
+          ariaLabel={String(t("orders.allConfirmationSources", { defaultValue: "كل مصادر التأكيد" }))}
+          placeholder={String(t("orders.allConfirmationSources", { defaultValue: "كل مصادر التأكيد" }))}
+          options={resolvedConfirmationSourceOptions}
+          value={selectedConfirmationSources}
+          onChange={(next) => onFilterChange("confirmationSource", next)}
+          {...multiSelectCommon}
+        />
+      </div>
     </div>
   );
 };

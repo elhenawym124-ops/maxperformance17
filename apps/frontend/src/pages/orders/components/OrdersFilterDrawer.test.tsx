@@ -68,6 +68,7 @@ describe("OrdersFilterDrawer", () => {
     expect(screen.getByText("النطاق الزمني والتاريخ")).toBeInTheDocument();
     expect(screen.getByText("حالة الطلب")).toBeInTheDocument();
     expect(screen.getByText("حالة الدفع")).toBeInTheDocument();
+    expect(screen.getByText("مصدر التأكيد")).toBeInTheDocument();
   });
 
   it("triggers onClose when close button is clicked", () => {

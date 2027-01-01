@@ -170,6 +170,7 @@ export interface Order {
   scheduledNotes?: string;
   governorate?: string;
   sourceType?: string;
+  confirmationSource?: string | null;
   turboShipmentStatus?: string;
   turboTrackingNumber?: string;
   turboReturnReason?: string | null;
@@ -276,6 +277,7 @@ export type RawOrder = {
   scheduledNotes?: string;
   isViewed?: boolean;
   sourceType?: string;
+  confirmationSource?: string | null;
   affiliateId?: string;
   affiliate?: AffiliateFilterOption;
   orderSource?: string;

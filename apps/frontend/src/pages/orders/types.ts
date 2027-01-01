@@ -149,6 +149,7 @@ export interface OrderDetailsType {
   // Order Source Fields
   sourceType?: string;
   orderSource?: string;
+  confirmationSource?: string | null;
   createdBy?: string;
   createdByName?: string;
   createdByUser?: {

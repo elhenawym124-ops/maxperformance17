@@ -1334,6 +1334,7 @@ const quickAction = async (req, res) => {
   try {
     const { id } = req.params;
     let { status, action, notes } = req.body;
+    const { confirmationSource } = req.body;
     const companyId = req.user?.effectiveCompanyId || req.user?.companyId;
 
     if (!status && action) {
@@ -1371,7 +1372,8 @@ const quickAction = async (req, res) => {
         normalizedStatus,
         actionNotes || 'اجراء سريع من لوحة الموظف',
         userId,
-        userName
+        userName,
+        ...(confirmationSource ? [null, { confirmationSource }] : [])
       );
 
       // إلغاء الإسناد بعد نجاح الحالة لا قبلها — فشل الحالة كان يفعّل الإسناد
@@ -1395,7 +1397,8 @@ const quickAction = async (req, res) => {
         normalizedStatus,
         actionNotes || 'اجراء سريع من لوحة الموظف',
         userId,
-        userName
+        userName,
+        ...(confirmationSource ? [null, false, { confirmationSource }] : [])
       );
 
       if (updatedOrder?.workflowStatus === 'pending') {

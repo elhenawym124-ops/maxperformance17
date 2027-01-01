@@ -104,6 +104,7 @@ describe("WorkspaceInspector incomplete cart conversion", () => {
       </BrowserRouter>,
     );
 
+    expect(screen.queryByRole("button", { name: /تمرير بدون تأكيد/ })).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: /اعتماد وتأكيد الطلب/ }));
 
     expect(screen.getByTestId("incomplete-convert-modal")).toBeInTheDocument();

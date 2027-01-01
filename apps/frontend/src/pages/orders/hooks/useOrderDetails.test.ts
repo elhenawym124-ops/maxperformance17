@@ -106,4 +106,40 @@ describe("useOrderDetails", () => {
       { status: "SHIPPED", notes: "Dispatched to hub", isOverride: false },
     );
   });
+
+  it("sends confirmationSource when confirming an order", async () => {
+    (apiClient.post as jest.Mock).mockResolvedValueOnce({
+      data: { success: true, message: "تم تحديث الحالة" },
+    });
+    (apiClient.get as jest.Mock).mockResolvedValue({
+      data: {
+        success: true,
+        data: {
+          orderNumber: "ORD-100",
+          status: "CONFIRMED",
+          confirmationSource: "EMPLOYEE",
+          items: [],
+        },
+      },
+    });
+
+    const { result } = renderHook(() => useOrderDetails("ORD-100"));
+
+    let ok = false;
+    await act(async () => {
+      ok = await result.current.updateStatus("CONFIRMED", "", false, "EMPLOYEE");
+    });
+
+    expect(ok).toBe(true);
+    expect(apiClient.post).toHaveBeenCalledWith(
+      "/orders-new/simple/ORD-100/status",
+      {
+        status: "CONFIRMED",
+        notes: "",
+        isOverride: false,
+        confirmationSource: "EMPLOYEE",
+      },
+    );
+    expect(result.current.order?.confirmationSource).toBe("EMPLOYEE");
+  });
 });

@@ -13,6 +13,7 @@ const {
   parseStatusFilter
 } = require('../utils/orderStatusFilter');
 const { EFFECTIVE_ORDER_STATUS_SQL, effectiveOrderStatusSql } = require('../utils/orderEffectiveStatus');
+const { buildConfirmationSourceWhere, classifyConfirmation } = require('../services/orderConfirmationSource');
 const { getPhoneVariants, normalizePhone } = require('../utils/phoneNormalization');
 const { startStepTimer } = require('../utils/stepTimer');
 const { buildOrderSearchWhere } = require('../utils/orderSearchWhere');
@@ -1612,7 +1613,7 @@ const updateAnyOrderStatus = async ({
       userName,
       null,
       false,
-      { skipTransitionValidation }
+      { skipTransitionValidation, confirmationSource: options.confirmationSource }
     );
 
     // 🛡️ CRITICAL FIX: Synchronize status to twin guest order if it exists (especially for TRASH / RESTORE)
@@ -1649,7 +1650,7 @@ const updateAnyOrderStatus = async ({
       userId,
       userName,
       null,
-      { skipTransitionValidation }
+      { skipTransitionValidation, confirmationSource: options.confirmationSource }
     );
 
     // 🛡️ CRITICAL FIX: Synchronize status to twin regular order if it exists
@@ -4547,10 +4548,18 @@ router.get('/simple', startStepTimer, verifyToken.authenticateToken, async (req,
       }
     }
 
+    // The twin guest rows and the carts carry no confirmation source
+    const confirmationSourceWhere = buildConfirmationSourceWhere(req.query.confirmationSource);
+    if (confirmationSourceWhere) {
+      appendAnd(whereClause, confirmationSourceWhere);
+      appendAnd(guestWhereClause, { id: '__none__' });
+    }
+
     // بناء فلتر السلال غير المكتملة (guestCart) — تُدمج في القائمة عند تفعيل الإعداد (وتُشفر بيانات العميل عند وجود تعليق فوترة)
     const includeIncompleteCarts =
       showIncompleteCarts &&
       !onlyUnseen &&
+      !confirmationSourceWhere &&
       (!status || String(status).toLowerCase() === 'all' || Boolean(incompleteFilterStatus)) &&
       (!sourceTypes.length || sourceTypes.includes('storefront'));
     let cartQueryWhere = null;
@@ -4713,6 +4722,7 @@ router.get('/simple', startStepTimer, verifyToken.authenticateToken, async (req,
       Boolean(onlyUnseen) ||
       Boolean(affiliateWhere) ||
       sourceTypes.length > 0 ||
+      Boolean(confirmationSourceWhere) ||
       merchantOrderFilterConditions.length > 0 ||
       settlementFilterConditions.length > 0 ||
       Boolean(merchant) ||
@@ -5813,6 +5823,7 @@ router.get('/simple', startStepTimer, verifyToken.authenticateToken, async (req,
           : orderMetadata,
         merchantOrder: merchantOrderScope || undefined,
         isViewed: order.isViewed ?? false,
+        confirmationSource: classifyConfirmation(order),
         sourceType: (order.sourceType === 'storefront' || orderMetadata?.source === 'storefront' || order.orderSource === 'STOREFRONT')
           ? 'storefront'
           : (order.sourceType || 'unknown'),
@@ -6633,7 +6644,8 @@ router.post('/simple/:orderNumber/status', verifyToken.authenticateToken, requir
         userId,
         userName,
         order,
-        req.body.isOverride || false
+        req.body.isOverride || false,
+        { confirmationSource: req.body.confirmationSource }
       );
 
       if (updatedOrder?.workflowStatus === 'pending') {
@@ -6720,7 +6732,8 @@ router.post('/simple/:orderNumber/status', verifyToken.authenticateToken, requir
       statusNotes,
       userId,
       userName,
-      guestOrder
+      guestOrder,
+      { confirmationSource: req.body.confirmationSource }
     );
 
     return res.json({
@@ -9349,6 +9362,11 @@ router.get('/simple/:orderNumber', verifyToken.authenticateToken, async (req, re
         confirmedAt: order.confirmedAt || null,
         confirmedBy: confirmedById,
         confirmedByUser: confirmedByUser,
+        confirmationSource: classifyConfirmation(order, {
+          earlierActors: (order.statusHistory || [])
+            .filter((row) => row.status === 'CONFIRMED' && row.oldStatus !== 'CONFIRMED')
+            .map((row) => row.changedBy)
+        }),
         confirmationNotes: order.confirmationNotes || null,
         assignedTo: assignedToId,
         assignedBy: assignedById,
@@ -9690,6 +9708,12 @@ router.get('/export', verifyToken.authenticateToken, requireDbPermission('orders
       if (excludesGuests) {
         appendAnd(guestWhereClause, { id: '__none__' });
       }
+    }
+
+    const confirmationSourceWhere = buildConfirmationSourceWhere(req.query.confirmationSource);
+    if (confirmationSourceWhere) {
+      appendAnd(whereClause, confirmationSourceWhere);
+      appendAnd(guestWhereClause, { id: '__none__' });
     }
 
     if (status && status !== 'all') {
@@ -10052,7 +10076,7 @@ router.patch('/:orderNumber/status', verifyToken.authenticateToken, async (req, 
       userName,
       null,
       isOverride,
-      { allowUndeliveredExchange: allowUndeliveredExchange === true }
+      { allowUndeliveredExchange: allowUndeliveredExchange === true, confirmationSource: req.body.confirmationSource }
     );
 
     if (order?.workflowStatus === 'pending') {
@@ -10685,7 +10709,7 @@ router.post('/bulk/status', verifyToken.authenticateToken, async (req, res) => {
           notes: safeOrderNotes,
           userId,
           userName,
-          options: { skipTransitionValidation: true, statusReason: bulkNote, isOverride }
+          options: { skipTransitionValidation: true, statusReason: bulkNote, isOverride, confirmationSource: req.body.confirmationSource }
         });
         results.push({
           id,

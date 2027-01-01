@@ -34,4 +34,23 @@ describe("OrderConfirmationDistributionCard", () => {
     expect(screen.getByText("round_robin")).toBeInTheDocument();
     expect(screen.getByText("تم تأكيد العنوان مع العميل")).toBeInTheDocument();
   });
+
+  it("renders confirmation source label and maps SYSTEM_WHATSAPP to Arabic label", () => {
+    render(
+      <OrderConfirmationDistributionCard
+        order={{
+          confirmedAt: "2026-10-18T10:00:00Z",
+          confirmedBy: "SYSTEM_WHATSAPP",
+          confirmationSource: "CUSTOMER_WHATSAPP",
+        }}
+        effectiveStatus="CONFIRMED"
+        formatOptionalDate={(d) => d || "—"}
+      />,
+    );
+
+    expect(screen.getByText("مصدر التأكيد")).toBeInTheDocument();
+    expect(screen.getByText("العميل أكد من واتساب")).toBeInTheDocument();
+    expect(screen.getByText("العميل (واتساب)")).toBeInTheDocument();
+    expect(screen.queryByText("SYSTEM_WHATSAPP")).not.toBeInTheDocument();
+  });
 });

@@ -135,7 +135,7 @@ describe("WorkspaceInspector", () => {
     expect(screen.getByTestId("mock-customer-editor")).toBeInTheDocument();
   });
 
-  it("triggers onConfirm when confirm order button is clicked", () => {
+  it("triggers onConfirm with EMPLOYEE and UNCONFIRMED for normal orders", () => {
     const handleConfirm = jest.fn();
     render(
       <BrowserRouter>
@@ -153,7 +153,11 @@ describe("WorkspaceInspector", () => {
 
     const confirmBtn = screen.getByRole("button", { name: /orders.confirmOrder/i });
     fireEvent.click(confirmBtn);
-    expect(handleConfirm).toHaveBeenCalledWith(mockOrder);
+    expect(handleConfirm).toHaveBeenCalledWith(mockOrder, "EMPLOYEE");
+
+    const passBtn = screen.getByRole("button", { name: /orders.passWithoutConfirmation/i });
+    fireEvent.click(passBtn);
+    expect(handleConfirm).toHaveBeenCalledWith(mockOrder, "UNCONFIRMED");
   });
 
   it("triggers onLogCall when a call disposition chip is clicked", () => {

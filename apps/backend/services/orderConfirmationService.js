@@ -8,6 +8,7 @@ const { getSharedPrismaClient } = require('./sharedDatabase');
 const redisCacheService = require('./redisCacheService');
 const orderWorkflowService = require('./orderWorkflowService');
 const { findDefaultTurboCarrier } = require('./turbo/turboAccounts');
+const { UNCONFIRMED, resolveConfirmationSource } = require('./orderConfirmationSource');
 const { effectiveOrderStatusSql } = require('../utils/orderEffectiveStatus');
 // circular dependency - require inside methods
 // const orderService = require('./orderService');
@@ -1514,7 +1515,7 @@ class OrderConfirmationService {
     }
   }
 
-  async confirmOrder(companyId, orderIdOrNumber, userId, notes = null) {
+  async confirmOrder(companyId, orderIdOrNumber, userId, notes = null, { confirmationSource: requestedSource = null } = {}) {
     const settings = this.normalizeSettings(await this.getSettings(companyId));
     const targetStatus = (settings.confirmStatus || 'CONFIRMED').toUpperCase();
 
@@ -1585,6 +1586,12 @@ class OrderConfirmationService {
       return { status: 'pending', requestId: workflowResult.requestId };
     }
 
+    // Worked out from the order as it was before this confirmation.
+    const confirmationSource = await resolveConfirmationSource(this.prisma, {
+      order, companyId, actor: userId, requested: requestedSource
+    });
+    const historyReason = notes || (confirmationSource === UNCONFIRMED ? 'تمرير بدون تأكيد العميل' : 'Order confirmed');
+
     if (workflowResult && workflowResult.status === 'allowed') {
       await this.prisma.orderStatusHistory.create({
         data: {
@@ -1593,7 +1600,7 @@ class OrderConfirmationService {
           oldStatus: order.status,
           changedBy: userId,
           userName: userName,
-          reason: notes || 'Order confirmed'
+          reason: historyReason
         }
       });
 
@@ -1602,7 +1609,8 @@ class OrderConfirmationService {
         data: {
           confirmedAt: new Date(),
           confirmedBy: userId,
-          confirmationNotes: notes || null
+          confirmationNotes: notes || null,
+          confirmationSource
         }
       });
 
@@ -1645,9 +1653,12 @@ class OrderConfirmationService {
       order.orderNumber,
       companyId,
       targetStatus,
-      notes || 'Order confirmed',
+      historyReason,
       userId,
-      userName
+      userName,
+      null,
+      false,
+      { confirmationSource: requestedSource }
     );
 
     const confirmed = await this.prisma.order.update({
@@ -1655,7 +1666,8 @@ class OrderConfirmationService {
       data: {
         confirmedAt: new Date(),
         confirmedBy: userId,
-        confirmationNotes: notes || null
+        confirmationNotes: notes || null,
+        confirmationSource
       }
     });
 

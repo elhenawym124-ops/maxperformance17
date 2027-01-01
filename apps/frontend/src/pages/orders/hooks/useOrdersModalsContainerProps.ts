@@ -2,6 +2,7 @@ import { useCallback, useMemo } from "react";
 import type { Order } from "../utils/orderTransformer";
 import type { OrderStatusDefinition } from "../ordersConstants";
 import type { OrdersModalsContainerProps } from "../components/OrdersModalsContainer";
+import type { ConfirmSourceDialogProps } from "../components/ConfirmSourceDialog";
 import { orderKey } from "../utils/orderCompany";
 
 export interface UseOrdersModalsContainerPropsOptions {
@@ -17,6 +18,7 @@ export interface UseOrdersModalsContainerPropsOptions {
   setOrders: React.Dispatch<React.SetStateAction<Order[]>>;
   selectedInvoice: any | null;
   setSelectedInvoice: (invoice: any | null) => void;
+  confirmSourceDialog?: ConfirmSourceDialogProps;
 }
 
 export function useOrdersModalsContainerProps({
@@ -32,6 +34,7 @@ export function useOrdersModalsContainerProps({
   setOrders,
   selectedInvoice,
   setSelectedInvoice,
+  confirmSourceDialog,
 }: UseOrdersModalsContainerPropsOptions): OrdersModalsContainerProps {
   const onOrderUpdate = useCallback(
     (updatedOrder: Order) => {
@@ -70,6 +73,7 @@ export function useOrdersModalsContainerProps({
       onOrderUpdate,
       selectedInvoice,
       setSelectedInvoice,
+      confirmSourceDialog,
     }),
     [
       selectedOrder,
@@ -82,6 +86,7 @@ export function useOrdersModalsContainerProps({
       onOrderUpdate,
       selectedInvoice,
       setSelectedInvoice,
+      confirmSourceDialog,
     ],
   );
 }

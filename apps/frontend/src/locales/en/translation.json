@@ -1276,7 +1276,21 @@
     "tableMetricsLegend": "Note: Closed rate is computed on resolved parcels (Delivered ÷ Resolved) to gauge courier success | Return rate is computed on total shipped to monitor overall pipeline leakage.",
     "compositionSubtitle": "Status breakdown of all dispatched parcels (100% of Shipped)",
     "closedSummaryStrip": "Resolved Shipments (Closed): {closed} orders (Closed Delivery Rate: {rate}%)",
-    "totalOrders": "Total Orders"
+    "totalOrders": "Total Orders",
+    "confirmationSourceTab": "Confirmation Source",
+    "confirmationSourceCol": "Source",
+    "ordersCol": "Orders",
+    "cancelledBeforeShippingCol": "Cancelled before shipping",
+    "shippedCol": "Shipped",
+    "deliveredCol": "Delivered",
+    "returnedCol": "Returned",
+    "inTransitCol": "In transit",
+    "deliveryRateCol": "Delivery rate",
+    "returnRateCol": "Return rate",
+    "collectedCol": "Collected",
+    "lostShippingCol": "Lost shipping",
+    "awaitingConfirmation": "Awaiting confirmation",
+    "cancelledBeforeConfirmation": "Cancelled before confirmation"
   },
   "dentalPortal": {
     "portalName": "Dental Lab Portal",
@@ -15611,6 +15625,7 @@
     "confirmationStatus": "Confirmation Status",
     "confirmationDate": "Confirmation Date",
     "confirmedBy": "Confirmed by",
+    "passedBy": "Passed on by",
     "distributionStatus": "Distribution Status",
     "distributedToLabel": "Distributed to",
     "distributionMethod": "Distribution Method",
@@ -15706,7 +15721,9 @@
     "returnedFromOrder": "Returned from order {{orderNumber}}",
     "supportTickets": "Support Tickets",
     "titlePrefix": "Order Details",
-    "whatsapp": "Platform WhatsApp"
+    "whatsapp": "Platform WhatsApp",
+    "confirmationSource": "Confirmation Source",
+    "confirmedByCustomerWhatsapp": "Customer (WhatsApp)"
   },
   "orderInvoices": {
     "k_1": "Review order invoices with quick search, payment statuses, and clearer navigation.",
@@ -17038,7 +17055,23 @@
     "saveFailed": "Failed to save",
     "statusUpdated": "Status updated successfully",
     "totalAssigned": "Total Assigned",
-    "unseenHint": "Show unread orders only"
+    "unseenHint": "Show unread orders only",
+    "confirmationSource": "Confirmation Source",
+    "allConfirmationSources": "All Confirmation Sources",
+    "confirmationSourceCustomerWhatsapp": "Customer, on WhatsApp",
+    "confirmationSourceEmployee": "Confirmed by staff",
+    "confirmationSourceUnconfirmed": "Not confirmed",
+    "confirmationSourceOnlinePayment": "Paid online",
+    "confirmationSourceAiAgent": "AI agent",
+    "confirmationSourceEmployeeLegacy": "Staff (before the update)",
+    "confirmSourceDialogTitle": "Did the customer confirm the order?",
+    "customerConfirmedAction": "Customer confirmed",
+    "passWithoutConfirmation": "Pass without confirmation",
+    "orderPassedWithoutConfirmation": "Order passed without confirmation",
+    "ordersPassedWithoutConfirmation": "Selected orders passed without confirmation",
+    "passedOrdersWithoutConfirmation": "Passed {{count}} orders without confirmation",
+    "failedToPassOrder": "Failed to pass order",
+    "bulkPassFailed": "Bulk pass failed"
   },
   "orderSettings": {
     "title": "Order Settings",

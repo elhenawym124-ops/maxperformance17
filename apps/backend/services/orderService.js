@@ -13,6 +13,7 @@ const { VALID_ORDER_STATUS_ENUM } = require('../utils/orderStatusEnum');
 const { computeEffectiveOrderStatus } = require('../utils/orderEffectiveStatus');
 const { PAID_PAYMENT_STATUSES } = require('../utils/orderDiscountUtils');
 const { logOrderEvent, ORDER_EVENT_ACTIONS } = require('./orderEventLogger');
+const { resolveConfirmationSource } = require('./orderConfirmationSource');
 const turboAiAreaResolver = require('./turbo/turboAiAreaResolver');
 const { findDefaultTurboCarrier, openTurboService, resolveAccountForNewShipment } = require('./turbo/turboAccounts');
 
@@ -2538,7 +2539,10 @@ class OrderService {
       const confirmationData = isConfirmingOrder ? {
         confirmedAt: new Date(),
         confirmedBy: userId || null,
-        confirmationNotes: notes || null
+        confirmationNotes: notes || null,
+        confirmationSource: await resolveConfirmationSource(this.getPrisma(), {
+          order, companyId: order.companyId, actor: userId, requested: options?.confirmationSource
+        })
       } : {};
 
       // Check if we need to reset confirmation data when reverting to pending
@@ -2546,7 +2550,8 @@ class OrderService {
       const resetConfirmationData = isRevertingToPending ? {
         confirmedAt: null,
         confirmedBy: null,
-        confirmationNotes: null
+        confirmationNotes: null,
+        confirmationSource: null
       } : {};
 
       // 🔄 [ORDER-SERVICE-UPDATE] Update the order
@@ -3281,13 +3286,19 @@ class OrderService {
       if (guestOrder.orderNumber) {
         try {
           const prisma = this.getPrisma();
+          const twinWhere = { companyId: guestOrder.companyId, orderNumber: guestOrder.orderNumber };
+          const twin = status === 'CONFIRMED' ? await prisma.order.findFirst({ where: twinWhere }) : null;
           await prisma.order.updateMany({
-            where: {
-              companyId: guestOrder.companyId,
-              orderNumber: guestOrder.orderNumber
-            },
+            where: twinWhere,
             data: {
               status: status,
+              ...(twin ? {
+                confirmedAt: new Date(),
+                confirmedBy: userId || null,
+                confirmationSource: await resolveConfirmationSource(prisma, {
+                  order: twin, actor: userId, requested: options?.confirmationSource
+                })
+              } : {}),
               notes: finalGuestNotes || undefined,
               ...((status === 'RETURNED' || status === 'PARTIALLY_RETURNED' || String(status || '').toUpperCase().includes('RETURN')) && notes ? { turboReturnReason: notes } : {}),
               updatedAt: new Date()

@@ -1143,5 +1143,21 @@
   "saveFailed": "Failed to save",
   "statusUpdated": "Status updated successfully",
   "totalAssigned": "Total Assigned",
-  "unseenHint": "Show unread orders only"
+  "unseenHint": "Show unread orders only",
+  "confirmationSource": "Confirmation Source",
+  "allConfirmationSources": "All Confirmation Sources",
+  "confirmationSourceCustomerWhatsapp": "Customer, on WhatsApp",
+  "confirmationSourceEmployee": "Confirmed by staff",
+  "confirmationSourceUnconfirmed": "Not confirmed",
+  "confirmationSourceOnlinePayment": "Paid online",
+  "confirmationSourceAiAgent": "AI agent",
+  "confirmationSourceEmployeeLegacy": "Staff (before the update)",
+  "confirmSourceDialogTitle": "Did the customer confirm the order?",
+  "customerConfirmedAction": "Customer confirmed",
+  "passWithoutConfirmation": "Pass without confirmation",
+  "orderPassedWithoutConfirmation": "Order passed without confirmation",
+  "ordersPassedWithoutConfirmation": "Selected orders passed without confirmation",
+  "passedOrdersWithoutConfirmation": "Passed {{count}} orders without confirmation",
+  "failedToPassOrder": "Failed to pass order",
+  "bulkPassFailed": "Bulk pass failed"
 }

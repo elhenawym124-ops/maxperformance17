@@ -2,6 +2,7 @@ import React from "react";
 import { useTranslation } from "react-i18next";
 import ErrorBoundary from "../../../components/common/ErrorBoundary";
 import { RecordCompanyProvider } from "../../../contexts/RecordCompany";
+import { ConfirmSourceDialog, type ConfirmSourceDialogProps } from "./ConfirmSourceDialog";
 import type { Order } from "../utils/orderTransformer";
 import type { OrderStatusDefinition } from "../ordersConstants";
 
@@ -22,6 +23,7 @@ export interface OrdersModalsContainerProps {
   onOrderUpdate: (updatedOrder: Order) => void;
   selectedInvoice: any | null;
   setSelectedInvoice: (invoice: any | null) => void;
+  confirmSourceDialog?: ConfirmSourceDialogProps;
 }
 
 export const OrdersModalsContainer: React.FC<OrdersModalsContainerProps> = ({
@@ -34,6 +36,7 @@ export const OrdersModalsContainer: React.FC<OrdersModalsContainerProps> = ({
   onOrderUpdate,
   selectedInvoice,
   setSelectedInvoice,
+  confirmSourceDialog,
 }) => {
   const { t } = useTranslation();
 
@@ -119,6 +122,8 @@ export const OrdersModalsContainer: React.FC<OrdersModalsContainerProps> = ({
           </React.Suspense>
         </ErrorBoundary>
       )}
+
+      {confirmSourceDialog && <ConfirmSourceDialog {...confirmSourceDialog} />}
     </>
   );
 };

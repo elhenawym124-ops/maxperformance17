@@ -111,6 +111,7 @@ export function useOrdersFilterActions({
       status: [],
       paymentStatus: [],
       sourceType: [],
+      confirmationSource: [],
       merchantId: [],
       affiliateId: [],
       fulfillmentSource: [],

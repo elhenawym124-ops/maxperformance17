@@ -126,6 +126,37 @@ describe("useOrdersSingleMutations", () => {
     );
   });
 
+  test("handleUpdateStatus asks for confirmationSource when status is CONFIRMED", async () => {
+    (apiClient.post as jest.Mock).mockResolvedValueOnce({
+      data: { success: true },
+    });
+
+    const { result } = setup();
+
+    await act(async () => {
+      await result.current.handleUpdateStatus("ORD-1", "CONFIRMED");
+    });
+
+    expect(apiClient.post).not.toHaveBeenCalled();
+    expect(result.current.pendingConfirmSingle).toEqual({
+      ref: "ORD-1",
+      explicitCompanyId: undefined,
+    });
+
+    await act(async () => {
+      await result.current.confirmPendingSingleStatus("EMPLOYEE");
+    });
+
+    expect(apiClient.post).toHaveBeenCalledWith(
+      "/orders-new/simple/ORD-1/status",
+      {
+        status: "CONFIRMED",
+        notes: "",
+        confirmationSource: "EMPLOYEE",
+      },
+    );
+  });
+
   test("handleMarkAsViewed marks order as viewed in local state and API", async () => {
     (apiClient.post as jest.Mock).mockResolvedValueOnce({
       data: { success: true },

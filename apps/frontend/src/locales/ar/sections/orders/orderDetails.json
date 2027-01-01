@@ -113,6 +113,7 @@
   "confirmationStatus": "حالة التأكيد",
   "confirmationDate": "تاريخ التأكيد",
   "confirmedBy": "تم التأكيد بواسطة",
+  "passedBy": "تم التمرير بواسطة",
   "distributionStatus": "حالة التوزيع",
   "distributedToLabel": "موزع إلى",
   "distributionMethod": "طريقة التوزيع",
@@ -208,5 +209,7 @@
   "returnedFromOrder": "مرتجع من الطلب {{orderNumber}}",
   "supportTickets": "تذاكر الدعم",
   "titlePrefix": "تفاصيل الطلب",
-  "whatsapp": "واتساب المنصة"
+  "whatsapp": "واتساب المنصة",
+  "confirmationSource": "مصدر التأكيد",
+  "confirmedByCustomerWhatsapp": "العميل (واتساب)"
 }

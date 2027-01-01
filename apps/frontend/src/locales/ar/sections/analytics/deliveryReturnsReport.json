@@ -75,5 +75,19 @@
   "tableMetricsLegend": "ملاحظة: نسبة الحسم مقاسة على الشحنات المنتهية فقط (المحسومة) لتقييم كفاءة إتمام الطرود المفتوحة | نسبة المرتجع مقاسة على إجمالي ما تم شحنه لمعرفة حجم الهدر الكلي.",
   "compositionSubtitle": "توزيع الشحنات التي خرجت للتوصيل (100% من المشحون)",
   "closedSummaryStrip": "الشحنات المحسومة (المنتهية): {closed} طرد (معدل حسم التسليم: {rate}%)",
-  "totalOrders": "إجمالي الطلبات"
+  "totalOrders": "إجمالي الطلبات",
+  "confirmationSourceTab": "مصدر التأكيد",
+  "confirmationSourceCol": "المصدر",
+  "ordersCol": "الطلبات",
+  "cancelledBeforeShippingCol": "اتلغى قبل الشحن",
+  "shippedCol": "اتشحن",
+  "deliveredCol": "اتسلم",
+  "returnedCol": "مرتجع",
+  "inTransitCol": "في الطريق",
+  "deliveryRateCol": "نسبة التسليم",
+  "returnRateCol": "نسبة المرتجع",
+  "collectedCol": "المحصل",
+  "lostShippingCol": "خسارة الشحن",
+  "awaitingConfirmation": "لسه ما اتأكدش",
+  "cancelledBeforeConfirmation": "اتلغى قبل التأكيد"
 }

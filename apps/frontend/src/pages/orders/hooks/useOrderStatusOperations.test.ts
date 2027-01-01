@@ -67,12 +67,42 @@ describe("useOrderStatusOperations", () => {
     expect(mockUpdateStatus).not.toHaveBeenCalled();
   });
 
-  it("updates status directly when selected status is standard forward status", async () => {
+  it("opens confirmation source dialog when selecting CONFIRMED on order without confirmationSource", async () => {
     mockUpdateStatus.mockResolvedValue(true);
 
     const { result } = renderHook(() =>
       useOrderStatusOperations({
-        order: mockOrder,
+        order: { ...mockOrder, confirmationSource: null },
+        canUpdateOrderStatus: true,
+        updateStatus: mockUpdateStatus,
+      }),
+    );
+
+    await act(async () => {
+      await result.current.handleQuickStatusSelect("CONFIRMED");
+    });
+
+    expect(mockUpdateStatus).not.toHaveBeenCalled();
+    expect(result.current.pendingConfirmStatus).toEqual({
+      status: "CONFIRMED",
+      notes: "",
+      isOverride: false,
+    });
+
+    await act(async () => {
+      await result.current.confirmPendingStatus("UNCONFIRMED");
+    });
+
+    expect(mockUpdateStatus).toHaveBeenCalledWith("CONFIRMED", "", false, "UNCONFIRMED");
+    expect(result.current.pendingConfirmStatus).toBeNull();
+  });
+
+  it("updates status directly when selecting CONFIRMED on order that already has confirmationSource", async () => {
+    mockUpdateStatus.mockResolvedValue(true);
+
+    const { result } = renderHook(() =>
+      useOrderStatusOperations({
+        order: { ...mockOrder, confirmationSource: "CUSTOMER_WHATSAPP" },
         canUpdateOrderStatus: true,
         updateStatus: mockUpdateStatus,
       }),
@@ -83,6 +113,7 @@ describe("useOrderStatusOperations", () => {
     });
 
     expect(mockUpdateStatus).toHaveBeenCalledWith("CONFIRMED", "", false);
+    expect(result.current.pendingConfirmStatus).toBeNull();
     expect(result.current.showStatusModal).toBe(false);
   });
 

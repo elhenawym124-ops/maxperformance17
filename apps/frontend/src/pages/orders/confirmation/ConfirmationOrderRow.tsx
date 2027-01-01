@@ -1,4 +1,5 @@
 import React from "react";
+import type { ManualConfirmationSource } from "../confirmationSource";
 import type { ConfirmationOrder, OrderConfirmationUser } from "./types";
 import { useConfirmationRowDerivedState } from "./useConfirmationRowDerivedState";
 import { ConfirmationOrderCustomerInfo } from "./ConfirmationOrderCustomerInfo";
@@ -10,6 +11,7 @@ export interface ConfirmationOrderRowProps {
   assignValue: string;
   eligibleUsers: OrderConfirmationUser[];
   assigningId: string | null;
+  confirmingId?: string | null;
   cancellingId: string | null;
   callingId: string | null;
   maxCallsNoAnswer: number;
@@ -22,7 +24,7 @@ export interface ConfirmationOrderRowProps {
   strategyLabelMap: Record<string, string>;
   onAssignChange: (orderId: string, value: string) => void;
   onAssign: (orderId: string, userId: string) => void;
-  onConfirm: (orderId: string) => void;
+  onConfirm: (orderId: string, confirmationSource?: ManualConfirmationSource) => void;
   onCancel: (order: ConfirmationOrder) => void;
   onLogCall: (order: ConfirmationOrder, result?: string) => void;
   onPostpone: (order: ConfirmationOrder) => void;
@@ -37,6 +39,7 @@ export const ConfirmationOrderRow: React.FC<ConfirmationOrderRowProps> = React.m
     assignValue,
     eligibleUsers,
     assigningId,
+    confirmingId,
     cancellingId,
     callingId,
     maxCallsNoAnswer,
@@ -104,6 +107,7 @@ export const ConfirmationOrderRow: React.FC<ConfirmationOrderRowProps> = React.m
           isCancelled={isCancelled}
           callBlocked={callBlocked}
           callingId={callingId}
+          confirmingId={confirmingId}
           cancellingId={cancellingId}
           waitingForNextCall={waitingForNextCall}
           nextCallAllowedAt={nextCallAllowedAt}

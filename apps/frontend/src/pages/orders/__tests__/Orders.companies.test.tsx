@@ -225,10 +225,20 @@ describe("Orders multi-company support", () => {
       await result.current.handleUpdateStatus(orderKey(orderB), "CONFIRMED");
     });
 
+    expect(mockPost).not.toHaveBeenCalled();
+    expect(result.current.pendingConfirmSingle).toEqual({
+      ref: orderKey(orderB),
+      explicitCompanyId: undefined,
+    });
+
+    await act(async () => {
+      await result.current.confirmPendingSingleStatus("EMPLOYEE");
+    });
+
     expect(mockPost).toHaveBeenCalledTimes(1);
     expect(mockPost).toHaveBeenCalledWith(
       "/orders-new/simple/ORD-100/status",
-      { status: "CONFIRMED", notes: "" },
+      { status: "CONFIRMED", notes: "", confirmationSource: "EMPLOYEE" },
       expect.objectContaining({ _companyId: "comp-b" }),
     );
     expect(currentOrders[0].status).toBe("pending");
@@ -274,8 +284,19 @@ describe("Orders multi-company support", () => {
       await result.current.handleBulkStatusUpdate("CONFIRMED");
     });
 
-    expect(window.confirm).toHaveBeenCalledTimes(1);
+    expect(window.confirm).not.toHaveBeenCalled();
+    expect(result.current.pendingConfirmBulkCount).toBe(2);
+
+    await act(async () => {
+      await result.current.confirmPendingBulkStatus("EMPLOYEE");
+    });
+
     expect(mockPost).toHaveBeenCalledTimes(2);
+    expect(mockPost).toHaveBeenCalledWith(
+      "/orders-new/bulk/status",
+      { orderIds: ["ORD-1"], status: "CONFIRMED", notes: "", confirmationSource: "EMPLOYEE" },
+      expect.objectContaining({ _companyId: "comp-a" }),
+    );
     expect(window.alert).toHaveBeenCalledWith(expect.stringContaining("شركة ب"));
     expect(setSelectedOrders).toHaveBeenCalledWith(["comp-b|ORD-2"]);
     expect(fetchOrders).toHaveBeenCalledTimes(1);

@@ -12,6 +12,7 @@ import {
   XCircleIcon,
 } from "@heroicons/react/24/outline";
 import { OrderCallButton } from "../../../components/telephony/OrderCallButton";
+import type { ManualConfirmationSource } from "../confirmationSource";
 import type { ConfirmationOrder, OrderConfirmationUser } from "./types";
 
 export interface ConfirmationOrderRowActionsProps {
@@ -19,6 +20,7 @@ export interface ConfirmationOrderRowActionsProps {
   isCancelled: boolean;
   callBlocked: boolean;
   callingId: string | null;
+  confirmingId?: string | null;
   cancellingId: string | null;
   waitingForNextCall: boolean;
   nextCallAllowedAt: Date | null;
@@ -31,7 +33,7 @@ export interface ConfirmationOrderRowActionsProps {
   onAssign: (orderId: string, userId: string) => void;
   onPrintSlip?: (order: ConfirmationOrder) => void;
   onPrintInvoice?: (order: ConfirmationOrder) => void;
-  onConfirm: (orderId: string) => void;
+  onConfirm: (orderId: string, confirmationSource?: ManualConfirmationSource) => void;
   onCancel: (order: ConfirmationOrder) => void;
   onLogCall: (order: ConfirmationOrder, result?: string) => void;
   onPostpone: (order: ConfirmationOrder) => void;
@@ -43,6 +45,7 @@ export const ConfirmationOrderRowActions: React.FC<ConfirmationOrderRowActionsPr
     isCancelled,
     callBlocked,
     callingId,
+    confirmingId,
     cancellingId,
     waitingForNextCall,
     nextCallAllowedAt,
@@ -140,7 +143,7 @@ export const ConfirmationOrderRowActions: React.FC<ConfirmationOrderRowActionsPr
           customerName={order.customerName}
           customerPhone={order.customerPhone}
           compact
-          onConfirm={() => onConfirm(order.id)}
+          onConfirm={() => onConfirm(order.id, "EMPLOYEE")}
           onNoAnswer={() => onLogCall(order, "unreached")}
           onPostpone={() => onPostpone(order)}
           onCancel={() => onCancel(order)}
@@ -185,12 +188,22 @@ export const ConfirmationOrderRowActions: React.FC<ConfirmationOrderRowActionsPr
         </button>
 
         <button
-          onClick={() => onConfirm(order.id)}
-          disabled={isCancelled}
+          type="button"
+          onClick={() => onConfirm(order.id, "EMPLOYEE")}
+          disabled={isCancelled || confirmingId === order.id}
           className="inline-flex h-9 items-center gap-1 px-3 sm:px-3.5 bg-success text-white rounded-xl text-xs font-bold hover:bg-success transition-colors disabled:cursor-not-allowed disabled:opacity-50 shadow-xs active:scale-95"
         >
           <CheckCircleIcon className="w-4 h-4" />
           <span>{t("orders.confirmOrder", { defaultValue: "تأكيد" })}</span>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => onConfirm(order.id, "UNCONFIRMED")}
+          disabled={isCancelled || confirmingId === order.id}
+          className="inline-flex h-9 items-center gap-1 px-2.5 sm:px-3 rounded-xl border border-border/70 bg-background text-foreground hover:bg-muted text-xs font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-50 active:scale-95"
+        >
+          <span>{t("orders.passWithoutConfirmation", { defaultValue: "تمرير بدون تأكيد" })}</span>
         </button>
 
         <button

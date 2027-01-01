@@ -222,6 +222,7 @@ export const parseOrderDetailsResponse = (simpleOrder: any): OrderDetailsType =>
 
   return {
     ...simpleOrder,
+    confirmationSource: simpleOrder.confirmationSource ?? null,
     status: (simpleOrder.status || "").toUpperCase(),
     kashierPayment: kashierPaymentData,
     paymentStatus: (() => {

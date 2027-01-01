@@ -55,7 +55,7 @@ describe("useOrdersBulkOperations", () => {
   });
 
   describe("handleBulkStatusUpdate", () => {
-    it("updates status successfully and refreshes orders", async () => {
+    it("opens confirmation source dialog for CONFIRMED without calling window.confirm", async () => {
       (apiClient.post as jest.Mock).mockResolvedValueOnce({
         data: {
           success: true,
@@ -72,13 +72,47 @@ describe("useOrdersBulkOperations", () => {
         await result.current.handleBulkStatusUpdate("CONFIRMED");
       });
 
+      expect(window.confirm).not.toHaveBeenCalled();
+      expect(apiClient.post).not.toHaveBeenCalled();
+      expect(result.current.pendingConfirmBulkCount).toBe(2);
+
+      await act(async () => {
+        await result.current.confirmPendingBulkStatus("UNCONFIRMED");
+      });
+
       expect(apiClient.post).toHaveBeenCalledWith("/orders-new/bulk/status", {
         orderIds: ["ORD-001", "ORD-002"],
         status: "CONFIRMED",
         notes: "",
+        confirmationSource: "UNCONFIRMED",
       });
       expect(mockFetchOrders).toHaveBeenCalledTimes(1);
       expect(mockSetSelectedOrders).toHaveBeenCalledWith([]);
+    });
+
+    it("keeps window.confirm and omits confirmationSource for other statuses", async () => {
+      (apiClient.post as jest.Mock).mockResolvedValueOnce({
+        data: {
+          success: true,
+          data: {
+            successCount: 2,
+            results: [{ id: "ORD-001", success: true }, { id: "ORD-002", success: true }],
+          },
+        },
+      });
+
+      const { result } = renderHook(() => useOrdersBulkOperations(defaultParams));
+
+      await act(async () => {
+        await result.current.handleBulkStatusUpdate("SHIPPED");
+      });
+
+      expect(window.confirm).toHaveBeenCalledTimes(1);
+      expect(apiClient.post).toHaveBeenCalledWith("/orders-new/bulk/status", {
+        orderIds: ["ORD-001", "ORD-002"],
+        status: "SHIPPED",
+        notes: "",
+      });
     });
 
     it("requires cancellation reason when status is CANCELLED", async () => {

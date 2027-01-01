@@ -40,6 +40,17 @@ vi.mock('../deliveryReturns/DeliveryReturnsKpis', () => ({ DeliveryReturnsKpis: 
 vi.mock('../deliveryReturns/DeliveryReturnsReasonsCard', () => ({ DeliveryReturnsReasonsCard: () => null }));
 vi.mock('../deliveryReturns/DeliveryReturnsGovTable', () => ({ DeliveryReturnsGovTable: () => null }));
 vi.mock('../deliveryReturns/DeliveryReturnsProductsTable', () => ({ DeliveryReturnsProductsTable: () => null }));
+vi.mock('../deliveryReturns/DeliveryReturnsConfirmationTable', async () => {
+  const actual = await vi.importActual<typeof import('../deliveryReturns/DeliveryReturnsConfirmationTable')>(
+    '../deliveryReturns/DeliveryReturnsConfirmationTable',
+  );
+  return {
+    ...actual,
+    DeliveryReturnsConfirmationTable: ({ rows }: { rows: Array<{ key: string }> }) => (
+      <div data-testid="confirmation-table">{rows.map((r) => r.key).join('|')}</div>
+    ),
+  };
+});
 vi.mock('../deliveryReturns/DeliveryReturnsBranchesTable', () => ({
   DeliveryReturnsBranchesTable: ({ branches, firstColumnLabel }: { branches: Array<{ name: string }>; firstColumnLabel?: string }) => (
     <div data-testid="performance-table" data-label={firstColumnLabel ?? 'الفرع'}>
@@ -107,5 +118,19 @@ describe('DeliveryReturnsAnalytics carrier and branch separation', () => {
     expect(table).toHaveAttribute('data-label', 'الفرع');
     expect(table).toHaveTextContent('فرع الضبعة');
     expect(table).not.toHaveTextContent('Turbo');
+  });
+
+  it('shows confirmation source tab right after carriers and treats missing fields as empty', async () => {
+    renderPage();
+
+    await waitFor(() => expect(screen.getByRole('button', { name: /شركات الشحن \(2\)/ })).toBeInTheDocument());
+
+    const carriersTab = screen.getByRole('button', { name: /شركات الشحن \(2\)/ });
+    const confirmationTab = screen.getByRole('button', { name: /مصدر التأكيد \(0\)/ });
+    expect(carriersTab.nextElementSibling).toBe(confirmationTab);
+
+    fireEvent.click(confirmationTab);
+    expect(screen.getByTestId('confirmation-table')).toHaveTextContent('');
+    expect(screen.getByRole('button', { name: /CSV/i })).toBeDisabled();
   });
 });

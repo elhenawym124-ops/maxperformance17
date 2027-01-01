@@ -75,5 +75,19 @@
   "tableMetricsLegend": "Note: Closed rate is computed on resolved parcels (Delivered ÷ Resolved) to gauge courier success | Return rate is computed on total shipped to monitor overall pipeline leakage.",
   "compositionSubtitle": "Status breakdown of all dispatched parcels (100% of Shipped)",
   "closedSummaryStrip": "Resolved Shipments (Closed): {closed} orders (Closed Delivery Rate: {rate}%)",
-  "totalOrders": "Total Orders"
+  "totalOrders": "Total Orders",
+  "confirmationSourceTab": "Confirmation Source",
+  "confirmationSourceCol": "Source",
+  "ordersCol": "Orders",
+  "cancelledBeforeShippingCol": "Cancelled before shipping",
+  "shippedCol": "Shipped",
+  "deliveredCol": "Delivered",
+  "returnedCol": "Returned",
+  "inTransitCol": "In transit",
+  "deliveryRateCol": "Delivery rate",
+  "returnRateCol": "Return rate",
+  "collectedCol": "Collected",
+  "lostShippingCol": "Lost shipping",
+  "awaitingConfirmation": "Awaiting confirmation",
+  "cancelledBeforeConfirmation": "Cancelled before confirmation"
 }

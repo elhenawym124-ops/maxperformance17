@@ -1,6 +1,7 @@
 import React from "react";
 import { useTranslation } from "react-i18next";
 import { CheckCheck, UserCheck } from "lucide-react";
+import type { ManualConfirmationSource } from "../confirmationSource";
 import type { OrderConfirmationUser } from "./types";
 
 export interface ConfirmationBatchActionBarProps {
@@ -13,7 +14,7 @@ export interface ConfirmationBatchActionBarProps {
   onToggleSelectAll: () => void;
   onDeselectAll: () => void;
   onBulkAssign: () => void;
-  onBulkConfirm: () => void;
+  onBulkConfirm: (confirmationSource?: ManualConfirmationSource) => void;
 }
 
 export const ConfirmationBatchActionBar: React.FC<ConfirmationBatchActionBarProps> = ({
@@ -86,12 +87,21 @@ export const ConfirmationBatchActionBar: React.FC<ConfirmationBatchActionBarProp
 
           <button
             type="button"
-            onClick={onBulkConfirm}
+            onClick={() => onBulkConfirm("EMPLOYEE")}
             disabled={selectedCount === 0 || bulkProcessing}
             className="inline-flex h-10 items-center gap-1.5 px-3.5 rounded-xl bg-success text-white text-xs font-bold disabled:opacity-50 hover:bg-success shadow-xs active:scale-95 transition-all cursor-pointer"
           >
             <CheckCheck className="h-4 w-4" />
             <span>{t("orders.bulkConfirm", { defaultValue: "تأكيد جماعي" })}</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => onBulkConfirm("UNCONFIRMED")}
+            disabled={selectedCount === 0 || bulkProcessing}
+            className="inline-flex h-10 items-center gap-1.5 px-3.5 rounded-xl border border-border/70 bg-background text-foreground hover:bg-muted text-xs font-semibold disabled:opacity-50 active:scale-95 transition-all cursor-pointer"
+          >
+            <span>{t("orders.passWithoutConfirmation", { defaultValue: "تمرير بدون تأكيد" })}</span>
           </button>
         </div>
       </div>

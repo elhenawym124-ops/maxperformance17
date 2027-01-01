@@ -240,6 +240,7 @@ export const transformOrder = (order: RawOrder): Order => {
     isViewed: order.isViewed ?? true,
     governorate: order.governorate || "",
     sourceType: order.sourceType || "",
+    confirmationSource: order.confirmationSource ?? null,
     affiliateId: order.affiliateId || undefined,
     affiliate: order.affiliate,
     orderSource:

@@ -56,4 +56,24 @@ describe("useOrdersFilterStats", () => {
 
     expect(result.current.hasCustomDateFilters).toBe(true);
   });
+
+  it("handles saved filters without confirmationSource and counts selected values", () => {
+    const legacyFilters = { ...DEFAULT_ORDERS_FILTERS };
+    delete (legacyFilters as any).confirmationSource;
+
+    const { result: legacyResult } = renderHook(() =>
+      useOrdersFilterStats(legacyFilters),
+    );
+    expect(legacyResult.current.activeFilterCount).toBe(0);
+    expect(legacyResult.current.advancedFilterCount).toBe(0);
+
+    const { result: activeResult } = renderHook(() =>
+      useOrdersFilterStats({
+        ...DEFAULT_ORDERS_FILTERS,
+        confirmationSource: ["EMPLOYEE", "UNCONFIRMED"],
+      }),
+    );
+    expect(activeResult.current.activeFilterCount).toBe(2);
+    expect(activeResult.current.advancedFilterCount).toBe(2);
+  });
 });

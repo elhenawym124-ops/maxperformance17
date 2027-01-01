@@ -2,6 +2,7 @@ export interface OrdersFilters {
   status: string[];
   paymentStatus: string[];
   sourceType: string[];
+  confirmationSource?: string[];
   merchantId: string[];
   affiliateId: string[];
   /** فلتر المتجر/الشركة: الشركات التي لديها نشاط تسويقي فعلي */
@@ -32,6 +33,7 @@ export const DEFAULT_ORDERS_FILTERS: OrdersFilters = {
   status: [],
   paymentStatus: [],
   sourceType: [],
+  confirmationSource: [],
   merchantId: [],
   affiliateId: [],
   companyId: [],
@@ -55,6 +57,7 @@ export const ORDERS_LIST_QUERY_KEYS = [
   "status",
   "paymentStatus",
   "sourceType",
+  "confirmationSource",
   "merchantId",
   "affiliateId",
   "companyId",
@@ -89,6 +92,7 @@ export const getFiltersFromSearchParams = (searchParams: URLSearchParams): Order
       : [],
     paymentStatus: parseMultiFilterParam(searchParams.get("paymentStatus")),
     sourceType: parseMultiFilterParam(searchParams.get("sourceType")),
+    confirmationSource: parseMultiFilterParam(searchParams.get("confirmationSource")),
     merchantId: parseMultiFilterParam(searchParams.get("merchantId")),
     affiliateId: parseMultiFilterParam(searchParams.get("affiliateId")),
     companyId: parseMultiFilterParam(searchParams.get("companyId")),
@@ -125,6 +129,9 @@ export const sanitizeStoredFilters = (value: unknown): OrdersFilters => {
       : [],
     sourceType: Array.isArray(candidate.sourceType)
       ? candidate.sourceType.filter((s): s is string => typeof s === "string")
+      : [],
+    confirmationSource: Array.isArray(candidate.confirmationSource)
+      ? candidate.confirmationSource.filter((s): s is string => typeof s === "string")
       : [],
     merchantId: Array.isArray(candidate.merchantId)
       ? candidate.merchantId.filter((s): s is string => typeof s === "string")

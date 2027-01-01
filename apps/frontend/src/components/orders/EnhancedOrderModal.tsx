@@ -1,5 +1,6 @@
 import React from "react";
 import { ExclamationTriangleIcon, XMarkIcon } from "@heroicons/react/24/outline";
+import { ConfirmSourceDialog } from "../../pages/orders/components/ConfirmSourceDialog";
 import {
   EnhancedOrderModalProps,
   useEnhancedOrderModalController,
@@ -26,6 +27,9 @@ export const EnhancedOrderModal: React.FC<EnhancedOrderModalProps> = (props) => 
     setError,
     pendingCancellationStatus,
     setPendingCancellationStatus,
+    pendingConfirmSourceOpen,
+    confirmPendingStatusSource,
+    cancelPendingStatusSource,
     cancellationReason,
     setCancellationReason,
     cancellationReasonOptions,
@@ -146,6 +150,13 @@ export const EnhancedOrderModal: React.FC<EnhancedOrderModalProps> = (props) => 
           onClose={onClose}
         />
       </div>
+
+      <ConfirmSourceDialog
+        open={pendingConfirmSourceOpen}
+        busy={isUpdating}
+        onSelect={(source) => void confirmPendingStatusSource(source)}
+        onCancel={cancelPendingStatusSource}
+      />
     </div>
   );
 };

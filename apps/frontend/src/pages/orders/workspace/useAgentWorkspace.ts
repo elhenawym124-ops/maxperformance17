@@ -286,7 +286,7 @@ export function useAgentWorkspace() {
     onSelect: setSelectedOrderId,
     onConfirm: () => {
       if (activeSelectedOrder) {
-        void handleQuickAction(activeSelectedOrder, "confirm");
+        void handleQuickAction(activeSelectedOrder, "confirm", undefined, "EMPLOYEE");
       }
     },
     onLogCall: (result) => {

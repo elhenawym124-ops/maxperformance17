@@ -291,6 +291,7 @@ router.get('/', async (req, res) => {
       minConfidence: minConfidence ? parseFloat(minConfidence) : undefined,
       extractionMethod,
       sourceType,
+      confirmationSource: req.query.confirmationSource,
       onlyUnseen: onlyUnseen === 'true',
       needsAddressDetails: req.query.needsAddressDetails === 'true',
       search,

@@ -31,6 +31,9 @@ export function useOrdersFilterStats(filters: OrdersFilters): UseOrdersFilterSta
     if (filters.status.length > 0) count += filters.status.length;
     if (filters.paymentStatus.length > 0) count += filters.paymentStatus.length;
     if (filters.sourceType.length > 0) count += filters.sourceType.length;
+    if (Array.isArray(filters.confirmationSource) && filters.confirmationSource.length > 0) {
+      count += filters.confirmationSource.length;
+    }
     if (filters.merchantId.length > 0) count += filters.merchantId.length;
     if (filters.affiliateId.length > 0) count += filters.affiliateId.length;
     if (filters.companyId && filters.companyId.length > 0) count += filters.companyId.length;

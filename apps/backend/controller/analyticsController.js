@@ -1,6 +1,7 @@
 const analyticsService = require('../services/analyticsService');
 const { getSharedPrismaClient } = require('../services/sharedDatabase');
 const redisCacheService = require('../services/redisCacheService');
+const { createConfirmationBreakdown, findAiActorId, loadEarlierActors } = require('../services/orderConfirmationSource');
 const {
   effectiveOrderStatusSql,
   computeEffectiveOrderStatus,
@@ -3717,7 +3718,7 @@ const getDeliveryReturnsLogisticsAnalytics = async (req, res) => {
     const prisma = getSharedPrismaClient();
     const { start, end } = parseAnalyticsDateRange({ startDate, endDate, period: period || '30' });
 
-    const orders = await prisma.order.findMany({
+    const [orders, actorsByOrder, aiActorId] = await Promise.all([prisma.order.findMany({
       where: {
         companyId: String(companyId),
         createdAt: { gte: start, lte: end }
@@ -3727,6 +3728,11 @@ const getDeliveryReturnsLogisticsAnalytics = async (req, res) => {
         orderNumber: true,
         status: true,
         customStatusCode: true,
+        confirmationSource: true,
+        confirmedAt: true,
+        confirmedBy: true,
+        createdBy: true,
+        sourceType: true,
         metadata: true,
         total: true,
         subtotal: true,
@@ -3788,7 +3794,10 @@ const getDeliveryReturnsLogisticsAnalytics = async (req, res) => {
           }
         }
       }
-    });
+    }),
+    loadEarlierActors(prisma, { companyId: String(companyId), start, end }),
+    findAiActorId(prisma, String(companyId))]);
+    const confirmationBreakdown = createConfirmationBreakdown({ actorsByOrder, aiActorId });
 
     let totalOrders = orders.length;
     let preDispatchCancelledCount = 0;
@@ -3839,6 +3848,7 @@ const getDeliveryReturnsLogisticsAnalytics = async (req, res) => {
       const isDispatched = hasShipment || isShippedStage;
 
       if (!isDispatched) {
+        confirmationBreakdown.add(order, { outcome: 'notShipped' });
         if (['CANCELLED', 'DUPLICATE_ORDER', 'TRASH'].includes(effectiveStatus)) {
           preDispatchCancelledCount += 1;
         } else {
@@ -3861,7 +3871,12 @@ const getDeliveryReturnsLogisticsAnalytics = async (req, res) => {
         (order.returnRequests && order.returnRequests.length > 0)
       );
 
-      const isInTransit = !isDelivered && !isReturned;
+      const returnShippingCost = shippingVal > 0 ? shippingVal : 45;
+      confirmationBreakdown.add(order, {
+        outcome: isDelivered ? 'delivered' : isReturned ? 'returned' : 'inTransit',
+        total: totalVal,
+        shippingCost: returnShippingCost
+      });
 
       // Carrier attribution: the external shipping company only.
       const rawCarrier = String(
@@ -3923,7 +3938,7 @@ const getDeliveryReturnsLogisticsAnalytics = async (req, res) => {
         dailyMap[dayKey].delivered += 1;
       } else if (isReturned) {
         returnedOrders += 1;
-        const estShip = shippingVal > 0 ? shippingVal : 45;
+        const estShip = returnShippingCost;
         lostShippingCost += estShip;
         returnedInventoryValue += subtotalVal;
         carrierMap[carrierName].returned += 1;
@@ -4092,6 +4107,7 @@ const getDeliveryReturnsLogisticsAnalytics = async (req, res) => {
         },
         branches,
         carriers,
+        ...confirmationBreakdown.result(),
         governorates,
         returnReasons,
         restockStatus: {

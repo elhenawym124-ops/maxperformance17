@@ -1,5 +1,6 @@
 import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
+import { getConfirmationSourceLabel } from "../../confirmationSource";
 import {
   sourceTypeLabels,
   extractionLabels,
@@ -44,6 +45,7 @@ export interface UseFilterChipsOptions {
     status: string[];
     paymentStatus: string[];
     sourceType: string[];
+    confirmationSource?: string[];
     merchantId: string[];
     affiliateId: string[];
     fulfillmentSource: string[];
@@ -150,6 +152,21 @@ export function useFilterChipsList({
             onFilterChange(
               "sourceType",
               filters.sourceType.filter((v) => v !== value),
+            ),
+        });
+      });
+    }
+
+    if (Array.isArray(filters.confirmationSource)) {
+      filters.confirmationSource.forEach((value) => {
+        list.push({
+          key: t("orders.confirmationSource", { defaultValue: "مصدر التأكيد" }),
+          value: getConfirmationSourceLabel(value, t),
+          tone: "neutral",
+          remove: () =>
+            onFilterChange(
+              "confirmationSource",
+              (filters.confirmationSource ?? []).filter((v) => v !== value),
             ),
         });
       });

@@ -1,10 +1,11 @@
-import { useState, useCallback } from "react";
+import { useState, useCallback, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import { useInvoiceSettings } from "../../../hooks/useInvoiceSettings";
 import { printSingleShippingLabel } from "../../../utils/printShippingLabel";
 import orderConfirmationService from "../../../services/orderConfirmationService";
 import api from "../../../services/api";
+import type { ManualConfirmationSource } from "../confirmationSource";
 import type { ConfirmationOrder } from "./types";
 
 export interface UseConfirmationQueueActionsProps {
@@ -23,8 +24,11 @@ export function useConfirmationQueueActions({
 
   const [assignSelections, setAssignSelections] = useState<Record<string, string>>({});
   const [assigningId, setAssigningId] = useState<string | null>(null);
+  const [confirmingId, setConfirmingId] = useState<string | null>(null);
   const [cancellingId, setCancellingId] = useState<string | null>(null);
   const [callingId, setCallingId] = useState<string | null>(null);
+  const confirmInFlightRef = useRef<Set<string>>(new Set());
+  const bulkInFlightRef = useRef(false);
 
   const [selectedOrderIds, setSelectedOrderIds] = useState<string[]>([]);
   const [bulkUserId, setBulkUserId] = useState("");
@@ -35,19 +39,36 @@ export function useConfirmationQueueActions({
   const [postponeTarget, setPostponeTarget] = useState<ConfirmationOrder | null>(null);
   const [postponeLoading, setPostponeLoading] = useState(false);
 
-  const handleConfirm = useCallback(async (orderId: string) => {
-    try {
-      const res = await orderConfirmationService.confirmOrder(orderId);
-      if (res?.data?.status === "pending") {
-        toast(t("orders.orderSentForApproval", { defaultValue: "تم إرسال الطلب للموافقة" }));
-      } else {
-        toast.success(t("orders.orderConfirmed", { defaultValue: "تم تأكيد الطلب بنجاح" }));
+  const handleConfirm = useCallback(
+    async (orderId: string, confirmationSource: ManualConfirmationSource = "EMPLOYEE") => {
+      if (confirmInFlightRef.current.has(orderId)) return;
+      confirmInFlightRef.current.add(orderId);
+      setConfirmingId(orderId);
+      try {
+        const res = await orderConfirmationService.confirmOrder(orderId, undefined, confirmationSource);
+        if (res?.data?.status === "pending") {
+          toast(t("orders.orderSentForApproval", { defaultValue: "تم إرسال الطلب للموافقة" }));
+        } else if (confirmationSource === "UNCONFIRMED") {
+          toast.success(
+            t("orders.orderPassedWithoutConfirmation", { defaultValue: "تم تمرير الطلب بدون تأكيد" }),
+          );
+        } else {
+          toast.success(t("orders.orderConfirmed", { defaultValue: "تم تأكيد الطلب بنجاح" }));
+        }
+        setRefreshKey((prev) => prev + 1);
+      } catch (error: any) {
+        const fallbackKey =
+          confirmationSource === "UNCONFIRMED" ? "orders.failedToPassOrder" : "orders.failedToConfirmOrder";
+        const fallbackText =
+          confirmationSource === "UNCONFIRMED" ? "فشل تمرير الطلب" : "فشل تأكيد الطلب";
+        toast.error(error?.message || t(fallbackKey, { defaultValue: fallbackText }));
+      } finally {
+        confirmInFlightRef.current.delete(orderId);
+        setConfirmingId((prev) => (prev === orderId ? null : prev));
       }
-      setRefreshKey((prev) => prev + 1);
-    } catch (error: any) {
-      toast.error(error?.message || t("orders.failedToConfirmOrder", { defaultValue: "فشل تأكيد الطلب" }));
-    }
-  }, [setRefreshKey, t]);
+    },
+    [setRefreshKey, t],
+  );
 
   const handlePrintSlip = useCallback(async (order: ConfirmationOrder) => {
     try {
@@ -251,31 +272,61 @@ export function useConfirmationQueueActions({
     setSelectedOrderIds((prev) => (prev.length === orders.length ? [] : orders.map((order) => order.id)));
   }, [orders]);
 
-  const handleBulkConfirm = useCallback(async () => {
-    if (!selectedOrderIds.length) {
-      toast.error(t("orders.selectOrdersFirst", { defaultValue: "يرجى تحديد طلبات أولاً" }));
-      return;
-    }
-    try {
-      setBulkProcessing(true);
-      const res = await orderConfirmationService.confirmOrders(selectedOrderIds);
-      const summary = res?.data?.summary;
-      if (summary) {
-        const parts = [t("orders.confirmedOrders", { count: summary.confirmed, defaultValue: `تم تأكيد ${summary.confirmed} طلب` })];
-        if (summary.pending) parts.push(t("orders.pendingApproval", { count: summary.pending, defaultValue: `قيد الموافقة: ${summary.pending}` }));
-        if (summary.failed) parts.push(t("orders.confirmFailed", { count: summary.failed, defaultValue: `فشل: ${summary.failed}` }));
-        toast.success(parts.join(", "));
-      } else {
-        toast.success(t("orders.ordersConfirmed", { defaultValue: "تم تأكيد الطلبات المحددة" }));
+  const handleBulkConfirm = useCallback(
+    async (confirmationSource: ManualConfirmationSource = "EMPLOYEE") => {
+      if (bulkInFlightRef.current) return;
+      if (!selectedOrderIds.length) {
+        toast.error(t("orders.selectOrdersFirst", { defaultValue: "يرجى تحديد طلبات أولاً" }));
+        return;
       }
-      setSelectedOrderIds([]);
-      setRefreshKey((prev) => prev + 1);
-    } catch (error: any) {
-      toast.error(error?.message || t("orders.bulkConfirmFailed", { defaultValue: "فشل التأكيد الجماعي" }));
-    } finally {
-      setBulkProcessing(false);
-    }
-  }, [selectedOrderIds, setRefreshKey, t]);
+      bulkInFlightRef.current = true;
+      try {
+        setBulkProcessing(true);
+        const res = await orderConfirmationService.confirmOrders(selectedOrderIds, undefined, confirmationSource);
+        const summary = res?.data?.summary;
+        const isUnconfirmed = confirmationSource === "UNCONFIRMED";
+        if (summary) {
+          const parts = [
+            isUnconfirmed
+              ? t("orders.passedOrdersWithoutConfirmation", {
+                  count: summary.confirmed,
+                  defaultValue: `تم تمرير ${summary.confirmed} طلب بدون تأكيد`,
+                })
+              : t("orders.confirmedOrders", {
+                  count: summary.confirmed,
+                  defaultValue: `تم تأكيد ${summary.confirmed} طلب`,
+                }),
+          ];
+          if (summary.pending) parts.push(t("orders.pendingApproval", { count: summary.pending, defaultValue: `قيد الموافقة: ${summary.pending}` }));
+          if (summary.failed) parts.push(t("orders.confirmFailed", { count: summary.failed, defaultValue: `فشل: ${summary.failed}` }));
+          toast.success(parts.join(", "));
+        } else {
+          toast.success(
+            isUnconfirmed
+              ? t("orders.ordersPassedWithoutConfirmation", { defaultValue: "تم تمرير الطلبات المحددة بدون تأكيد" })
+              : t("orders.ordersConfirmed", { defaultValue: "تم تأكيد الطلبات المحددة" }),
+          );
+        }
+        setSelectedOrderIds([]);
+        setRefreshKey((prev) => prev + 1);
+      } catch (error: any) {
+        toast.error(
+          error?.message ||
+            t(
+              confirmationSource === "UNCONFIRMED" ? "orders.bulkPassFailed" : "orders.bulkConfirmFailed",
+              {
+                defaultValue:
+                  confirmationSource === "UNCONFIRMED" ? "فشل التمرير الجماعي" : "فشل التأكيد الجماعي",
+              },
+            ),
+        );
+      } finally {
+        bulkInFlightRef.current = false;
+        setBulkProcessing(false);
+      }
+    },
+    [selectedOrderIds, setRefreshKey, t],
+  );
 
   const handleBulkAssign = useCallback(async () => {
     if (!selectedOrderIds.length) {
@@ -310,6 +361,7 @@ export function useConfirmationQueueActions({
   return {
     assignSelections,
     assigningId,
+    confirmingId,
     cancellingId,
     callingId,
     selectedOrderIds,

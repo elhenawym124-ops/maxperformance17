@@ -227,7 +227,7 @@ export const OrderDetails: React.FC = () => {
         showAddProductModal={showAddProductModal}
         setShowAddProductModal={setShowAddProductModal}
         handleProductSelect={handleProductSelect}
-        statusOperations={statusOperations}
+        statusOperations={{ ...statusOperations, updating }}
         paymentOperations={paymentOperations}
         fulfillmentActions={fulfillmentActions}
         shippingActions={shippingActions}

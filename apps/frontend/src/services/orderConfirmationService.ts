@@ -1,4 +1,5 @@
 import api from './api';
+import type { ManualConfirmationSource } from '../pages/orders/confirmationSource';
 
 export interface OrderConfirmationSettings {
   enabled: boolean;
@@ -87,8 +88,14 @@ const orderConfirmationService = {
     api.get('/order-confirmation/queue', { params }).then((res) => res.data),
   getStats: (params?: Record<string, any>) =>
     api.get('/order-confirmation/stats', { params }).then((res) => res.data),
-  confirmOrder: (orderId: string, notes?: string) =>
-    api.post('/order-confirmation/confirm', { orderId, notes }).then((res) => res.data),
+  confirmOrder: (orderId: string, notes?: string, confirmationSource?: ManualConfirmationSource) =>
+    api
+      .post('/order-confirmation/confirm', {
+        orderId,
+        notes,
+        ...(confirmationSource ? { confirmationSource } : {}),
+      })
+      .then((res) => res.data),
   cancelOrder: (orderId: string, payload: OrderConfirmationCancelPayload) =>
     api
       .post(`/agent-workspace/orders/${orderId}/quick-action`, {
@@ -97,8 +104,14 @@ const orderConfirmationService = {
         notes: payload.notes
       })
       .then((res) => res.data),
-  confirmOrders: (orderIds: string[], notes?: string) =>
-    api.post('/order-confirmation/confirm/bulk', { orderIds, notes }).then((res) => res.data),
+  confirmOrders: (orderIds: string[], notes?: string, confirmationSource?: ManualConfirmationSource) =>
+    api
+      .post('/order-confirmation/confirm/bulk', {
+        orderIds,
+        notes,
+        ...(confirmationSource ? { confirmationSource } : {}),
+      })
+      .then((res) => res.data),
   assignOrder: (orderId: string, userId: string, notes?: string, strategy?: string) =>
     api.post('/order-confirmation/assign', { orderId, userId, notes, strategy }).then((res) => res.data),
   assignOrders: (orderIds: string[], userId: string, notes?: string, strategy?: string) =>

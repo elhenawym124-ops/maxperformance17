@@ -264,10 +264,10 @@ router.post('/confirm', verifyToken.requireRole(QUEUE_ROLES), async (req, res) =
     const companyId = getCompanyId(req);
     if (!companyId) return res.status(400).json({ success: false, message: 'معرف الشركة مفقود' });
 
-    const { orderId, notes } = req.body || {};
+    const { orderId, notes, confirmationSource } = req.body || {};
     if (!orderId) return res.status(400).json({ success: false, message: 'رقم الطلب مطلوب' });
 
-    const result = await orderConfirmationService.confirmOrder(companyId, orderId, req.user?.id, notes || null);
+    const result = await orderConfirmationService.confirmOrder(companyId, orderId, req.user?.id, notes || null, { confirmationSource });
 
     if (result?.status === 'pending') {
       return res.json({ success: true, data: result, message: 'تم إرسال الطلب للموافقة' });
@@ -303,7 +303,7 @@ router.post('/confirm/bulk', verifyToken.requireRole(QUEUE_ROLES), async (req, r
     const companyId = getCompanyId(req);
     if (!companyId) return res.status(400).json({ success: false, message: 'معرف الشركة مفقود' });
 
-    const { orderIds, notes } = req.body || {};
+    const { orderIds, notes, confirmationSource } = req.body || {};
     if (!Array.isArray(orderIds) || orderIds.length === 0) {
       return res.status(400).json({ success: false, message: 'قائمة الطلبات مطلوبة' });
     }
@@ -314,7 +314,7 @@ router.post('/confirm/bulk', verifyToken.requireRole(QUEUE_ROLES), async (req, r
     const results = [];
     for (const orderId of orderIds) {
       try {
-        const result = await orderConfirmationService.confirmOrder(companyId, orderId, req.user?.id, notes || null);
+        const result = await orderConfirmationService.confirmOrder(companyId, orderId, req.user?.id, notes || null, { confirmationSource });
 
         if (result?.status === 'pending') {
           results.push({ orderId, status: 'pending' });

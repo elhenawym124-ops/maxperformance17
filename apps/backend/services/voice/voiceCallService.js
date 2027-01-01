@@ -475,6 +475,7 @@ async function handleVoiceToolCall({ companyId, orderId, guestOrderId, orderNumb
         result = await orderConfirmationService.confirmOrder(
           companyId,
           targetInfo.orderId,
+          'ai-service',
           parameters.notes || 'تأكيد تلقائي عبر المكالمة الصوتية للذكاء الاصطناعي'
         );
       } else if (targetInfo.guestOrderId) {

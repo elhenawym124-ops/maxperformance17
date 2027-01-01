@@ -17,6 +17,8 @@ import type { UseOrdersViewDecoratorsReturn } from "./useOrdersViewDecorators";
 import { useOrdersToolbarSectionProps } from "./useOrdersToolbarSectionProps";
 import { useOrdersTableSectionProps } from "./useOrdersTableSectionProps";
 import { useOrdersModalsContainerProps } from "./useOrdersModalsContainerProps";
+import type { ConfirmSourceDialogProps } from "../components/ConfirmSourceDialog";
+import { useMemo } from "react";
 
 export interface UseOrdersSectionsPropsOptions {
   work?: WorkCompanies;
@@ -235,6 +237,41 @@ export function useOrdersSectionsProps({
     changeTableDensity,
   });
 
+  const confirmSourceDialog = useMemo<ConfirmSourceDialogProps | undefined>(() => {
+    if (operations.pendingConfirmBulkCount !== null) {
+      return {
+        open: true,
+        count: operations.pendingConfirmBulkCount,
+        busy: operations.bulkProcessing,
+        onSelect: (source) => {
+          void operations.confirmPendingBulkStatus(source);
+        },
+        onCancel: operations.cancelPendingBulkStatus,
+      };
+    }
+    if (operations.pendingConfirmSingle !== null) {
+      return {
+        open: true,
+        count: 1,
+        busy: operations.singleConfirmProcessing,
+        onSelect: (source) => {
+          void operations.confirmPendingSingleStatus(source);
+        },
+        onCancel: operations.cancelPendingSingleStatus,
+      };
+    }
+    return undefined;
+  }, [
+    operations.pendingConfirmBulkCount,
+    operations.bulkProcessing,
+    operations.confirmPendingBulkStatus,
+    operations.cancelPendingBulkStatus,
+    operations.pendingConfirmSingle,
+    operations.singleConfirmProcessing,
+    operations.confirmPendingSingleStatus,
+    operations.cancelPendingSingleStatus,
+  ]);
+
   const modalsContainerProps = useOrdersModalsContainerProps({
     selectedOrder,
     setSelectedOrder,
@@ -248,6 +285,7 @@ export function useOrdersSectionsProps({
     setOrders,
     selectedInvoice: operations.selectedInvoice,
     setSelectedInvoice: operations.setSelectedInvoice,
+    confirmSourceDialog,
   });
 
   return {

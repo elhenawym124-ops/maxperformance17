@@ -54,6 +54,7 @@ export const OrderConfirmationQueue: React.FC<OrderConfirmationQueueProps> = ({ 
     eligibleUsers,
     assignSelections,
     assigningId,
+    confirmingId,
     cancellingId,
     callingId,
     selectedOrderIds,
@@ -187,6 +188,7 @@ export const OrderConfirmationQueue: React.FC<OrderConfirmationQueueProps> = ({ 
         assignSelections={assignSelections}
         eligibleUsers={eligibleUsers}
         assigningId={assigningId}
+        confirmingId={confirmingId}
         cancellingId={cancellingId}
         callingId={callingId}
         selectedOrderIds={selectedOrderIds}

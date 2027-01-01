@@ -1,7 +1,8 @@
-import React, { useState, useCallback } from "react";
+import React, { useState, useCallback, useRef } from "react";
 import type { TFunction } from "i18next";
 import { apiClient } from "../../../../services/apiClient";
 import { toast } from "sonner";
+import type { ManualConfirmationSource } from "../../confirmationSource";
 import { extractApiErrorMessage } from "../apiError";
 import { emitAgentActivity } from "../agentActivityBus";
 import type {
@@ -40,6 +41,7 @@ export interface UseWorkspaceOrderActionsReturn {
     order: WorkspaceOrder,
     action: Extract<OrderAction, "confirm" | "cancel">,
     explicitNotes?: string,
+    confirmationSource?: ManualConfirmationSource,
   ) => Promise<void>;
   handleLogCall: (
     order: WorkspaceOrder,
@@ -87,6 +89,7 @@ export const useWorkspaceOrderActions = ({
   fetchTeamWorkload,
 }: UseWorkspaceOrderActionsParams): UseWorkspaceOrderActionsReturn => {
   const [busyOrders, setBusyOrders] = useState<Record<string, OrderAction>>({});
+  const inFlightOrdersRef = useRef<Set<string>>(new Set());
   const [cancellingOrder, setCancellingOrder] = useState<WorkspaceOrder | null>(null);
   const [cancelReasonText, setCancelReasonText] = useState("");
   const [followUpOrder, setFollowUpOrder] = useState<WorkspaceOrder | null>(null);
@@ -181,7 +184,9 @@ export const useWorkspaceOrderActions = ({
       order: WorkspaceOrder,
       action: Extract<OrderAction, "confirm" | "cancel">,
       explicitNotes?: string,
+      confirmationSource?: ManualConfirmationSource,
     ) => {
+      if (inFlightOrdersRef.current.has(order.id)) return;
       if (order.isIncomplete) {
         if (action === "confirm") {
           await handleConvertIncomplete(order.cartId || order.id);
@@ -228,7 +233,13 @@ export const useWorkspaceOrderActions = ({
         }
       }
 
-      let actionNotes = t("orders.confirmNote");
+      const resolvedConfirmationSource: ManualConfirmationSource | undefined =
+        action === "confirm" ? (confirmationSource ?? "EMPLOYEE") : undefined;
+
+      let actionNotes =
+        resolvedConfirmationSource === "UNCONFIRMED"
+          ? t("orders.passWithoutConfirmation", { defaultValue: "تمرير بدون تأكيد" })
+          : t("orders.confirmNote");
 
       if (action === "cancel") {
         const reason = (explicitNotes ?? "").trim();
@@ -241,6 +252,7 @@ export const useWorkspaceOrderActions = ({
 
       const prevOrders = [...ordersRef.current];
       const prevSelectedId = selectedOrderIdRef.current;
+      inFlightOrdersRef.current.add(order.id);
       advanceToNextOrder(order.id);
       setOrderBusyState(order.id, action);
 
@@ -250,6 +262,9 @@ export const useWorkspaceOrderActions = ({
           {
             action,
             notes: actionNotes,
+            ...(resolvedConfirmationSource
+              ? { confirmationSource: resolvedConfirmationSource }
+              : {}),
           },
         );
 
@@ -262,8 +277,14 @@ export const useWorkspaceOrderActions = ({
             toast.info(t("orders.workspacePendingApproval"));
             await fetchOrders({ silent: true });
           } else {
+            const isUnconfirmed =
+              action === "confirm" && resolvedConfirmationSource === "UNCONFIRMED";
             const messages: Record<string, string> = {
-              confirm: t("orders.orderConfirmed"),
+              confirm: isUnconfirmed
+                ? t("orders.orderPassedWithoutConfirmation", {
+                    defaultValue: "تم تمرير الطلب بدون تأكيد",
+                  })
+                : t("orders.orderConfirmed"),
               cancel: t("orders.orderCancelled"),
             };
             toast.success(messages[action] || t("orders.actionSuccess"));
@@ -272,9 +293,13 @@ export const useWorkspaceOrderActions = ({
               kind: "site_action",
               label:
                 action === "confirm"
-                  ? isArabic
-                    ? "تأكيد الطلب"
-                    : "Order confirmed"
+                  ? isUnconfirmed
+                    ? isArabic
+                      ? "تمرير الطلب بدون تأكيد"
+                      : "Order passed without confirmation"
+                    : isArabic
+                      ? "تأكيد الطلب"
+                      : "Order confirmed"
                   : isArabic
                     ? "إلغاء الطلب"
                     : "Order cancelled",
@@ -294,6 +319,7 @@ export const useWorkspaceOrderActions = ({
         setSelectedOrderId(prevSelectedId);
         toast.error(extractApiErrorMessage(error) || t("orders.actionFailed"));
       } finally {
+        inFlightOrdersRef.current.delete(order.id);
         setOrderBusyState(order.id, null);
       }
     },

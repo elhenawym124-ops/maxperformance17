@@ -76,4 +76,26 @@ describe("FilterChips Suite", () => {
     fireEvent.click(clearAllBtn);
     expect(onClearAdvancedFilters).toHaveBeenCalled();
   });
+
+  it("handles saved filters without confirmationSource and renders chip when set", () => {
+    const onFilterChange = jest.fn();
+    const { rerender } = render(
+      <FilterChips
+        filters={baseFilters}
+        onFilterChange={onFilterChange}
+        onClearAdvancedFilters={jest.fn()}
+      />
+    );
+    expect(screen.queryByText("تأكيد الموظف")).not.toBeInTheDocument();
+
+    rerender(
+      <FilterChips
+        filters={{ ...baseFilters, confirmationSource: ["EMPLOYEE"] }}
+        onFilterChange={onFilterChange}
+        onClearAdvancedFilters={jest.fn()}
+      />
+    );
+    expect(screen.getByText("مصدر التأكيد")).toBeInTheDocument();
+    expect(screen.getByText("تأكيد الموظف")).toBeInTheDocument();
+  });
 });

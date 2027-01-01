@@ -2,6 +2,7 @@ import React, { useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { useVirtualizer } from "@tanstack/react-virtual";
 import { CheckCircleIcon } from "@heroicons/react/24/outline";
+import type { ManualConfirmationSource } from "../confirmationSource";
 import { ConfirmationOrderRow } from "./ConfirmationOrderRow";
 import type { ConfirmationOrder, OrderConfirmationUser } from "./types";
 
@@ -16,6 +17,7 @@ export interface ConfirmationOrdersVirtualListProps {
   assignSelections: Record<string, string>;
   eligibleUsers: OrderConfirmationUser[];
   assigningId: string | null;
+  confirmingId?: string | null;
   cancellingId: string | null;
   callingId: string | null;
   selectedOrderIds: string[];
@@ -23,8 +25,8 @@ export interface ConfirmationOrdersVirtualListProps {
   formatPrice: (amount: number) => string;
   strategyLabelMap: Record<string, string>;
   onAssignChange: (orderId: string, userId: string) => void;
-  onAssign: (order: ConfirmationOrder) => void;
-  onConfirm: (order: ConfirmationOrder) => void;
+  onAssign: (orderId: string, userId: string) => void;
+  onConfirm: (orderId: string, confirmationSource?: ManualConfirmationSource) => void;
   onCancel: (order: ConfirmationOrder) => void;
   onLogCall: (order: ConfirmationOrder) => void;
   onPostpone: (order: ConfirmationOrder) => void;
@@ -40,6 +42,7 @@ export const ConfirmationOrdersVirtualList: React.FC<ConfirmationOrdersVirtualLi
   assignSelections,
   eligibleUsers,
   assigningId,
+  confirmingId,
   cancellingId,
   callingId,
   selectedOrderIds,
@@ -112,6 +115,7 @@ export const ConfirmationOrdersVirtualList: React.FC<ConfirmationOrdersVirtualLi
                     assignValue={assignSelections[order.id] || ""}
                     eligibleUsers={eligibleUsers}
                     assigningId={assigningId}
+                    confirmingId={confirmingId}
                     cancellingId={cancellingId}
                     callingId={callingId}
                     maxCallsNoAnswer={settings?.maxCallsNoAnswer ?? 3}

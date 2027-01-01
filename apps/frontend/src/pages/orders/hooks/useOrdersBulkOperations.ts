@@ -6,6 +6,7 @@ import { orderKey, orderNumbersByCompany } from "../utils/orderCompany";
 import { formatBulkFailureLine } from "../utils/bulkCompanyHelpers";
 import { useOrdersBulkInvoices, type GeneratedInvoice } from "./useOrdersBulkInvoices";
 import { useOrdersBulkShipments } from "./useOrdersBulkShipments";
+import type { ManualConfirmationSource } from "../confirmationSource";
 
 export type { GeneratedInvoice };
 
@@ -30,6 +31,9 @@ export interface UseOrdersBulkOperationsReturn {
   selectedInvoice: GeneratedInvoice | null;
   setSelectedInvoice: React.Dispatch<React.SetStateAction<GeneratedInvoice | null>>;
   handleBulkStatusUpdate: (newStatus: string) => Promise<void>;
+  pendingConfirmBulkCount: number | null;
+  confirmPendingBulkStatus: (source: ManualConfirmationSource) => Promise<void>;
+  cancelPendingBulkStatus: () => void;
   handleBulkDelete: () => Promise<void>;
   handleBulkPrintInvoices: () => Promise<void>;
   handleBulkCreateTurboShipments: () => Promise<void>;
@@ -61,6 +65,7 @@ export const useOrdersBulkOperations = ({
   getApiErrorMessage,
 }: UseOrdersBulkOperationsParams): UseOrdersBulkOperationsReturn => {
   const [bulkProcessing, setBulkProcessing] = useState(false);
+  const [pendingConfirmBulkCount, setPendingConfirmBulkCount] = useState<number | null>(null);
   const inFlightRef = useRef(false);
 
   const { printingInvoices, selectedInvoice, setSelectedInvoice, handleBulkPrintInvoices } =
@@ -182,11 +187,57 @@ export const useOrdersBulkOperations = ({
     [selectedOrders, companyNames, fetchOrders, setSelectedOrders, getApiErrorMessage, t],
   );
 
+  const executeBulkStatusUpdate = useCallback(
+    async (
+      normalizedStatus: string,
+      notes: string,
+      confirmationSource?: ManualConfirmationSource,
+    ) => {
+      if (inFlightRef.current) return;
+      inFlightRef.current = true;
+      setBulkProcessing(true);
+      try {
+        const isUnconfirmed =
+          normalizedStatus === "CONFIRMED" && confirmationSource === "UNCONFIRMED";
+        await runPerCompanyBulk({
+          endpoint: "/orders-new/bulk/status",
+          buildBody: (orderIds) => ({
+            orderIds,
+            status: normalizedStatus,
+            notes,
+            ...(normalizedStatus === "CONFIRMED" && confirmationSource
+              ? { confirmationSource }
+              : {}),
+          }),
+          successMsg: isUnconfirmed
+            ? t("orders.ordersPassedWithoutConfirmation", {
+                defaultValue: "تم تمرير الطلبات المحددة بدون تأكيد",
+              })
+            : t("orders.ordersUpdated", { defaultValue: "تم تحديث الطلبات بنجاح" }),
+          failedMsg: t("orders.updateFailed", { defaultValue: "فشل التحديث" }),
+          errorMsg: t("orders.bulkUpdateError", { defaultValue: "خطأ أثناء التحديث الجماعي" }),
+          summaryKey: "orders.updatedOrdersSummary",
+          summaryFallback: (s, total) => `تم تحديث ${s} من أصل ${total} بنجاح`,
+          failedLabelFallback: "الطلبات المتعثرة:",
+        });
+      } finally {
+        inFlightRef.current = false;
+        setBulkProcessing(false);
+      }
+    },
+    [t, runPerCompanyBulk],
+  );
+
   const handleBulkStatusUpdate = useCallback(
     async (newStatus: string) => {
       if (!newStatus || inFlightRef.current) return;
       const normalizedStatus = normalizeStatusCode(newStatus);
       let notes = "";
+
+      if (normalizedStatus === "CONFIRMED") {
+        setPendingConfirmBulkCount(new Set(selectedOrders).size);
+        return;
+      }
 
       if (isCancellationStatus(normalizedStatus)) {
         const cancellationReason = window.prompt(
@@ -215,26 +266,25 @@ export const useOrdersBulkOperations = ({
         return;
       }
 
-      inFlightRef.current = true;
-      setBulkProcessing(true);
-      try {
-        await runPerCompanyBulk({
-          endpoint: "/orders-new/bulk/status",
-          buildBody: (orderIds) => ({ orderIds, status: normalizedStatus, notes }),
-          successMsg: t("orders.ordersUpdated", { defaultValue: "تم تحديث الطلبات بنجاح" }),
-          failedMsg: t("orders.updateFailed", { defaultValue: "فشل التحديث" }),
-          errorMsg: t("orders.bulkUpdateError", { defaultValue: "خطأ أثناء التحديث الجماعي" }),
-          summaryKey: "orders.updatedOrdersSummary",
-          summaryFallback: (s, total) => `تم تحديث ${s} من أصل ${total} بنجاح`,
-          failedLabelFallback: "الطلبات المتعثرة:",
-        });
-      } finally {
-        inFlightRef.current = false;
-        setBulkProcessing(false);
-      }
+      await executeBulkStatusUpdate(normalizedStatus, notes);
     },
-    [normalizeStatusCode, isCancellationStatus, selectedOrders, getStatusDisplay, t, runPerCompanyBulk],
+    [normalizeStatusCode, isCancellationStatus, selectedOrders, getStatusDisplay, t, executeBulkStatusUpdate],
   );
+
+  const confirmPendingBulkStatus = useCallback(
+    async (source: ManualConfirmationSource) => {
+      if (inFlightRef.current || pendingConfirmBulkCount === null) return;
+      setPendingConfirmBulkCount(null);
+      await executeBulkStatusUpdate("CONFIRMED", "", source);
+    },
+    [pendingConfirmBulkCount, executeBulkStatusUpdate],
+  );
+
+  const cancelPendingBulkStatus = useCallback(() => {
+    if (!inFlightRef.current) {
+      setPendingConfirmBulkCount(null);
+    }
+  }, []);
 
   const handleBulkDelete = useCallback(async () => {
     if (inFlightRef.current) return;
@@ -284,6 +334,9 @@ export const useOrdersBulkOperations = ({
     selectedInvoice,
     setSelectedInvoice,
     handleBulkStatusUpdate,
+    pendingConfirmBulkCount,
+    confirmPendingBulkStatus,
+    cancelPendingBulkStatus,
     handleBulkDelete,
     handleBulkPrintInvoices,
     handleBulkCreateTurboShipments,

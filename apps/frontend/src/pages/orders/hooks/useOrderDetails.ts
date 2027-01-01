@@ -1,9 +1,10 @@
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, useRef } from "react";
 import { useCompanyApi } from "../../../services/companyApi";
 import { useAuth } from "../../../hooks/useAuthSimple";
 import { toast } from "sonner";
 import i18n from "../../../i18n";
 import { tToast } from "../../../utils/i18n-toast";
+import type { ManualConfirmationSource } from "../confirmationSource";
 import { OrderDetailsType } from "../types";
 import {
   isCancellationStatus,
@@ -25,6 +26,7 @@ export const useOrderDetails = (orderNumber: string | undefined) => {
   const [order, setOrder] = useState<OrderDetailsType | null>(null);
   const [loading, setLoading] = useState(true);
   const [updating, setUpdating] = useState(false);
+  const updatingRef = useRef(false);
 
   // Notes Hook
   const {
@@ -163,7 +165,13 @@ export const useOrderDetails = (orderNumber: string | undefined) => {
   }, [orderNumber, authLoading, isAuthenticated, fetchOrderDetails]);
 
   // Actions
-  const updateStatus = async (newStatus: string, notes: string, isOverride: boolean = false) => {
+  const updateStatus = async (
+    newStatus: string,
+    notes: string,
+    isOverride: boolean = false,
+    confirmationSource?: ManualConfirmationSource,
+  ) => {
+    if (updatingRef.current) return false;
     const normalizedStatus = String(newStatus || "").trim().toUpperCase();
     const trimmedNotes = String(notes || "").trim();
 
@@ -172,6 +180,7 @@ export const useOrderDetails = (orderNumber: string | undefined) => {
       return false;
     }
 
+    updatingRef.current = true;
     try {
       setUpdating(true);
       const response = await apiClient.post(
@@ -180,6 +189,9 @@ export const useOrderDetails = (orderNumber: string | undefined) => {
           status: normalizedStatus,
           notes: trimmedNotes,
           isOverride,
+          ...(normalizedStatus === "CONFIRMED" && confirmationSource
+            ? { confirmationSource }
+            : {}),
         },
       );
       if (response.data.success) {
@@ -192,7 +204,13 @@ export const useOrderDetails = (orderNumber: string | undefined) => {
 
         await fetchOrderDetails();
         await fetchAllowedTransitions(normalizedStatus);
-        toast.success(response.data.message || i18n.t("orderDetails.success_update_status_5c48"));
+        toast.success(
+          normalizedStatus === "CONFIRMED" && confirmationSource === "UNCONFIRMED"
+            ? i18n.t("orders.orderPassedWithoutConfirmation", {
+                defaultValue: "تم تمرير الطلب بدون تأكيد",
+              })
+            : response.data.message || i18n.t("orderDetails.success_update_status_5c48"),
+        );
         return true;
       }
       return false;
@@ -200,6 +218,7 @@ export const useOrderDetails = (orderNumber: string | undefined) => {
       toast.error(error.response?.data?.message || "فشل تحديث الحالة");
       return false;
     } finally {
+      updatingRef.current = false;
       setUpdating(false);
     }
   };

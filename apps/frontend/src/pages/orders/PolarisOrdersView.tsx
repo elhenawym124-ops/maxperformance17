@@ -40,6 +40,7 @@ import {
   buildStatusOptions,
   buildPaymentStatusOptions,
   buildSourceOptions,
+  buildConfirmationSourceOptions,
   buildFulfillmentOptions,
   buildOperationOptions,
   buildSettlementOptions,
@@ -168,6 +169,7 @@ export const PolarisOrdersView: React.FC<PolarisOrdersViewProps> = ({
     [filterablePaymentStatuses],
   );
   const sourceOptions = useMemo(() => buildSourceOptions(t), [t]);
+  const confirmationSourceOptions = useMemo(() => buildConfirmationSourceOptions(t), [t]);
   const fulfillmentOptions = useMemo(() => buildFulfillmentOptions(t), [t]);
   const operationOptions = useMemo(() => buildOperationOptions(t), [t]);
   const settlementOptions = useMemo(() => buildSettlementOptions(t), [t]);
@@ -635,6 +637,7 @@ export const PolarisOrdersView: React.FC<PolarisOrdersViewProps> = ({
         statusOptions={statusOptions}
         paymentStatusOptions={paymentStatusOptions}
         sourceOptions={sourceOptions}
+        confirmationSourceOptions={confirmationSourceOptions}
         merchantOptionsList={merchantOptionsList}
         affiliateOptionsList={affiliateOptionsList}
         storeOptionsList={storeOptionsList}

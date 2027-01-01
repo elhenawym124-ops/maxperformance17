@@ -55,10 +55,11 @@ describe("ordersFilterTypes helpers", () => {
   describe("getFiltersFromSearchParams", () => {
     it("parses params correctly", () => {
       const params = new URLSearchParams(
-        "status=PENDING,SHIPPED&search=Ahmed&onlyUnseen=true&page=2"
+        "status=PENDING,SHIPPED&confirmationSource=EMPLOYEE,UNCONFIRMED&search=Ahmed&onlyUnseen=true&page=2"
       );
       const filters = getFiltersFromSearchParams(params);
       expect(filters.status).toEqual(["PENDING", "SHIPPED"]);
+      expect(filters.confirmationSource).toEqual(["EMPLOYEE", "UNCONFIRMED"]);
       expect(filters.search).toBe("Ahmed");
       expect(filters.onlyUnseen).toBe(true);
       expect(filters.onlyPostPurchaseOffer).toBe(false);
@@ -69,8 +70,18 @@ describe("ordersFilterTypes helpers", () => {
     it("falls back to defaults on corrupt/empty data", () => {
       const sanitized = sanitizeStoredFilters(null);
       expect(sanitized.status).toEqual([]);
+      expect(sanitized.confirmationSource).toEqual([]);
       expect(sanitized.search).toBe("");
       expect(sanitized.onlyUnseen).toBe(false);
+    });
+
+    it("sanitizes saved filters from before confirmationSource existed", () => {
+      const sanitized = sanitizeStoredFilters({
+        status: ["CONFIRMED"],
+        sourceType: ["storefront"],
+      });
+      expect(sanitized.confirmationSource).toEqual([]);
+      expect(sanitized.sourceType).toEqual(["storefront"]);
     });
 
     it("preserves valid array and boolean values", () => {

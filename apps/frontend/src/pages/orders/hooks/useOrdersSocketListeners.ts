@@ -85,6 +85,7 @@ export function useOrdersSocketListeners({
         f.status.length > 0 ||
         f.paymentStatus.length > 0 ||
         f.sourceType.length > 0 ||
+        (Array.isArray(f.confirmationSource) && f.confirmationSource.length > 0) ||
         f.merchantId.length > 0 ||
         f.affiliateId.length > 0 ||
         f.fulfillmentSource.length > 0 ||

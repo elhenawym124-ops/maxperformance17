@@ -188,6 +188,10 @@ export function useOrdersFetchOperations({
           ...(filters.sourceType.length > 0 && {
             sourceType: filters.sourceType.join(","),
           }),
+          ...(Array.isArray(filters.confirmationSource) &&
+            filters.confirmationSource.length > 0 && {
+              confirmationSource: filters.confirmationSource.join(","),
+            }),
           ...(effectiveFilters.search && { search: effectiveFilters.search }),
           ...(filters.extractionMethod && {
             extractionMethod: filters.extractionMethod,
@@ -268,6 +272,8 @@ export function useOrdersFetchOperations({
         if (filters.paymentStatus.length > 0)
           queryParams.paymentStatus = filters.paymentStatus.join(",");
         if (filters.sourceType.length > 0) queryParams.sourceType = filters.sourceType.join(",");
+        if (Array.isArray(filters.confirmationSource) && filters.confirmationSource.length > 0)
+          queryParams.confirmationSource = filters.confirmationSource.join(",");
         if (filters.merchantId.length > 0) queryParams.merchantId = filters.merchantId.join(",");
         if (filters.affiliateId.length > 0) queryParams.affiliateId = filters.affiliateId.join(",");
         if (filters.companyId && filters.companyId.length > 0)

@@ -1,8 +1,9 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { isReturnStatusCode } from "../utils/returnHelper";
 import { cancellationService } from "../../../services/cancellationService";
 import type { CancellationReason } from "../../../services/cancellationService";
 import { useCompanyApi } from "../../../services/companyApi";
+import { needsConfirmationChoice, type ManualConfirmationSource } from "../confirmationSource";
 import type { OrderDetailsType } from "../types";
 
 export const isCancellationStatus = (status?: string | null): boolean => {
@@ -42,10 +43,21 @@ export const getLatestCancellationReason = (
   return "";
 };
 
+export interface PendingConfirmStatus {
+  status: string;
+  notes: string;
+  isOverride: boolean;
+}
+
 export interface UseOrderStatusOperationsParams {
   order: OrderDetailsType | null;
   canUpdateOrderStatus: boolean;
-  updateStatus: (newStatus: string, notes?: string, isOverride?: boolean) => Promise<boolean>;
+  updateStatus: (
+    newStatus: string,
+    notes?: string,
+    isOverride?: boolean,
+    confirmationSource?: ManualConfirmationSource,
+  ) => Promise<boolean>;
 }
 
 export interface UseOrderStatusOperationsReturn {
@@ -67,6 +79,9 @@ export interface UseOrderStatusOperationsReturn {
   setCancellationAdditionalNotes: (notes: string) => void;
   isModalCancellationStatus: boolean;
   isModalReturnStatus: boolean;
+  pendingConfirmStatus: PendingConfirmStatus | null;
+  confirmPendingStatus: (source: ManualConfirmationSource) => Promise<void>;
+  cancelPendingStatus: () => void;
   onUpdateStatus: () => Promise<void>;
   handleQuickStatusSelect: (statusCode: string) => Promise<void>;
 }
@@ -86,6 +101,8 @@ export function useOrderStatusOperations({
   const [cancellationReasonOptions, setCancellationReasonOptions] = useState<CancellationReason[]>([]);
   const [cancellationReasonOptionsLoading, setCancellationReasonOptionsLoading] = useState(false);
   const [cancellationAdditionalNotes, setCancellationAdditionalNotes] = useState("");
+  const [pendingConfirmStatus, setPendingConfirmStatus] = useState<PendingConfirmStatus | null>(null);
+  const confirmInFlightRef = useRef(false);
 
   const isModalCancellationStatus = isCancellationStatus(newStatus);
   const isModalReturnStatus = isReturnStatusCode(newStatus);
@@ -123,12 +140,23 @@ export function useOrderStatusOperations({
   }, [showStatusModal, isModalCancellationStatus]);
 
   const onUpdateStatus = async () => {
+    const normalizedNewStatus = String(newStatus || "").trim().toUpperCase();
     const trimmedReason = statusNotes.trim();
-    if (isCancellationStatus(newStatus) && !trimmedReason) return;
+    if (isCancellationStatus(normalizedNewStatus) && !trimmedReason) return;
     if (isModalReturnStatus && !returnReason.trim() && !trimmedReason) return;
 
+    if (normalizedNewStatus === "CONFIRMED" && needsConfirmationChoice(order?.confirmationSource)) {
+      setShowStatusModal(false);
+      setPendingConfirmStatus({
+        status: "CONFIRMED",
+        notes: trimmedReason,
+        isOverride,
+      });
+      return;
+    }
+
     let notesToSend = statusNotes.trim();
-    if (isCancellationStatus(newStatus)) {
+    if (isCancellationStatus(normalizedNewStatus)) {
       notesToSend = cancellationAdditionalNotes.trim()
         ? trimmedReason + "\n" + cancellationAdditionalNotes.trim()
         : trimmedReason;
@@ -151,6 +179,37 @@ export function useOrderStatusOperations({
     }
   };
 
+  const confirmPendingStatus = async (source: ManualConfirmationSource) => {
+    if (confirmInFlightRef.current || !pendingConfirmStatus) return;
+    const target = pendingConfirmStatus;
+    confirmInFlightRef.current = true;
+    setPendingConfirmStatus(null);
+    try {
+      const success = await updateStatus(
+        target.status,
+        target.notes,
+        target.isOverride,
+        source,
+      );
+      if (success) {
+        setNewStatus("");
+        setStatusNotes("");
+        setReturnReason("");
+        setReturnAdditionalNotes("");
+        setCancellationAdditionalNotes("");
+        setIsOverride(false);
+      }
+    } finally {
+      confirmInFlightRef.current = false;
+    }
+  };
+
+  const cancelPendingStatus = () => {
+    if (!confirmInFlightRef.current) {
+      setPendingConfirmStatus(null);
+    }
+  };
+
   const handleQuickStatusSelect = async (statusCode: string) => {
     if (!canUpdateOrderStatus) return;
     const normalizedStatusCode = statusCode.toUpperCase();
@@ -160,6 +219,15 @@ export function useOrderStatusOperations({
       normalizedStatusCode === (order.status || "").toUpperCase()
     )
       return;
+
+    if (normalizedStatusCode === "CONFIRMED" && needsConfirmationChoice(order.confirmationSource)) {
+      setPendingConfirmStatus({
+        status: "CONFIRMED",
+        notes: "",
+        isOverride,
+      });
+      return;
+    }
 
     if (isCancellationStatus(normalizedStatusCode) || isReturnStatusCode(normalizedStatusCode)) {
       setNewStatus(normalizedStatusCode);
@@ -198,6 +266,9 @@ export function useOrderStatusOperations({
     setCancellationAdditionalNotes,
     isModalCancellationStatus,
     isModalReturnStatus,
+    pendingConfirmStatus,
+    confirmPendingStatus,
+    cancelPendingStatus,
     onUpdateStatus,
     handleQuickStatusSelect,
   };

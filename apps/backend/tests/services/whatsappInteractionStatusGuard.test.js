@@ -12,6 +12,7 @@ const mockPrisma = {
     findFirst: jest.fn(),
     findUnique: jest.fn(),
     update: jest.fn(),
+    updateMany: jest.fn().mockResolvedValue({ count: 1 }),
   },
   orderStatusConfig: {
     findFirst: jest.fn(),
@@ -154,6 +155,22 @@ describe('WhatsAppInteractionService & OrderService Status Guard', () => {
           changedBy: 'SYSTEM_WHATSAPP',
         },
       });
+    });
+
+    test.each(['CONFIRMED', 'PROCESSING'])('passed on by staff (%s), then confirmed by the customer: recorded as the customer', async (status) => {
+      mockPrisma.order.updateMany.mockResolvedValue({ count: 1 });
+      mockPrisma.order.findFirst.mockResolvedValue({
+        id: 'ord-late', orderNumber: 'ORD-LATE', companyId, status, confirmationSource: 'UNCONFIRMED', confirmedAt: new Date(),
+      });
+
+      await WhatsAppInteractionService.handleButtonResponse(sessionId, companyId, remoteJid, { id: 'confirm_order_ord-late' });
+
+      expect(updateOrderStatusSpy).not.toHaveBeenCalled();
+      expect(mockPrisma.order.updateMany).toHaveBeenCalledWith(expect.objectContaining({
+        data: { confirmationSource: 'CUSTOMER_WHATSAPP' },
+      }));
+      expect(mockPrisma.orderStatusHistory.create).toHaveBeenCalledTimes(1);
+      expect(mockSendText).toHaveBeenCalledTimes(1);
     });
 
     test('SHIPPED + confirm_order_<id> (lowercase) AND quick-reply "تأكيد الأوردر" both reject cleanly with zero exceptions', async () => {

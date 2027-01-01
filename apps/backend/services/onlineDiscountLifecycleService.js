@@ -6,6 +6,7 @@ const {
   PAID_PAYMENT_STATUSES,
 } = require('../utils/orderDiscountUtils');
 const { logOrderEvent, ORDER_EVENT_ACTIONS } = require('./orderEventLogger');
+const { ONLINE_PAYMENT } = require('./orderConfirmationSource');
 
 const TERMINAL_ORDER_STATUSES = [
   'CANCELLED',
@@ -256,7 +257,7 @@ async function confirmOnlineOrderPayment({
         discountApprovalStatus: nextApprovalStatus,
         needsDiscountApproval: nextNeedsApproval,
         status: nextOrderStatus,
-        ...(canConfirmStatus && !order.confirmedAt ? { confirmedAt: new Date(), confirmedBy: source } : {}),
+        ...(canConfirmStatus && !order.confirmedAt ? { confirmedAt: new Date(), confirmedBy: source, confirmationSource: ONLINE_PAYMENT } : {}),
         metadata: nextMetadataJson,
       },
     });

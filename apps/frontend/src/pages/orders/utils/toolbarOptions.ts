@@ -1,5 +1,6 @@
 import type { TFunction } from "i18next";
 import type { MultiSelectOption } from "../components/MultiSelectFilter";
+import { CONFIRMATION_SOURCE_KEYS, getConfirmationSourceLabel } from "../confirmationSource";
 import type {
   OrdersFilters,
   OrderStatusDefinition,
@@ -99,6 +100,12 @@ export const buildSourceOptions = (t: TFunction): MultiSelectOption[] => [
   { code: "import", name: String(t("orders.sourceImport")) },
   { code: "unknown", name: String(t("orders.sourceUnknown")) },
 ];
+
+export const buildConfirmationSourceOptions = (t: TFunction): MultiSelectOption[] =>
+  CONFIRMATION_SOURCE_KEYS.map((code) => ({
+    code,
+    name: getConfirmationSourceLabel(code, t),
+  }));
 
 export const buildFulfillmentOptions = (t: TFunction): MultiSelectOption[] => [
   { code: "MERCHANT", name: String(t("orders.fromMerchant")) },

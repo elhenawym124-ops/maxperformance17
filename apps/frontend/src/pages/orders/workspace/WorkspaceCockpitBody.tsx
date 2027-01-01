@@ -6,6 +6,7 @@ import { WorkspaceInspector } from "./WorkspaceInspector";
 import { WorkspaceIntelligenceRail } from "./WorkspaceIntelligenceRail";
 import { OrderConfirmationQueue } from "../OrderConfirmationQueue";
 import { ConfirmationQueueDisabledState } from "../confirmation/ConfirmationQueueDisabledState";
+import type { ManualConfirmationSource } from "../confirmationSource";
 import type { WorkspaceView } from "./WorkspaceMobileViewSwitcher";
 import type {
   WorkspaceOrder,
@@ -39,7 +40,12 @@ export interface WorkspaceCockpitBodyProps {
   fetchError: string | null;
   confirmationDisabled: boolean;
   busyOrders: Record<string, OrderAction>;
-  handleQuickAction: (order: WorkspaceOrder, action: string) => Promise<void>;
+  handleQuickAction: (
+    order: WorkspaceOrder,
+    action: "confirm" | "cancel",
+    explicitNotes?: string,
+    confirmationSource?: ManualConfirmationSource,
+  ) => Promise<void>;
   setCancellingOrder: (order: WorkspaceOrder | null) => void;
   handleLogCall: (order: WorkspaceOrder, result: string) => Promise<void>;
   setFollowUpDateValue: (val: string) => void;
@@ -193,7 +199,9 @@ export const WorkspaceCockpitBody: React.FC<WorkspaceCockpitBodyProps> = ({
               busyAction={
                 selectedOrder ? busyOrders[selectedOrder.id] : undefined
               }
-              onConfirm={(o) => void handleQuickAction(o, "confirm")}
+              onConfirm={(o, confirmationSource) =>
+                void handleQuickAction(o, "confirm", undefined, confirmationSource ?? "EMPLOYEE")
+              }
               onCancel={(o) => setCancellingOrder(o)}
               onLogCall={(o, result) => void handleLogCall(o, result)}
               onOpenFollowUp={(o) => {

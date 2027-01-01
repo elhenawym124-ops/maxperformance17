@@ -1144,5 +1144,21 @@
   "saveFailed": "فشل الحفظ",
   "statusUpdated": "تم تحديث الحالة بنجاح",
   "totalAssigned": "إجمالي التوزيع",
-  "unseenHint": "عرض الطلبات غير المقروءة فقط"
+  "unseenHint": "عرض الطلبات غير المقروءة فقط",
+  "confirmationSource": "مصدر التأكيد",
+  "allConfirmationSources": "كل مصادر التأكيد",
+  "confirmationSourceCustomerWhatsapp": "العميل أكد من واتساب",
+  "confirmationSourceEmployee": "تأكيد الموظف",
+  "confirmationSourceUnconfirmed": "بدون تأكيد",
+  "confirmationSourceOnlinePayment": "مدفوع أونلاين",
+  "confirmationSourceAiAgent": "وكيل الذكاء الاصطناعي",
+  "confirmationSourceEmployeeLegacy": "موظف (قبل التحديث)",
+  "confirmSourceDialogTitle": "العميل أكد الطلب؟",
+  "customerConfirmedAction": "العميل أكد",
+  "passWithoutConfirmation": "تمرير بدون تأكيد",
+  "orderPassedWithoutConfirmation": "تم تمرير الطلب بدون تأكيد",
+  "ordersPassedWithoutConfirmation": "تم تمرير الطلبات المحددة بدون تأكيد",
+  "passedOrdersWithoutConfirmation": "تم تمرير {{count}} طلب بدون تأكيد",
+  "failedToPassOrder": "فشل تمرير الطلب",
+  "bulkPassFailed": "فشل التمرير الجماعي"
 }

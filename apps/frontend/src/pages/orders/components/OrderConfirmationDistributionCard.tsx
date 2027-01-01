@@ -1,12 +1,14 @@
 import React from "react";
 import { useTranslation } from "react-i18next";
-import { ShieldCheck, UserCheck } from "lucide-react";
+import { ShieldCheck } from "lucide-react";
+import { getConfirmationSourceLabel } from "../confirmationSource";
 
 export interface OrderConfirmationDistributionCardProps {
   order: {
     confirmedAt?: string | null;
     confirmedBy?: string | null;
     confirmedByUser?: { firstName?: string; lastName?: string } | null;
+    confirmationSource?: string | null;
     createdBy?: string | null;
     createdByName?: string | null;
     createdByUser?: { firstName?: string; lastName?: string } | null;
@@ -39,8 +41,10 @@ export const OrderConfirmationDistributionCard: React.FC<OrderConfirmationDistri
     "WOO_TAGHEZ",
   ].includes((effectiveStatus || "").toUpperCase());
 
+  const wasPassedOn = order.confirmationSource === "UNCONFIRMED";
+
   const confirmationStatusLabel =
-    (!isCurrentlyPending && order.confirmedAt) || effectiveStatus === "CONFIRMED"
+    !wasPassedOn && ((!isCurrentlyPending && order.confirmedAt) || effectiveStatus === "CONFIRMED")
       ? t("orderDetails.confirmedStatus", { defaultValue: "مؤكد" })
       : t("orderDetails.notConfirmedStatus", { defaultValue: "غير مؤكد" });
 
@@ -48,9 +52,15 @@ export const OrderConfirmationDistributionCard: React.FC<OrderConfirmationDistri
     ? t("orderDetails.distributed", { defaultValue: "تم التوزيع" })
     : t("orderDetails.notDistributed", { defaultValue: "لم يوزع" });
 
+  const confirmationSourceLabel = order.confirmationSource
+    ? getConfirmationSourceLabel(order.confirmationSource, t)
+    : "…";
+
   const confirmedByName = order.confirmedByUser
     ? `${order.confirmedByUser.firstName || ""} ${order.confirmedByUser.lastName || ""}`.trim()
-    : order.confirmedBy || "…";
+    : order.confirmedBy === "SYSTEM_WHATSAPP"
+      ? t("orderDetails.confirmedByCustomerWhatsapp", { defaultValue: "العميل (واتساب)" })
+      : order.confirmedBy || "…";
 
   const assignedToName = order.assignedToUser
     ? `${order.assignedToUser.firstName || ""} ${order.assignedToUser.lastName || ""}`.trim()
@@ -82,6 +92,10 @@ export const OrderConfirmationDistributionCard: React.FC<OrderConfirmationDistri
           <span className="font-bold text-foreground">{confirmationStatusLabel}</span>
         </div>
         <div className="flex items-center justify-between">
+          <span className="text-muted-foreground">{t("orderDetails.confirmationSource", { defaultValue: "مصدر التأكيد" })}</span>
+          <span className="font-semibold text-foreground">{confirmationSourceLabel}</span>
+        </div>
+        <div className="flex items-center justify-between">
           <span className="text-muted-foreground">{t("orderDetails.confirmationDate", { defaultValue: "تاريخ التأكيد" })}</span>
           <span className="font-mono tabular-nums">{formatOptionalDate(order.confirmedAt)}</span>
         </div>
@@ -92,7 +106,11 @@ export const OrderConfirmationDistributionCard: React.FC<OrderConfirmationDistri
           </span>
         </div>
         <div className="flex items-center justify-between">
-          <span className="text-muted-foreground">{t("orderDetails.confirmedBy", { defaultValue: "الموظف المؤكد" })}</span>
+          <span className="text-muted-foreground">
+            {wasPassedOn
+              ? t("orderDetails.passedBy", { defaultValue: "تم التمرير بواسطة" })
+              : t("orderDetails.confirmedBy", { defaultValue: "الموظف المؤكد" })}
+          </span>
           <span className="font-semibold text-foreground">{confirmedByName || "…"}</span>
         </div>
 

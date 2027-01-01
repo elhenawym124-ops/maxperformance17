@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useCurrency } from '../../../hooks/useCurrency';
 import { OrderAction, WorkspaceOrder, AgentWorkload, WorkspaceOrderItem } from './types';
+import type { ManualConfirmationSource } from '../confirmationSource';
 import { parseCleanAddress } from './WorkspaceCustomerEditor';
 export { parseCleanAddress };
 import { WorkspaceCallHistory } from './WorkspaceCallHistory';
@@ -17,7 +18,7 @@ import { IncompleteConvertModal } from '../incomplete/IncompleteConvertModal';
 export interface WorkspaceInspectorProps {
   order: WorkspaceOrder | null;
   busyAction: OrderAction | undefined;
-  onConfirm: (order: WorkspaceOrder) => void;
+  onConfirm: (order: WorkspaceOrder, confirmationSource?: ManualConfirmationSource) => void;
   onCancel: (order: WorkspaceOrder) => void;
   onLogCall: (order: WorkspaceOrder, result: string) => void;
   onOpenFollowUp: (order: WorkspaceOrder) => void;
@@ -107,7 +108,7 @@ export const WorkspaceInspector: React.FC<WorkspaceInspectorProps> = ({
       setIsConvertModalOpen(true);
       return;
     }
-    onConfirm(targetOrder);
+    onConfirm(targetOrder, 'EMPLOYEE');
   };
 
   return (

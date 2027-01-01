@@ -293,4 +293,61 @@ describe("useOrdersFetchOperations", () => {
     expect(mockSetOrdersLoadError).toHaveBeenCalledTimes(1);
     expect(mockSetOrdersLoadError).toHaveBeenCalledWith(null);
   });
+
+  it("sends confirmationSource query param on both simple and enhanced endpoints", async () => {
+    (queryClient.getQueryData as jest.Mock).mockReturnValue(null);
+    (apiClient.get as jest.Mock).mockResolvedValue({
+      data: { success: true, data: [], pagination: { pages: 0, total: 0 } },
+    });
+
+    const { result: simpleHook } = renderHook(() =>
+      useOrdersFetchOperations({
+        ...defaultProps,
+        filters: {
+          ...DEFAULT_ORDERS_FILTERS,
+          confirmationSource: ["EMPLOYEE", "UNCONFIRMED"],
+        },
+      }),
+    );
+
+    await act(async () => {
+      await simpleHook.current.fetchOrders();
+    });
+
+    expect(apiClient.get).toHaveBeenCalledWith(
+      "/orders-new/simple",
+      expect.objectContaining({
+        params: expect.objectContaining({
+          confirmationSource: "EMPLOYEE,UNCONFIRMED",
+        }),
+      }),
+    );
+
+    (apiClient.get as jest.Mock).mockClear();
+
+    const { result: enhancedHook } = renderHook(() =>
+      useOrdersFetchOperations({
+        ...defaultProps,
+        filters: {
+          ...DEFAULT_ORDERS_FILTERS,
+          extractionMethod: "AI_PARSER",
+          confirmationSource: ["CUSTOMER_WHATSAPP"],
+        },
+      }),
+    );
+
+    await act(async () => {
+      await enhancedHook.current.fetchOrders();
+    });
+
+    expect(apiClient.get).toHaveBeenCalledWith(
+      "/orders-enhanced",
+      expect.objectContaining({
+        params: expect.objectContaining({
+          extractionMethod: "AI_PARSER",
+          confirmationSource: "CUSTOMER_WHATSAPP",
+        }),
+      }),
+    );
+  });
 });

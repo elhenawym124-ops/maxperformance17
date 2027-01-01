@@ -113,6 +113,7 @@
   "confirmationStatus": "Confirmation Status",
   "confirmationDate": "Confirmation Date",
   "confirmedBy": "Confirmed by",
+  "passedBy": "Passed on by",
   "distributionStatus": "Distribution Status",
   "distributedToLabel": "Distributed to",
   "distributionMethod": "Distribution Method",
@@ -208,5 +209,7 @@
   "returnedFromOrder": "Returned from order {{orderNumber}}",
   "supportTickets": "Support Tickets",
   "titlePrefix": "Order Details",
-  "whatsapp": "Platform WhatsApp"
+  "whatsapp": "Platform WhatsApp",
+  "confirmationSource": "Confirmation Source",
+  "confirmedByCustomerWhatsapp": "Customer (WhatsApp)"
 }

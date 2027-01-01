@@ -13,6 +13,7 @@ import {
   Search,
   PieChart as PieChartIcon,
   RefreshCw,
+  ShieldCheck,
 } from "lucide-react";
 import { PieChart, Pie, Cell, Tooltip } from "recharts";
 import DeferredResponsiveContainer from "../../../components/ui/DeferredResponsiveContainer";
@@ -23,10 +24,17 @@ import { DeliveryReturnsBranchesTable, BranchPerformance } from "./deliveryRetur
 import { DeliveryReturnsGovTable, GovernoratePerformance } from "./deliveryReturns/DeliveryReturnsGovTable";
 import { DeliveryReturnsReasonsCard, ReturnReasonStat, RestockStatus } from "./deliveryReturns/DeliveryReturnsReasonsCard";
 import { DeliveryReturnsProductsTable, TopReturnedProduct } from "./deliveryReturns/DeliveryReturnsProductsTable";
+import {
+  DeliveryReturnsConfirmationTable,
+  orderConfirmationSourceRows,
+  type ConfirmationSourceAnalyticsRow,
+  type ConfirmationAnalyticsSummary,
+} from "./deliveryReturns/DeliveryReturnsConfirmationTable";
+import { getConfirmationSourceLabel } from "../../orders/confirmationSource";
 import { Card } from "../../../components/ui/card";
 import { Button } from "../../../components/ui/button";
 
-type ActiveTab = "overview" | "carriers" | "branches" | "governorates" | "reasons" | "products";
+type ActiveTab = "overview" | "carriers" | "confirmation" | "branches" | "governorates" | "reasons" | "products";
 
 interface DeliveryReturnsLogisticsData {
   summary: LogisticsSummary;
@@ -36,6 +44,8 @@ interface DeliveryReturnsLogisticsData {
   returnReasons: ReturnReasonStat[];
   restockStatus: RestockStatus;
   topReturnedProducts: TopReturnedProduct[];
+  confirmationSources?: ConfirmationSourceAnalyticsRow[];
+  confirmationSummary?: ConfirmationAnalyticsSummary;
 }
 
 interface ApiResponse {
@@ -78,6 +88,11 @@ const DeliveryReturnsAnalytics: React.FC = () => {
   const returnReasons = data?.returnReasons ?? [];
   const restockStatus = data?.restockStatus ?? { restockedCount: 0, pendingWithCarrierCount: 0, restockedValue: 0, pendingCarrierValue: 0, stockRecoveryRate: 0 };
   const topReturnedProducts = data?.topReturnedProducts ?? [];
+  const confirmationSources = useMemo(
+    () => orderConfirmationSourceRows(data?.confirmationSources),
+    [data?.confirmationSources],
+  );
+  const confirmationSummary = data?.confirmationSummary;
 
   const compositionData = useMemo(() => {
     if (!summary || summary.totalShipped <= 0) return [];
@@ -89,8 +104,39 @@ const DeliveryReturnsAnalytics: React.FC = () => {
   }, [summary, t]);
 
   const handleExport = () => {
+    if (!data) return;
+    if (activeTab === "confirmation") {
+      if (confirmationSources.length === 0) return;
+      const rows = confirmationSources.map((r) => {
+        const hasFinished = (r.delivered || 0) + (r.returned || 0) > 0;
+        return {
+          المصدر: getConfirmationSourceLabel(r.key, t),
+          الطلبات: r.totalOrders,
+          اتلغى_قبل_الشحن: r.cancelledBeforeShipping,
+          اتشحن: r.totalShipped,
+          اتسلم: r.delivered,
+          مرتجع: r.returned,
+          في_الطريق: r.inTransit,
+          نسبة_الحسم_التسليم: hasFinished ? `${r.deliveryRate}%` : "—",
+          نسبة_المرتجع: hasFinished ? `${r.returnRate}%` : "—",
+          المحصل: r.codCollected,
+          خسارة_الشحن: r.lostShipping,
+        };
+      });
+      const headers = Object.keys(rows[0]!);
+      const csv = [headers.join(","), ...rows.map((r: any) => headers.map((h) => JSON.stringify(r[h] ?? "")).join(","))].join("\n");
+      const blob = new Blob(["\uFEFF" + csv], { type: "text/csv;charset=utf-8;" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `delivery-returns-confirmation-${range?.period || "30"}.csv`;
+      a.click();
+      URL.revokeObjectURL(url);
+      return;
+    }
+
     const source = activeTab === "carriers" ? carriers : branches;
-    if (!data || source.length === 0) return;
+    if (source.length === 0) return;
     const rows = source.map((b) => ({
       [activeTab === "carriers" ? "شركة_الشحن" : "الفرع"]: b.name,
       إجمالي_المشحون: b.totalShipped,
@@ -112,8 +158,13 @@ const DeliveryReturnsAnalytics: React.FC = () => {
     URL.revokeObjectURL(url);
   };
 
+  const exportDisabled =
+    activeTab === "confirmation"
+      ? confirmationSources.length === 0
+      : (activeTab === "carriers" ? carriers : branches).length === 0;
+
   return (
-    <div className="space-y-4" dir="rtl">
+    <div className="space-y-4 min-w-0 max-w-full" dir="rtl">
       {/* Control Bar */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-card border border-border/70 rounded-xl px-5 py-3.5 shadow-sm">
         <div className="flex items-center gap-3">
@@ -136,7 +187,7 @@ const DeliveryReturnsAnalytics: React.FC = () => {
             initialEndDate={searchParams.get("endDate") || ""}
             onRangeChange={setRange}
           />
-          <Button variant="outline" size="sm" onClick={handleExport} disabled={(activeTab === "carriers" ? carriers : branches).length === 0} className="h-8 px-2.5 gap-1.5 text-xs font-mono border-border/70">
+          <Button variant="outline" size="sm" onClick={handleExport} disabled={exportDisabled} className="h-8 px-2.5 gap-1.5 text-xs font-mono border-border/70">
             <Download className="h-3.5 w-3.5" />
             CSV
           </Button>
@@ -161,9 +212,9 @@ const DeliveryReturnsAnalytics: React.FC = () => {
       <DeliveryReturnsKpis summary={summary} />
 
       {/* Surface Chassis with Tabs */}
-      <Card className="border-border/70 bg-card overflow-hidden shadow-sm">
-        <div className="p-3 border-b border-border/70 flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-muted/20">
-          <div className="inline-flex items-center rounded-lg bg-muted/50 p-1 border border-border/70 text-xs overflow-x-auto">
+      <Card className="border-border/70 bg-card overflow-hidden shadow-sm min-w-0 max-w-full">
+        <div className="p-3 border-b border-border/70 flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-muted/20 min-w-0">
+          <div className="inline-flex max-w-full items-center rounded-lg bg-muted/50 p-1 border border-border/70 text-xs overflow-x-auto">
             <button onClick={() => setActiveTab("overview")} className={`px-2.5 py-1 rounded-md font-medium transition-all flex items-center gap-1.5 whitespace-nowrap ${activeTab === "overview" ? "bg-card text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground"}`}>
               <PieChartIcon className="h-3.5 w-3.5 text-primary" />
               نظرة عامة
@@ -171,6 +222,10 @@ const DeliveryReturnsAnalytics: React.FC = () => {
             <button onClick={() => setActiveTab("carriers")} className={`px-2.5 py-1 rounded-md font-medium transition-all flex items-center gap-1.5 whitespace-nowrap ${activeTab === "carriers" ? "bg-card text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground"}`}>
               <Truck className="h-3.5 w-3.5 text-primary" />
               شركات الشحن ({carriers.length})
+            </button>
+            <button onClick={() => setActiveTab("confirmation")} className={`px-2.5 py-1 rounded-md font-medium transition-all flex items-center gap-1.5 whitespace-nowrap ${activeTab === "confirmation" ? "bg-card text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground"}`}>
+              <ShieldCheck className="h-3.5 w-3.5 text-primary" />
+              {t("deliveryReturnsReport.confirmationSourceTab", "مصدر التأكيد")} ({confirmationSources.length})
             </button>
             <button onClick={() => setActiveTab("branches")} className={`px-2.5 py-1 rounded-md font-medium transition-all flex items-center gap-1.5 whitespace-nowrap ${activeTab === "branches" ? "bg-card text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground"}`}>
               <Building2 className="h-3.5 w-3.5 text-primary" />
@@ -198,7 +253,7 @@ const DeliveryReturnsAnalytics: React.FC = () => {
           )}
         </div>
 
-        <div className="p-4">
+        <div className="p-4 min-w-0">
           {activeTab === "overview" && (
             <div className="space-y-4">
               <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
@@ -267,6 +322,13 @@ const DeliveryReturnsAnalytics: React.FC = () => {
           )}
 
           {activeTab === "carriers" && <DeliveryReturnsBranchesTable branches={carriers} search={search} firstColumnLabel="شركة الشحن" />}
+          {activeTab === "confirmation" && (
+            <DeliveryReturnsConfirmationTable
+              rows={confirmationSources}
+              summary={confirmationSummary}
+              search={search}
+            />
+          )}
           {activeTab === "branches" && <DeliveryReturnsBranchesTable branches={branches} search={search} />}
           {activeTab === "governorates" && <DeliveryReturnsGovTable governorates={governorates} search={search} />}
           {activeTab === "reasons" && <DeliveryReturnsReasonsCard reasons={returnReasons} restock={restockStatus} />}

@@ -38,6 +38,7 @@ const PERSISTABLE_KEYS: (keyof OrdersFilters)[] = [
   "status",
   "paymentStatus",
   "sourceType",
+  "confirmationSource",
   "merchantId",
   "affiliateId",
   "fulfillmentSource",

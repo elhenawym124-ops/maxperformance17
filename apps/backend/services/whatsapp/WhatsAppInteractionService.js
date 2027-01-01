@@ -2,6 +2,7 @@
 const { getSharedPrismaClient } = require('../sharedDatabase');
 const orderService = require('../orderService');
 const taskNotificationService = require('../taskNotificationService');
+const { recordLateCustomerConfirmation } = require('../orderConfirmationSource');
 
 function normalizeInteractiveData(interactiveData = {}) {
     if (interactiveData.id) {
@@ -669,6 +670,7 @@ const WhatsAppInteractionService = {
     },
 
     async _sendAlreadyConfirmedReply(order, sessionId, remoteJid) {
+        await this._recordLateConfirmation(order);
         const replyText = `أهلاً بحضرتك يا ${order.customerName || 'عميلنا العزيز'} ✨\nطلبك رقم ${order.orderNumber} مؤكد بالفعل وقيد التجهيز حالياً للبدء في الشحن فوراً! نسعد بخدمتك دائماً 🙏`;
         try {
             const WhatsAppMessageHandler = require('./WhatsAppMessageHandler');
@@ -678,6 +680,16 @@ const WhatsAppInteractionService = {
             console.error(`❌ [INTERACTION] Failed to send already-confirmed text: ${sendErr.message}`);
         }
         return { success: true, alreadyConfirmed: true };
+    },
+
+    /** Staff passed the order on first, then the customer pressed "confirm". */
+    async _recordLateConfirmation(order) {
+        try {
+            return await recordLateCustomerConfirmation(getSharedPrismaClient(), order);
+        } catch (err) {
+            console.error(`❌ [INTERACTION] Failed to record the customer's confirmation of order ${order?.orderNumber}:`, err.message);
+            return false;
+        }
     },
 
     async logRejectedInteraction(order, buttonKind, currentStatus) {
@@ -727,7 +739,8 @@ const WhatsAppInteractionService = {
         const guard = resolveButtonStatusGuard(order, buttonKind, allowedNextStatuses);
         if (!guard.allowed) {
             console.warn(`⚠️ [INTERACTION] Stale button rejected: ${buttonKind} on order ${order.orderNumber} (current: ${order.status})`);
-            await this.logRejectedInteraction(order, buttonKind, order.status);
+            const recorded = buttonKind === 'CONFIRM' && await this._recordLateConfirmation(order);
+            if (!recorded) await this.logRejectedInteraction(order, buttonKind, order.status);
 
             if (guard.reply) {
                 try {

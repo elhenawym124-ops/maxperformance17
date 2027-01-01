@@ -1276,7 +1276,21 @@
     "tableMetricsLegend": "ملاحظة: نسبة الحسم مقاسة على الشحنات المنتهية فقط (المحسومة) لتقييم كفاءة إتمام الطرود المفتوحة | نسبة المرتجع مقاسة على إجمالي ما تم شحنه لمعرفة حجم الهدر الكلي.",
     "compositionSubtitle": "توزيع الشحنات التي خرجت للتوصيل (100% من المشحون)",
     "closedSummaryStrip": "الشحنات المحسومة (المنتهية): {closed} طرد (معدل حسم التسليم: {rate}%)",
-    "totalOrders": "إجمالي الطلبات"
+    "totalOrders": "إجمالي الطلبات",
+    "confirmationSourceTab": "مصدر التأكيد",
+    "confirmationSourceCol": "المصدر",
+    "ordersCol": "الطلبات",
+    "cancelledBeforeShippingCol": "اتلغى قبل الشحن",
+    "shippedCol": "اتشحن",
+    "deliveredCol": "اتسلم",
+    "returnedCol": "مرتجع",
+    "inTransitCol": "في الطريق",
+    "deliveryRateCol": "نسبة التسليم",
+    "returnRateCol": "نسبة المرتجع",
+    "collectedCol": "المحصل",
+    "lostShippingCol": "خسارة الشحن",
+    "awaitingConfirmation": "لسه ما اتأكدش",
+    "cancelledBeforeConfirmation": "اتلغى قبل التأكيد"
   },
   "dentalPortal": {
     "portalName": "بوابة معمل الأسنان",
@@ -15616,6 +15630,7 @@
     "confirmationStatus": "حالة التأكيد",
     "confirmationDate": "تاريخ التأكيد",
     "confirmedBy": "تم التأكيد بواسطة",
+    "passedBy": "تم التمرير بواسطة",
     "distributionStatus": "حالة التوزيع",
     "distributedToLabel": "موزع إلى",
     "distributionMethod": "طريقة التوزيع",
@@ -15711,7 +15726,9 @@
     "returnedFromOrder": "مرتجع من الطلب {{orderNumber}}",
     "supportTickets": "تذاكر الدعم",
     "titlePrefix": "تفاصيل الطلب",
-    "whatsapp": "واتساب المنصة"
+    "whatsapp": "واتساب المنصة",
+    "confirmationSource": "مصدر التأكيد",
+    "confirmedByCustomerWhatsapp": "العميل (واتساب)"
   },
   "orderInvoices": {
     "k_1": "مراجعة فواتير الطلبات مع بحث سريع، حالات الدفع، والتنقل بين النتائج بشكل أوضح.",
@@ -17044,7 +17061,23 @@
     "saveFailed": "فشل الحفظ",
     "statusUpdated": "تم تحديث الحالة بنجاح",
     "totalAssigned": "إجمالي التوزيع",
-    "unseenHint": "عرض الطلبات غير المقروءة فقط"
+    "unseenHint": "عرض الطلبات غير المقروءة فقط",
+    "confirmationSource": "مصدر التأكيد",
+    "allConfirmationSources": "كل مصادر التأكيد",
+    "confirmationSourceCustomerWhatsapp": "العميل أكد من واتساب",
+    "confirmationSourceEmployee": "تأكيد الموظف",
+    "confirmationSourceUnconfirmed": "بدون تأكيد",
+    "confirmationSourceOnlinePayment": "مدفوع أونلاين",
+    "confirmationSourceAiAgent": "وكيل الذكاء الاصطناعي",
+    "confirmationSourceEmployeeLegacy": "موظف (قبل التحديث)",
+    "confirmSourceDialogTitle": "العميل أكد الطلب؟",
+    "customerConfirmedAction": "العميل أكد",
+    "passWithoutConfirmation": "تمرير بدون تأكيد",
+    "orderPassedWithoutConfirmation": "تم تمرير الطلب بدون تأكيد",
+    "ordersPassedWithoutConfirmation": "تم تمرير الطلبات المحددة بدون تأكيد",
+    "passedOrdersWithoutConfirmation": "تم تمرير {{count}} طلب بدون تأكيد",
+    "failedToPassOrder": "فشل تمرير الطلب",
+    "bulkPassFailed": "فشل التمرير الجماعي"
   },
   "orderSettings": {
     "title": "إعدادات الطلبات",

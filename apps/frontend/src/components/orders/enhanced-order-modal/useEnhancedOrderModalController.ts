@@ -9,6 +9,7 @@ import {
   CancellationReason,
 } from "../../../services/cancellationService";
 import type { OrderDetailsType } from "../../../pages/orders/types";
+import { needsConfirmationChoice, type ManualConfirmationSource } from "../../../pages/orders/confirmationSource";
 import {
   EnhancedOrderModalProps,
   ModalTabKey,
@@ -36,6 +37,8 @@ export function useEnhancedOrderModalController({
   const [pendingCancellationStatus, setPendingCancellationStatus] = useState<
     string | null
   >(null);
+  const [pendingConfirmSourceOpen, setPendingConfirmSourceOpen] = useState(false);
+  const confirmInFlightRef = useRef(false);
   const [cancellationReason, setCancellationReason] = useState("");
   const [cancellationReasonOptions, setCancellationReasonOptions] = useState<
     CancellationReason[]
@@ -195,7 +198,11 @@ export function useEnhancedOrderModalController({
     }
   }, [isOpen, apiClient]);
 
-  const handleUpdateStatus = async (newStatus: string, notes = "") => {
+  const handleUpdateStatus = async (
+    newStatus: string,
+    notes = "",
+    confirmationSource?: ManualConfirmationSource,
+  ) => {
     const normalizedStatus = String(newStatus || "").trim().toUpperCase();
     const trimmedNotes = String(notes || "").trim();
 
@@ -213,6 +220,9 @@ export function useEnhancedOrderModalController({
           status: normalizedStatus,
           notes: trimmedNotes,
           isOverride,
+          ...(normalizedStatus === "CONFIRMED" && confirmationSource
+            ? { confirmationSource }
+            : {}),
         },
       );
 
@@ -221,6 +231,9 @@ export function useEnhancedOrderModalController({
           ...order,
           status: normalizedStatus.toLowerCase(),
           notes: trimmedNotes || order.notes,
+          ...(normalizedStatus === "CONFIRMED" && confirmationSource
+            ? { confirmationSource }
+            : {}),
         };
         if (response.data.data?.workflowStatus !== "pending" && onOrderUpdate) {
           onOrderUpdate(updatedOrder);
@@ -247,6 +260,14 @@ export function useEnhancedOrderModalController({
     const normalizedStatus = String(newStatus || "").trim().toUpperCase();
     if (!normalizedStatus) return;
 
+    if (normalizedStatus === "CONFIRMED" && needsConfirmationChoice(order.confirmationSource)) {
+      setPendingCancellationStatus(null);
+      setCancellationReason("");
+      setError(null);
+      setPendingConfirmSourceOpen(true);
+      return;
+    }
+
     if (isCancellationStatus(normalizedStatus)) {
       setPendingCancellationStatus(normalizedStatus);
       setCancellationReason("");
@@ -257,6 +278,23 @@ export function useEnhancedOrderModalController({
     setPendingCancellationStatus(null);
     setCancellationReason("");
     void handleUpdateStatus(normalizedStatus);
+  };
+
+  const confirmPendingStatusSource = async (source: ManualConfirmationSource) => {
+    if (confirmInFlightRef.current || !pendingConfirmSourceOpen) return;
+    confirmInFlightRef.current = true;
+    setPendingConfirmSourceOpen(false);
+    try {
+      await handleUpdateStatus("CONFIRMED", "", source);
+    } finally {
+      confirmInFlightRef.current = false;
+    }
+  };
+
+  const cancelPendingStatusSource = () => {
+    if (!confirmInFlightRef.current) {
+      setPendingConfirmSourceOpen(false);
+    }
   };
 
   const handleUpdatePaymentStatus = async (newStatus: string) => {
@@ -407,6 +445,9 @@ export function useEnhancedOrderModalController({
     setError,
     pendingCancellationStatus,
     setPendingCancellationStatus,
+    pendingConfirmSourceOpen,
+    confirmPendingStatusSource,
+    cancelPendingStatusSource,
     cancellationReason,
     setCancellationReason,
     cancellationReasonOptions,

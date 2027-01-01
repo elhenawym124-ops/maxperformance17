@@ -16,6 +16,7 @@ const exchangeChainGuard = require('./exchangeChainGuard');
 const exchangeService = require('./exchangeService');
 const { findDefaultTurboCarrier } = require('./turbo/turboAccounts');
 const { normalizeOrderLocation } = require('../utils/orderLocationNormalizer');
+const { EMPLOYEE, buildConfirmationSourceWhere, resolveConfirmationSource } = require('./orderConfirmationSource');
 
 const VALID_ORDER_SOURCES = new Set([
   'REGULAR',
@@ -469,6 +470,13 @@ class EnhancedOrderService {
       });
 
       // إنشاء الطلب في قاعدة البيانات
+      // Staff who enter an order as confirmed have just agreed it with the customer
+      if (orderData.status === 'CONFIRMED' && data.createdBy) {
+        orderData.confirmationSource = await resolveConfirmationSource(this.getPrisma(), {
+          companyId: data.companyId, actor: data.createdBy, requested: EMPLOYEE
+        });
+      }
+
       const order = await this.createOrderInDatabase(orderData);
 
       // 🔄 تسجيل الاستبدال ككيان مرتبط في return_requests و activityLog مع الإبقاء على حالة الأصل
@@ -2929,6 +2937,11 @@ class EnhancedOrderService {
             sourceConditions.length === 1 ? sourceConditions[0] : { OR: sourceConditions }
           );
         }
+      }
+
+      const confirmationSourceWhere = buildConfirmationSourceWhere(options.confirmationSource);
+      if (confirmationSourceWhere) {
+        where.AND = [...(where.AND || []), confirmationSourceWhere];
       }
 
       if (paymentStatus && paymentStatus !== 'all') {

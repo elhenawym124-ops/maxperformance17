@@ -107,7 +107,7 @@ describe("ConfirmationOrderRow", () => {
     expect(defaultProps.onToggleSelect).toHaveBeenCalledWith("ord-123");
   });
 
-  it("triggers onConfirm when confirm button is clicked", () => {
+  it("triggers onConfirm with EMPLOYEE when confirm button is clicked", () => {
     render(
       <MemoryRouter>
         <ConfirmationOrderRow {...defaultProps} />
@@ -116,7 +116,19 @@ describe("ConfirmationOrderRow", () => {
 
     const confirmBtn = screen.getByText("تأكيد");
     fireEvent.click(confirmBtn);
-    expect(defaultProps.onConfirm).toHaveBeenCalledWith("ord-123");
+    expect(defaultProps.onConfirm).toHaveBeenCalledWith("ord-123", "EMPLOYEE");
+  });
+
+  it("triggers onConfirm with UNCONFIRMED when pass without confirmation button is clicked", () => {
+    render(
+      <MemoryRouter>
+        <ConfirmationOrderRow {...defaultProps} />
+      </MemoryRouter>
+    );
+
+    const passBtn = screen.getByText("تمرير بدون تأكيد");
+    fireEvent.click(passBtn);
+    expect(defaultProps.onConfirm).toHaveBeenCalledWith("ord-123", "UNCONFIRMED");
   });
 
   it("triggers onCancel when cancel button is clicked", () => {

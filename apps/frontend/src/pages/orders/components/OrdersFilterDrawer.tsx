@@ -19,6 +19,7 @@ export interface OrdersFilterDrawerProps {
   statusOptions: MultiSelectOption[];
   paymentStatusOptions: MultiSelectOption[];
   sourceOptions: MultiSelectOption[];
+  confirmationSourceOptions?: MultiSelectOption[];
   merchantOptionsList: MultiSelectOption[];
   affiliateOptionsList: MultiSelectOption[];
   storeOptionsList?: MultiSelectOption[];
@@ -47,6 +48,7 @@ export const OrdersFilterDrawer: React.FC<OrdersFilterDrawerProps> = ({
   statusOptions,
   paymentStatusOptions,
   sourceOptions,
+  confirmationSourceOptions,
   merchantOptionsList,
   affiliateOptionsList,
   storeOptionsList = [],
@@ -134,6 +136,7 @@ export const OrdersFilterDrawer: React.FC<OrdersFilterDrawerProps> = ({
             statusOptions={statusOptions}
             paymentStatusOptions={paymentStatusOptions}
             sourceOptions={sourceOptions}
+            confirmationSourceOptions={confirmationSourceOptions}
             showOrderSourceFilter={showOrderSourceFilter}
             multiSelectCommon={multiSelectCommon}
             onFilterChange={onFilterChange}
