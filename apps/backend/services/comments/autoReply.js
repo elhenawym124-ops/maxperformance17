@@ -46,6 +46,8 @@ function holdsContact(text, { phone, phone2, email }) {
   }) || Boolean(email && text.toLowerCase().includes(String(email).toLowerCase()));
 }
 
+const SILENT = { agent_paused: 'الوكيل موقوف دلوقتي', no_agent_assigned: 'مفيش وكيل متعيّن على فيسبوك' };
+
 async function writeWithAgent(comment, settings) {
   const { sendChatMessage } = require('../aiSdkClient');
   const { sanitizeAiReply } = require('../../utils/aiReplySanitizer');
@@ -77,7 +79,9 @@ async function writeWithAgent(comment, settings) {
     console.error('❌ [COMMENT] the agent did not answer:', error.message);
     return { error: 'الوكيل ماردش، هنحاول تاني', retry: true };
   }
-  if (result?.status === 'escalated' || (result?.escalation && !result.reply)) return { error: 'الوكيل سابه لموظف يرد', retry: false };
+  if (result?.status === 'escalated' || (result?.escalation && !result.reply)) {
+    return { error: SILENT[result.escalation?.reason] || 'الوكيل سابه لموظف يرد', retry: false };
+  }
   const text = sanitizeAiReply(result?.reply).cleanedText.trim();
   if (/^\W*NO_REPLY\W*$/i.test(text)) return { error: 'الوكيل شاف إنه مش محتاج رد', retry: false };
   if (!text) return { error: 'الوكيل ماكتبش رد', retry: true };

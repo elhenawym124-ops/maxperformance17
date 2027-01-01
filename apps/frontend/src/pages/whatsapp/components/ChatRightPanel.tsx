@@ -173,6 +173,7 @@ export const ChatRightPanel: React.FC<ChatRightPanelProps> = ({
                 onOpenOrder={onOpenOrder}
                 onOpenServiceOrder={onOpenServiceOrder}
                 onOrderContextMenu={setOrderMenu}
+                conversationId={contact?.customer?.conversations?.[0]?.id}
               />
             )}
 

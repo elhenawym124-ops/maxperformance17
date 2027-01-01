@@ -298,7 +298,9 @@ async def run_orchestration(
                     "response_attachments": [],
                 }
 
-            if not await is_channel_reply_enabled(company_id, effective_channel, session):
+            # Comments have a switch of their own, on the page or the post; this one is for messages.
+            is_comment = bool((memory_context or {}).get("publicComment"))
+            if not is_comment and not await is_channel_reply_enabled(company_id, effective_channel, session):
                 logger.info(
                     "orchestration_channel_reply_disabled",
                     company_id=company_id,

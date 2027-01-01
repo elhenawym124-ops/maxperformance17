@@ -925,6 +925,9 @@ const PreparationQueue = React.lazy(
 const PreparationExitsPage = React.lazy(
   () => import("./pages/orders/preparationExits/PreparationExitsPage"),
 );
+const OrderTicketsPage = React.lazy(
+  () => import("./pages/orders/tickets/OrderTicketsPage"),
+);
 const AgentWorkspace = React.lazy(
   () => import("./pages/orders/AgentWorkspace"),
 );
@@ -6354,6 +6357,16 @@ const AppContent = () => {
                   element={
                     <Layout>
                       <PreparationExitsPage />
+                    </Layout>
+                  }
+                />
+                <Route
+                  path="/orders/tickets"
+                  element={
+                    <Layout>
+                      <PermissionProtectedRoute requiredPermissions={['orders.view']}>
+                        <OrderTicketsPage />
+                      </PermissionProtectedRoute>
                     </Layout>
                   }
                 />

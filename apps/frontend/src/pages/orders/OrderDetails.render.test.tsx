@@ -93,6 +93,11 @@ jest.mock("../../components/telephony/OrderCallButton", () => ({
   OrderCallButton: () => <div data-testid="mock-call-button" />,
 }));
 
+jest.mock("./tickets/OrderTicketsStrip", () => ({
+  __esModule: true,
+  default: () => null,
+}));
+
 jest.mock("../../hooks/useInvoiceSettings", () => ({
   useInvoiceSettings: () => ({
     settings: {},

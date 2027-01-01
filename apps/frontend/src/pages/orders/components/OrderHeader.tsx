@@ -14,7 +14,6 @@ export interface OrderHeaderProps {
   onPrint: () => void;
   onPrintPreparationSlip: () => void;
   onBack: () => void;
-  onOpenTicket?: () => void;
   canEditOrder?: boolean;
   canPrintPreparationSlip?: boolean;
   canUpdateStatus?: boolean;
@@ -48,7 +47,6 @@ export const OrderHeader: React.FC<OrderHeaderProps> = ({
   onPrint,
   onPrintPreparationSlip,
   onBack,
-  onOpenTicket,
   canEditOrder = true,
   canPrintPreparationSlip = true,
   canUpdateStatus = true,
@@ -137,7 +135,6 @@ export const OrderHeader: React.FC<OrderHeaderProps> = ({
         onSave={onSave}
         onPrint={onPrint}
         onPrintPreparationSlip={onPrintPreparationSlip}
-        onOpenTicket={onOpenTicket}
         canEditOrder={canEditOrder}
         canPrintPreparationSlip={canPrintPreparationSlip}
         whatsappChatUrl={whatsappChatUrl}

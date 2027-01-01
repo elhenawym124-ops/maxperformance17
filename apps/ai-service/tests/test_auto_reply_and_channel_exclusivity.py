@@ -80,3 +80,22 @@ async def test_a_pause_with_a_written_reason_stops_the_agent():
     assert outcome["paused"] is True
     assert outcome["reply"] == ""
     assert outcome["reply_hint"] == "Holiday"
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(("memory", "asked"), [({"publicComment": {"post": "x"}}, True), ({}, False), (None, False)])
+async def test_the_message_switch_does_not_stop_comment_replies(monkeypatch, memory, asked):
+    """A page set to answer its comments does so even while replies to messages are switched off."""
+    from src.api.admin import settings
+    from src.workflows import orchestration_flow
+
+    monkeypatch.setattr(settings, "agent_pause_state", AsyncMock(return_value=(False, None)))
+    monkeypatch.setattr(settings, "is_channel_reply_enabled", AsyncMock(return_value=False))
+    resolve = AsyncMock(return_value=(None, None, "db"))
+    monkeypatch.setattr(orchestration_flow, "_resolve_channel_agent", resolve)
+
+    await run_orchestration(
+        message="بكام؟", thread_id="t-1", company_id="co-1", customer_id="cu-1",
+        session=AsyncMock(), channel="FACEBOOK", memory_context=memory,
+    )
+    assert resolve.called is asked

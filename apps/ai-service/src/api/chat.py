@@ -364,6 +364,16 @@ async def chat(
                     await session.rollback()
 
         # Paused agent → return a friendly notice instead of an empty reply.
+        if outcome.get("paused") and (body.memory_context or {}).get("publicComment"):
+            # The notice is for somebody in a chat, never for everybody under a post.
+            return ChatResponse(
+                status="escalated",
+                thread_id=thread_id,
+                reply=None,
+                escalation={"reason": "agent_paused"},
+                request_id=req_id,
+                prompt_hash=prompt_hash,
+            )
         if outcome.get("paused"):
             reason = outcome.get("reply_hint")
             locale = "ar"

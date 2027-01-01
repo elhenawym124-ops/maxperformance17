@@ -38,7 +38,6 @@ describe("OrderDetailsHeaderWrapper", () => {
     saveChanges: jest.fn(),
     handlePrintInvoice: jest.fn(),
     handlePrintPreparationSlip: jest.fn(),
-    setShowTicketModal: jest.fn(),
     isMerchant: false,
     canUpdateOrderStatus: true,
     currentStatusConfig: { code: "PROCESSING", name: "Processing", color: "#blue" },

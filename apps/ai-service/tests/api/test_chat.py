@@ -411,3 +411,25 @@ async def test_thread_turn_lock_releases_redis_lock_on_cancellation(monkeypatch)
     assert "chat_turn:comp1:thread-cancel" not in chat_module._local_thread_locks
 
 
+
+
+@pytest.mark.parametrize(("memory", "status"), [({"publicComment": {"post": "x"}}, "escalated"), (None, "ok")])
+def test_the_pause_notice_is_never_a_public_reply(client, monkeypatch, memory, status):
+    """A chat may hear that the agent is paused; a comment under a post goes to staff instead."""
+    import src.api.chat as chat_module
+
+    monkeypatch.setattr(
+        chat_module,
+        "run_orchestration",
+        AsyncMock(return_value={"paused": True, "reply": "", "reply_hint": "internal reason", "tool_results": []}),
+    )
+    response = client.post(
+        "/chat",
+        json={"message": "بكام؟", "channel": "FACEBOOK", "memory_context": memory},
+        headers={"Authorization": "Bearer test-service-token", "X-Company-Id": "comp1", "X-Customer-Id": "cust1"},
+    )
+    body = response.json()
+    assert body["status"] == status
+    assert bool(body["reply"]) is (status == "ok")
+    if status == "escalated":
+        assert body["escalation"] == {"reason": "agent_paused"}

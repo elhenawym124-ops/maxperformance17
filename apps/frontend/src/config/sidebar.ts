@@ -1358,6 +1358,7 @@ export const getSidebarConfig = (
                         { to: '/orders/workspace', label: t('sidebar.agentWorkspace'), requiredPermissions: ['orders.workspace.view'], hidden: !isAppActive('agent-workspace') },
                         { to: '/orders/preparation', label: t('sidebar.orderPreparation'), requiredPermissions: ['orders.preparation.view'] },
                         { to: '/orders/preparation-exits', label: t('sidebar.preparationExits'), requiredPermissions: ['orders.preparation.view'] },
+                        { to: '/orders/tickets', label: t('orderTickets.title'), requiredPermissions: ['orders.view'] },
                         { to: '/orders/incomplete', label: t('sidebar.incompleteOrders'), requiredPermissions: ['orders.incomplete.view'] },
                         { to: '/orders/manual', label: t('sidebar.manualOrder'), requiredPermissions: ['orders.manual.create'], hidden: !isAnyAppActive(['manual-orders-pro', 'store-pro']) },
                         { to: '/pos', label: t('sidebar.pos'), requiredPermissions: ['orders.pos.view'], hidden: !isAppActive('pos-pro') },

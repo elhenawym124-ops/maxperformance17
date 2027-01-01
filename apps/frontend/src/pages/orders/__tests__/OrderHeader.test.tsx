@@ -23,6 +23,16 @@ vi.mock("../../../hooks/useDateFormat", () => ({
   }),
 }));
 
+vi.mock("../tickets/OrderTicketButton", () => ({
+  default: (props: { orderRef: string; source: string }) => (
+    <button
+      data-testid="order-ticket-button"
+      data-order-ref={props.orderRef}
+      data-source={props.source}
+    />
+  ),
+}));
+
 afterEach(() => {
   cleanup();
 });
@@ -75,7 +85,6 @@ describe("OrderHeader Component", () => {
     const onPrintPrep = vi.fn();
     const onPostpone = vi.fn();
     const onUpdatePayment = vi.fn();
-    const onOpenTicket = vi.fn();
 
     render(
       <MemoryRouter>
@@ -89,7 +98,6 @@ describe("OrderHeader Component", () => {
           onPrint={onPrint}
           onPrintPreparationSlip={onPrintPrep}
           onBack={vi.fn()}
-          onOpenTicket={onOpenTicket}
           canEditOrder={true}
           canPrintPreparationSlip={true}
           canPostponeOrder={true}
@@ -125,10 +133,9 @@ describe("OrderHeader Component", () => {
     fireEvent.click(paymentBtn);
     expect(onUpdatePayment).toHaveBeenCalledTimes(1);
 
-    const ticketBtn = screen.getByText("تذاكر الدعم");
-    expect(ticketBtn).toBeInTheDocument();
-    fireEvent.click(ticketBtn);
-    expect(onOpenTicket).toHaveBeenCalledTimes(1);
+    const ticketBtn = screen.getByTestId("order-ticket-button");
+    expect(ticketBtn).toHaveAttribute("data-order-ref", "ORD-458715-426");
+    expect(ticketBtn).toHaveAttribute("data-source", "STAFF");
   });
 
   it("renders save and cancel buttons when isEditing is true", () => {

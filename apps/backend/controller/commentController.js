@@ -23,7 +23,7 @@ async function commentWithPage(req, res) {
   return { comment, page };
 }
 
-/** `mode`: public (under the comment), private (in Messenger) or both. */
+/** `mode`: public (under the comment), private (in Messenger) or both. A refusal answers 422: the web server swaps the text of a 502 for its own. */
 const sendManualResponseToFacebook = async (req, res) => {
   try {
     const text = String(req.body.response || '').trim();
@@ -39,7 +39,7 @@ const sendManualResponseToFacebook = async (req, res) => {
       page: found.page,
       by: 'staff'
     });
-    if (!sent.ok) return res.status(502).json({ success: false, error: sent.error });
+    if (!sent.ok) return res.status(422).json({ success: false, error: sent.error });
     return res.json({ success: true, data: sent.comment, privateOk: sent.privateOk, warning: sent.error });
   } catch (error) {
     console.error('❌ [COMMENT] manual reply failed:', error);
@@ -53,7 +53,7 @@ const setCommentVisibility = async (req, res) => {
     const found = await commentWithPage(req, res);
     if (!found) return undefined;
     const result = await graph.setHidden(found.comment.commentId, hidden, found.page.pageAccessToken);
-    if (!result.ok) return res.status(502).json({ success: false, error: result.error });
+    if (!result.ok) return res.status(422).json({ success: false, error: result.error });
     const data = await getSharedPrismaClient().facebookComment.update({
       where: { id: found.comment.id },
       data: { isFiltered: hidden, filterReason: hidden ? 'hide' : null }
@@ -84,7 +84,7 @@ const deleteFacebookComment = async (req, res) => {
     });
     if (!comment) return res.status(404).json({ success: false, error: 'الكومنت مش موجود' });
     const result = await removeComment(comment);
-    return result.ok ? res.json({ success: true }) : res.status(502).json({ success: false, error: result.error });
+    return result.ok ? res.json({ success: true }) : res.status(422).json({ success: false, error: result.error });
   } catch (error) {
     console.error('❌ [COMMENT] delete failed:', error);
     return res.status(500).json({ success: false, error: 'الكومنت ما اتمسحش، جرّب تاني' });
@@ -105,7 +105,7 @@ const bulkDeleteFacebookComments = async (req, res) => {
       if (result.ok) deletedIds.push(comment.id);
       else error = result.error;
     }
-    return res.status(deletedIds.length || !error ? 200 : 502).json({
+    return res.status(deletedIds.length || !error ? 200 : 422).json({
       success: deletedIds.length > 0 || !error, deletedIds, deletedCount: deletedIds.length, failedCount: comments.length - deletedIds.length, error
     });
   } catch (error) {

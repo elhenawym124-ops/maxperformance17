@@ -1,0 +1,106 @@
+{
+  "title": "تيكت الطلبات",
+  "ticket": "تيكت",
+  "newTicket": "تيكت جديد",
+  "openTicket": "افتح التيكت",
+  "views": {
+    "mine": "عليّ",
+    "late": "متأخر",
+    "waiting": "مستني رد",
+    "open": "المفتوح",
+    "solved": "اتحل"
+  },
+  "kinds": {
+    "LATE": "الشحنة متأخرة",
+    "EXCHANGE": "مقاس أو استبدال",
+    "DAMAGED": "تالف أو ناقص",
+    "RETURN": "مرتجع",
+    "COURIER": "مشكلة مع المندوب",
+    "MONEY": "مشكلة في الفلوس",
+    "OTHER": "مشكلة تانية"
+  },
+  "status": {
+    "NEW": "جديد",
+    "WORKING": "شغالين عليه",
+    "WAITING": "مستني",
+    "SOLVED": "اتحل"
+  },
+  "waitingFor": {
+    "CUSTOMER": "العميل",
+    "CARRIER": "شركة الشحن",
+    "WAREHOUSE": "المخزن"
+  },
+  "waitingOn": "مستني {{name}}",
+  "allKinds": "كل المشاكل",
+  "search": "رقم الطلب أو اسم العميل أو الموبايل",
+  "dueIn": "باقي {{time}}",
+  "lateBy": "متأخر {{time}}",
+  "minutes": "{{n}} د",
+  "hours": "{{n}} س",
+  "days": "{{n}} يوم",
+  "owner": "المسؤول",
+  "noOwner": "من غير مسؤول",
+  "due": "الميعاد",
+  "problem": "المشكلة",
+  "details": "التفاصيل",
+  "orderNumber": "رقم الطلب",
+  "create": "افتح تيكت",
+  "cancel": "رجوع",
+  "save": "حفظ",
+  "created": "التيكت اتفتح",
+  "added": "فيه تيكت مفتوح لنفس المشكلة، واتضافت له التفاصيل",
+  "notePlaceholder": "اكتب ملاحظة",
+  "addNote": "أضف",
+  "actions": {
+    "start": "ابدأ",
+    "exchange": "استبدال",
+    "return": "مرتجع",
+    "carrier": "كلّم شركة الشحن",
+    "chat": "رد على العميل",
+    "wait": "مستني رد",
+    "solve": "اتحلت",
+    "reopen": "افتحه تاني",
+    "back": "الرد وصل"
+  },
+  "solveTitle": "المشكلة اتحلت إزاي؟",
+  "returnTitle": "مرتجع على الطلب",
+  "returnReason": "السبب",
+  "returnCreated": "المرتجع اتسجل",
+  "links": {
+    "RETURN": "مرتجع",
+    "EXCHANGE": "طلب استبدال",
+    "CARRIER": "تيكت شركة الشحن"
+  },
+  "returnState": {
+    "PENDING": "مستني مراجعة",
+    "REVIEWED": "اتراجع"
+  },
+  "events": {
+    "CREATED": "{{name}} فتح التيكت",
+    "NOTE": "{{name}}",
+    "STATUS_WORKING": "{{name}} بدأ الشغل",
+    "STATUS_WAITING": "{{name}}: مستني {{who}}",
+    "ASSIGNED": "{{name}} حوّل التيكت لـ {{who}}",
+    "DUE": "{{name}} غيّر الميعاد إلى {{date}}",
+    "LINK_RETURN": "اتسجل مرتجع",
+    "LINK_EXCHANGE": "اتعمل طلب استبدال",
+    "LINK_CARRIER": "اتفتح تيكت مع شركة الشحن",
+    "SOLVED": "{{name}} قفل التيكت",
+    "REOPENED": "{{name}} فتح التيكت تاني"
+  },
+  "empty": {
+    "mine": "مفيش تيكت عليك",
+    "late": "مفيش تيكت متأخر",
+    "waiting": "مفيش تيكت مستني رد",
+    "open": "مفيش تيكت مفتوح",
+    "solved": "لسه مفيش تيكت اتحل",
+    "search": "مفيش نتيجة"
+  },
+  "pick": "اختار تيكت من القائمة",
+  "loadFailed": "التيكتات ما حمّلتش",
+  "retry": "جرّب تاني",
+  "failed": "ما اتنفذش، جرّب تاني",
+  "more": "عرض المزيد",
+  "backToList": "رجوع للقائمة",
+  "call": "اتصل"
+}

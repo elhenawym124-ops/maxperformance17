@@ -8,6 +8,7 @@ import { format } from 'date-fns';
 import { arSA } from 'date-fns/locale';
 import { Button } from '@/components/ui/button';
 import { useRecordCompanyId } from '../../../../contexts/RecordCompany';
+import OrderTicketButton from '../../../../pages/orders/tickets/OrderTicketButton';
 import { getStatusDisplay } from '../../../../utils/statusRegistry';
 import type { OrderContextMenuState } from './types';
 
@@ -17,6 +18,7 @@ interface ChatRightPanelOrdersTabProps {
   onOpenOrder: () => void;
   onOpenServiceOrder?: () => void;
   onOrderContextMenu: (state: OrderContextMenuState) => void;
+  conversationId?: string;
 }
 
 const sectionStyle = {
@@ -32,6 +34,7 @@ export const ChatRightPanelOrdersTab: React.FC<ChatRightPanelOrdersTabProps> = (
   onOpenOrder,
   onOpenServiceOrder,
   onOrderContextMenu,
+  conversationId,
 }) => {
   const foreignCompanyId = useRecordCompanyId();
   return (
@@ -133,6 +136,17 @@ export const ChatRightPanelOrdersTab: React.FC<ChatRightPanelOrdersTabProps> = (
                     )}
                   </div>
                 </div>
+
+                {order.orderNumber && (
+                  <div className="mt-2">
+                    <OrderTicketButton
+                      orderRef={String(order.id || order.orderNumber)}
+                      orderLabel={String(order.orderNumber)}
+                      source="CHAT"
+                      conversationId={conversationId}
+                    />
+                  </div>
+                )}
               </div>
             );
           })}

@@ -216,6 +216,7 @@ const canChangePayment = requireDbPermission(['orders.status.change', 'orders.ed
 const preparationRequests = require('../services/preparationRequests');
 const orderStockService = require('../services/orderStockService');
 router.use('/preparation/requests', require('./preparationRequestRoutes'));
+router.use('/tickets', require('./orderTicketRoutes'));
 
 // Whoever may create, confirm or edit orders may change their contents. Looking at orders is not enough.
 const canEditOrders = requireDbPermission(['orders.edit', 'orders.status.change', 'orders.create']);

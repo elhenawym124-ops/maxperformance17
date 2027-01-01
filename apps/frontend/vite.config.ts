@@ -1023,6 +1023,8 @@ export default defineConfig(({ mode }) => {
                 if (lazyStorefrontChunk) return lazyStorefrontChunk;
               }
               if (normalizedId.includes('/src/pages/hr/')) return 'route-hr';
+              // The chats show its button: without a chunk of its own they would download the orders pages.
+              if (normalizedId.includes('/src/pages/orders/tickets/')) return 'route-order-tickets';
               if (normalizedId.includes('/src/pages/orders/')) return 'route-orders';
               if (normalizedId.includes('/src/pages/products/')) return 'route-products';
               // TemplateCenter + النطاقات (طلبات/عملاء/أسنان) chunk مشترك بدل ما يسقط

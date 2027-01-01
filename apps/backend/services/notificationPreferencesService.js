@@ -32,6 +32,16 @@ const DEFAULT_NOTIFICATION_TYPES = [
     canDisable: true,
   },
   {
+    id: "order_ticket",
+    name: "تيكت على طلب",
+    description: "إشعار لما تيكت يجيلك أو يوصله رد أو ميعاده يعدّي",
+    category: "orders",
+    priority: "high",
+    defaultEnabled: true,
+    channels: ["push", "inApp", "browser"],
+    canDisable: true,
+  },
+  {
     id: "duplicate_order",
     name: "طلب مكرر",
     description: "إشعار عند رصد طلب مكرر من نفس العميل",
