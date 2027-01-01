@@ -862,24 +862,21 @@ def get_tools_for_role(role: str) -> list[FunctionTool]:
     return tools
 
 
-def get_tool_names_for_role(role: str) -> list[str]:
+def self_tool_names_for_role(role: str) -> list[str]:
+    """Tools an agent uses on itself: learning, and for some roles editing its own instructions and tools."""
     role_upper = role.upper()
-    tool_names = ROLE_TOOLS.get(role_upper)
-    names: list[str] = []
-    if tool_names is not None:
-        names = list(tool_names)
-    else:
-        names = sorted(CORE_TOOL_NAMES)
-
-    if "record_learned_rule" not in names:
-        names.append("record_learned_rule")
-    if role_upper in SELF_SERVICE_SKILL_ROLES and "manage_agent_skill" not in names:
+    names = ["record_learned_rule"]
+    if role_upper in SELF_SERVICE_SKILL_ROLES:
         names.append("manage_agent_skill")
     if role_upper in SELF_EDIT_ROLES:
-        for self_edit_name in ("read_agent_instructions", "update_agent_instructions", "update_agent_capabilities"):
-            if self_edit_name not in names:
-                names.append(self_edit_name)
+        names += ["read_agent_instructions", "update_agent_instructions", "update_agent_capabilities"]
     return names
+
+
+def get_tool_names_for_role(role: str) -> list[str]:
+    tool_names = ROLE_TOOLS.get(role.upper())
+    names = list(tool_names) if tool_names is not None else sorted(CORE_TOOL_NAMES)
+    return names + [name for name in self_tool_names_for_role(role) if name not in names]
 
 
 def get_tool_name_list(tools: list[FunctionTool]) -> list[str]:

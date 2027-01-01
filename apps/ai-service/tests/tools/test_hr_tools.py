@@ -791,9 +791,9 @@ async def test_hr_monthly_attendance_report_denied_for_regular_employee():
 
 
 def test_hr_monthly_attendance_report_merges_into_persisted_hr_assistant():
-    from src.tools.runtime_inventory import merge_role_shipping_tools
+    from src.tools.runtime_inventory import held_tools
 
-    merged = set(merge_role_shipping_tools(["hr_attendance_today", "hr_team_attendance"], "HR_ASSISTANT"))
+    merged = set(held_tools(["hr_attendance_today", "hr_team_attendance"], "HR_ASSISTANT"))
     assert "hr_monthly_attendance_report" in merged
 
 
@@ -1141,9 +1141,9 @@ async def test_hr_attendance_attempts_report_denied_for_regular_employee():
 
 
 def test_hr_attendance_attempts_report_merges_into_persisted_hr_assistant():
-    from src.tools.runtime_inventory import merge_role_shipping_tools
+    from src.tools.runtime_inventory import held_tools
 
-    merged = set(merge_role_shipping_tools(["hr_attendance_today"], "HR_ASSISTANT"))
+    merged = set(held_tools(["hr_attendance_today"], "HR_ASSISTANT"))
     assert "hr_attendance_attempts_report" in merged
     assert "hr_employee_status_update" in merged
 

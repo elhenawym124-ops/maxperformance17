@@ -1,9 +1,10 @@
 """What an agent is missing from its template, and how to bring it up to date.
 
-Hiring copies the template into the agent, so a template that improves later leaves the agent behind. Both the
-notice and the update itself read `pending_update`, so the screen never promises something the update does not do.
+Hiring copies the template into the agent, so a template that improves later leaves the agent behind. Tools are the
+exception: they are read live, see `runtime_inventory.held_tools`. Both the notice and the update itself read
+`pending_update`, so the screen never promises something the update does not do.
 
-Kept as the company left it: channels, tools and skills it added, its limits, and every text it edited. A text is
+Kept as the company left it: channels, tools, skills it added, its limits, and every text it edited. A text is
 replaced only when it is, letter for letter, an older version of the same template's file.
 """
 from __future__ import annotations
@@ -15,8 +16,6 @@ from pathlib import Path
 from typing import Any
 
 from src.agents.loader import canonical_template_slug
-from src.services.agent_registry import saved_tool_names
-from src.tools.names import canonical_tool_name, canonical_tool_set
 
 # persona key -> template column
 _TEXTS = {
@@ -55,25 +54,16 @@ def _outdated_texts(agent: Any, template: Any) -> list[str]:
 
 def pending_update(agent: Any, template: Any) -> dict[str, Any]:
     """The difference between the agent and its template, limited to what the update would change."""
-    saved = saved_tool_names(agent)
-    own_tools = canonical_tool_set(saved)
-    forbidden = canonical_tool_set(getattr(template, "forbidden_tools", None))
     own_skills = set(agent.allowed_skills or [])
     diff: dict[str, Any] = {
         "templateVersion": template.version,
         "instanceVersion": agent.version,
-        "addedTools": [tool for tool in template.allowed_tools or [] if canonical_tool_name(tool) not in own_tools],
-        "removedTools": [tool for tool in saved if canonical_tool_name(tool) in forbidden],
         "addedSkills": [skill for skill in template.allowed_skills or [] if skill not in own_skills],
         "outdatedTexts": _outdated_texts(agent, template),
     }
     # "blank" is the base of every agent built from scratch: nothing there is missing from it.
     diff["available"] = canonical_template_slug(template.slug) != "blank" and bool(
-        agent.version != template.version
-        or diff["addedTools"]
-        or diff["removedTools"]
-        or diff["addedSkills"]
-        or diff["outdatedTexts"]
+        diff["addedSkills"] or diff["outdatedTexts"]
     )
     return diff
 
@@ -81,8 +71,6 @@ def pending_update(agent: Any, template: Any) -> dict[str, Any]:
 def apply_update(agent: Any, template: Any) -> dict[str, Any]:
     """Bring the agent up to its template and return what changed."""
     diff = pending_update(agent, template)
-    removed = set(diff["removedTools"])
-    agent.allowed_tools = [tool for tool in saved_tool_names(agent) if tool not in removed] + diff["addedTools"]
     agent.allowed_skills = [*(agent.allowed_skills or []), *diff["addedSkills"]]
     # Guardrails hold the company's own limits (a discount cap), so they win; nobody edits the run budget.
     agent.guardrails = {**(template.guardrails or {}), **(agent.guardrails or {})}

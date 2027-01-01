@@ -7,7 +7,7 @@ from agent_framework import FunctionTool
 from pydantic import BaseModel, Field
 
 from src.pipeline.agent_scope import current_agent_id, current_agent_role
-from src.tools.runtime_inventory import effective_chat_tools
+from src.tools.runtime_inventory import agent_tools, barred_tools, change_tools, effective_chat_tools
 from src.tools.tool_requests import LENT_HOURS, approval_note, lend, request_refusal
 
 logger = structlog.get_logger(__name__)
@@ -1423,15 +1423,18 @@ async def update_agent_capabilities(input_data: UpdateAgentCapabilitiesInput) ->
             return {"success": False, "error": f"Agent not found: {agent_ref}"}
 
         template = await _agent_template(agent, session)
+        holds = {canonical_tool_name(name).lower() for name in agent_tools(agent, template)}
         if action == "add":
             if tools and not input_data.approved:
                 # What the chat gives it already, wherever that comes from: asking for it again would be a pointless card.
                 held = {
                     canonical_tool_name(name).lower()
-                    for name in [
-                        *effective_chat_tools(agent.allowed_tools, agent.role, agent.allowed_skills),
-                        *(getattr(template, "allowed_tools", None) or []),
-                    ]
+                    for name in effective_chat_tools(
+                        agent_tools(agent, template),
+                        agent.role,
+                        agent.allowed_skills,
+                        barred=barred_tools(template, agent.metadata_),
+                    )
                 }
                 tools = [name for name in tools if name.lower() not in held]
                 if not tools and not skills:
@@ -1457,7 +1460,6 @@ async def update_agent_capabilities(input_data: UpdateAgentCapabilitiesInput) ->
         ]
 
         if action == "add":
-            # Newest first: the chat tells the agent only the start of a long list.
             next_tools = [name for name in tools if name not in current_tools] + current_tools
             next_skills = current_skills + [name for name in skills if name not in current_skills]
         else:
@@ -1469,8 +1471,9 @@ async def update_agent_capabilities(input_data: UpdateAgentCapabilitiesInput) ->
         if len(next_tools) > MAX_ALLOWED_TOOLS or len(next_skills) > MAX_ALLOWED_SKILLS:
             return {"success": False, "error": "قائمة القدرات هتتعدى الحد المسموح"}
 
-        added_tools = [name for name in next_tools if name not in current_tools]
-        removed_tools = [name for name in current_tools if name not in next_tools]
+        # Counted against everything it holds: most of its tools come from its template, not from its own list.
+        added_tools = [name for name in tools if name not in holds] if action == "add" else []
+        removed_tools = [name for name in tools if name in holds] if action == "remove" else []
         added_skills = [name for name in next_skills if name not in current_skills]
         removed_skills = [name for name in current_skills if name not in next_skills]
         summary_parts = []
@@ -1527,7 +1530,7 @@ async def update_agent_capabilities(input_data: UpdateAgentCapabilitiesInput) ->
             next_tools = current_tools
             summary = f"{len(tools)} أداة لمحادثة واحدة"
         else:
-            agent.allowed_tools = next_tools
+            change_tools(agent, template, **{action: tools})
             agent.allowed_skills = next_skills
         session.add(agent)
         await session.commit()

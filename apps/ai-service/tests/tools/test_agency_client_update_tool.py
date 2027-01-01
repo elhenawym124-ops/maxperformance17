@@ -14,7 +14,7 @@ from src.tools.registry import (
     get_tool_names_for_role,
     unclassified_mutating_tools,
 )
-from src.tools.runtime_inventory import merge_role_shipping_tools
+from src.tools.runtime_inventory import held_tools
 
 
 def test_agency_client_update_registered_gated_and_exposed_to_agency_manager() -> None:
@@ -27,7 +27,7 @@ def test_agency_client_update_registered_gated_and_exposed_to_agency_manager() -
     assert tool.approval_mode == "always_require"
 
     assert "agency_client_update" in set(get_tool_names_for_role("AGENCY_MANAGER"))
-    assert "agency_client_update" in set(merge_role_shipping_tools(["agency_overview"], role="AGENCY_MANAGER"))
+    assert "agency_client_update" in set(held_tools(["agency_overview"], role="AGENCY_MANAGER"))
     assert extract_action_amount({"monthly_budget": 20000, "pricing_rate": 20}) == 20000.0
     assert extract_action_amount({"base_retainer": 5000}) == 5000.0
 

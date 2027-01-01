@@ -229,14 +229,14 @@ def test_resolved_tools_include_ads_stack():
 
 def test_media_buyer_web_tools_are_read_only_and_merged_into_persisted_agents():
     from src.tools.registry import READ_TOOL_NAMES
-    from src.tools.runtime_inventory import merge_role_shipping_tools
+    from src.tools.runtime_inventory import held_tools
 
     for tool_name in ("web_search", "web_fetch"):
         assert tool_name in READ_TOOL_NAMES
         assert tool_name not in WRITE_TOOL_NAMES
         assert tool_name not in DIRECT_WRITE_TOOL_NAMES
 
-    merged = merge_role_shipping_tools(["facebook_ad_get_decision"], "MEDIA_BUYER")
+    merged = held_tools(["facebook_ad_get_decision"], "MEDIA_BUYER")
     assert "web_search" in merged
     assert "web_fetch" in merged
 

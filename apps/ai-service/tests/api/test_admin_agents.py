@@ -295,6 +295,7 @@ def test_update_agent_success(client, mock_session, valid_headers):
             "toolsInstructions": "Use product tools before recommending",
             "personaInstructions": "Speak in Egyptian Arabic",
             "allowed_tools": ["custom_tool"],
+            "tools_chosen": True,
             "config": {"provider": "ANTHROPIC", "keyId": "key_claude"},
         },
         headers=valid_headers
@@ -311,6 +312,33 @@ def test_update_agent_success(client, mock_session, valid_headers):
     assert data["persona"]["personaInstructions"] == "Speak in Egyptian Arabic"
     assert data["allowed_tools"] == ["custom_tool"]
     assert data["config"] == {"provider": "ANTHROPIC", "keyId": "key_claude"}
+
+
+@pytest.mark.parametrize(
+    ("also_sent", "stays_off"),
+    [
+        ({}, True),
+        ({"soulInstructions": "نص جديد"}, False),
+        ({"allowed_skills": ["another"]}, False),
+        ({"name": "اسم جديد"}, False),
+        ({"soulInstructions": "نص جديد", "tools_chosen": True}, True),  # the super admin form saves everything at once
+    ],
+)
+def test_only_the_tools_screen_switches_a_template_tool_off(client, mock_session, valid_headers, also_sent, stays_off):
+    # The Studio app sends name, tools and skills with every save; the copy of the tools may be hours old.
+    agent, template = _make_mock_agent(), _make_mock_template()
+    template.allowed_tools = ["kept_tool", "missing_from_the_list"]
+    setup_execute_mock(mock_session, agent_return=agent, template_return=template)
+
+    resp = client.put(
+        "/admin/agents/agent_123",
+        json={"name": "Support Agent", "role": "SUPPORT", "allowed_tools": ["get_product_details", "kept_tool"], "allowed_skills": [], **also_sent},
+        headers=valid_headers,
+    )
+    assert resp.status_code == 200
+    held = resp.json()["held_tools"]
+    assert "kept_tool" in held and "get_product_details" in held
+    assert ("missing_from_the_list" not in held) is stays_off
 
 
 def test_update_agent_channels_removes_channel_from_other_active_agents(

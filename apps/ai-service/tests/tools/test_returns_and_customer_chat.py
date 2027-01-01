@@ -16,15 +16,15 @@ from src.tools.definitions.returns import (
     return_request_update,
 )
 from src.tools.registry import get_skill_registry, unclassified_mutating_tools
-from src.tools.runtime_inventory import MERCHANT_OPS_ONLY_TOOLS, merge_role_shipping_tools
+from src.tools.runtime_inventory import MERCHANT_OPS_ONLY_TOOLS, held_tools
 
 
 def test_no_unclassified_mutating_tools():
     assert unclassified_mutating_tools() == []
 
 
-def test_merge_role_shipping_tools_populates_returns_and_chat_for_support():
-    merged = merge_role_shipping_tools(["order_lookup", "shipping_ticket_list"], "SUPPORT")
+def test_held_tools_populates_returns_and_chat_for_support():
+    merged = held_tools(["order_lookup", "shipping_ticket_list"], "SUPPORT")
     for tool_name in (
         "return_requests_list",
         "return_request_get",

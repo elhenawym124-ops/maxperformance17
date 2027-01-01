@@ -25,6 +25,7 @@ from src.services.agent_registry import _resolve_agent_model, get_agent_registry
 from src.memory.working_memory import working_memory_service
 from src.services.memory_router import get_ceo_lessons
 from src.services.run_state_manager import RunStateManager
+from src.tools.runtime_inventory import barred_tools
 from src.workflows.postgres_checkpoint import PostgresCheckpointStorage
 
 logger = structlog.get_logger(__name__)
@@ -99,9 +100,9 @@ def _build_runtime_agent_from_db(
     model: str | None = None,
     template_instructions: dict[str, str] | None = None,
     template_model_policy: dict[str, Any] | None = None,
-    template_forbidden_tools: list[str] | None = None,
+    template: Any = None,
 ) -> tuple[BaseAgent, list[str]]:
-    tool_names = runtime_tool_names(db_agent)
+    tool_names = runtime_tool_names(db_agent, template)
 
     from src.agents.base import _load_hooks_for_template
     agent_hooks = _load_hooks_for_template(db_agent.template_slug or None)
@@ -128,7 +129,7 @@ def _build_runtime_agent_from_db(
         role=getattr(db_agent, "role", "AGENT"),
         company_id=getattr(db_agent, "company_id", None),
         allowed_tools=tool_names,
-        forbidden_tools=list(template_forbidden_tools or []),
+        forbidden_tools=barred_tools(template, getattr(db_agent, "metadata_", None)),
         allowed_channels=list(getattr(db_agent, "channels", []) or []),
         model=resolved_model,
         allowed_skills=list(getattr(db_agent, "allowed_skills", []) or []),
@@ -172,7 +173,7 @@ async def _load_runtime_agent(
     resolved_model = await _resolve_agent_model(db_agent, session)
     tmpl_instr = None
     tmpl_model_policy = None
-    tmpl_forbidden = None
+    tmpl = None
     written_at = [getattr(db_agent, "updated_at", None)]
     template_unread = False
     if db_agent.template_slug:
@@ -186,7 +187,6 @@ async def _load_runtime_agent(
                     "tools": tmpl.instructions_tools or "",
                 }
                 tmpl_model_policy = getattr(tmpl, "model_policy", None) or None
-                tmpl_forbidden = getattr(tmpl, "forbidden_tools", None) or None
                 written_at.append(getattr(tmpl, "updated_at", None))
         except Exception:
             template_unread = True
@@ -201,7 +201,7 @@ async def _load_runtime_agent(
         model=resolved_model,
         template_instructions=tmpl_instr,
         template_model_policy=tmpl_model_policy,
-        template_forbidden_tools=tmpl_forbidden,
+        template=tmpl,
     )
     runtime_agent._written_at = written_at
     registry.register(company_id, db_agent.id, runtime_agent, tool_names=tool_names)

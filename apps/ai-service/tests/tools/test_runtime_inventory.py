@@ -129,10 +129,10 @@ def test_merchant_ops_only_tools_covers_store_wide_shipping_pricing():
 
 
 def test_persisted_media_buyer_receives_newly_shipped_tools():
-    from src.tools.runtime_inventory import merge_role_shipping_tools
+    from src.tools.runtime_inventory import held_tools
 
     old_snapshot = ["facebook_ad_account_info", "facebook_ad_get_decision"]
-    merged = merge_role_shipping_tools(old_snapshot, role="MEDIA_BUYER")
+    merged = held_tools(old_snapshot, role="MEDIA_BUYER")
     for expected in (
         "facebook_ad_accounts_discover",
         "facebook_ad_account_connect",
@@ -166,23 +166,23 @@ def test_effective_chat_tools_drops_tools_the_registry_does_not_have():
 
 
 def test_persisted_competitor_agent_receives_the_daily_tracking_tools():
-    from src.tools.runtime_inventory import merge_role_shipping_tools
+    from src.tools.runtime_inventory import held_tools
 
     old_snapshot = ["competitor.search", "competitor.read.store", "web.search"]
     needed = {"competitor_check_page_changes", "competitor_auto_discover", "competitor_ad_library_search"}
-    merged = merge_role_shipping_tools(old_snapshot, role="COMPETITOR")
+    merged = held_tools(old_snapshot, role="COMPETITOR")
     assert merged[:3] == old_snapshot and needed <= set(merged)
 
     # A tool saved under its dotted name is not added twice, and other roles do not get these tools.
-    saved = merge_role_shipping_tools([*old_snapshot, "competitor.check.page.changes"], role="COMPETITOR")
+    saved = held_tools([*old_snapshot, "competitor.check.page.changes"], role="COMPETITOR")
     assert "competitor_check_page_changes" not in saved
-    assert not needed & set(merge_role_shipping_tools(old_snapshot, role="SALES"))
+    assert not needed & set(held_tools(old_snapshot, role="SALES"))
 
 
 def test_persisted_executive_assistant_receives_email_send():
-    from src.tools.runtime_inventory import merge_role_shipping_tools
+    from src.tools.runtime_inventory import held_tools
 
-    assert "email_send" in merge_role_shipping_tools(["order_lookup"], role="EXECUTIVE_ASSISTANT")
-    assert "email_send" not in merge_role_shipping_tools(["order_lookup"], role="FACEBOOK_SALES_SUPPORT")
+    assert "email_send" in held_tools(["order_lookup"], role="EXECUTIVE_ASSISTANT")
+    assert "email_send" not in held_tools(["order_lookup"], role="FACEBOOK_SALES_SUPPORT")
     # It writes to outsiders as the company: never from a customer conversation.
     assert "email_send" in MERCHANT_OPS_ONLY_TOOLS

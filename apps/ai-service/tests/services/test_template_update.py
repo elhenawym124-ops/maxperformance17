@@ -7,6 +7,7 @@ import pytest
 from src.services import template_update
 from src.services.agent_registry import runtime_tool_names
 from src.services.template_update import apply_update, pending_update, text_fingerprint
+from src.tools.runtime_inventory import agent_tools
 from src.workflows.orchestration_flow import _build_runtime_agent_from_db
 
 OLD, NEW, OWN = "# قواعد قديمة\r\nسطر", "# قواعد جديدة", "# قواعد كتبها التاجر"
@@ -42,8 +43,7 @@ def past_texts(monkeypatch):
 def test_the_notice_names_only_what_the_update_changes():
     diff = pending_update(_agent(), _template())
     assert diff["available"] is True
-    assert diff["addedTools"] == ["shipment_track"]  # order_lookup is order.lookup
-    assert diff["removedTools"] == ["order_refund"]
+    assert "addedTools" not in diff  # tools follow the template by themselves
     assert diff["addedSkills"] == ["s2"]
     assert diff["outdatedTexts"] == ["soulInstructions"]
 
@@ -52,7 +52,7 @@ def test_the_update_keeps_what_the_company_chose():
     agent = _agent()
     apply_update(agent, _template())
     assert agent.channels == ["telegram"]
-    assert agent.allowed_tools == ["order_lookup", "discount_create_draft", "shipment_track"]
+    assert agent.allowed_tools == ["order_lookup", "discount_create_draft", "order_refund"]
     assert agent.allowed_skills == ["s1", "custom_skill_9", "s2"]
     assert agent.guardrails == {"singleQuestionPerTurn": True, "maxDiscountPercent": 10}
     assert agent.budget == {"maxToolCallsPerRun": 12}
@@ -71,9 +71,13 @@ def test_nothing_is_left_to_update_afterwards():
 
 
 def test_a_row_from_before_the_tool_column_keeps_its_tools():
-    agent = _agent(allowed_tools=[], skills='["discount_create_draft"]')
-    apply_update(agent, _template())
-    assert agent.allowed_tools == ["discount_create_draft", "order.lookup", "shipment_track"]
+    held = agent_tools(_agent(allowed_tools=[], skills='["discount_create_draft"]'), _template())
+    assert held[:3] == ["discount_create_draft", "order_lookup", "shipment_track"]
+
+
+def test_a_new_version_number_alone_is_not_an_update():
+    agent = _agent(allowed_skills=["s1", "s2"], persona={})
+    assert pending_update(agent, _template(version="9.0.0"))["available"] is False
 
 
 def test_an_edited_text_alone_is_not_an_update():
@@ -103,8 +107,8 @@ def test_an_agent_without_role_tools_keeps_its_saved_ones():
 
 
 def test_a_tool_the_template_forbids_stays_forbidden_on_customer_channels():
-    agent, _ = _build_runtime_agent_from_db(_agent(), template_forbidden_tools=["order.refund"])
-    assert agent.forbidden_tools == {"order_refund"}
+    agent, _ = _build_runtime_agent_from_db(_agent(), template=_template(forbidden_tools=["order.refund"]))
+    assert agent.forbidden_tools == {"order_refund"} and "order_refund" not in agent.allowed_tools
 
 
 def test_the_live_template_comes_before_the_copy_saved_at_hiring():

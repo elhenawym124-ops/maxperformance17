@@ -9,12 +9,12 @@ import pytest
 def test_partner_agent_tools_registered_and_exposed():
     from src.tools.app_bindings import app_slug_for_tool
     from src.tools.registry import READ_TOOL_NAMES, WRITE_TOOL_NAMES, get_tool, get_tool_names_for_role
-    from src.tools.runtime_inventory import merge_role_shipping_tools
+    from src.tools.runtime_inventory import held_tools
 
     agency_tools = set(get_tool_names_for_role("AGENCY_MANAGER"))
     assert {"agency_partner_agents_list", "agency_partner_agent_ask"} <= agency_tools
 
-    merged = set(merge_role_shipping_tools(["agency_overview"], role="AGENCY_MANAGER"))
+    merged = set(held_tools(["agency_overview"], role="AGENCY_MANAGER"))
     assert {"agency_partner_agents_list", "agency_partner_agent_ask"} <= merged
 
     assert "agency_partner_agents_list" in READ_TOOL_NAMES

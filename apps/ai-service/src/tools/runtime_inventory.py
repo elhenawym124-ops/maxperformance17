@@ -26,6 +26,7 @@ The inventory is derived here, once, and consumed both by the chat loader
 
 from __future__ import annotations
 
+import json
 from typing import Any
 
 # Bound for every role on the manager-chat path — see `_load_chat_agent`.
@@ -217,258 +218,109 @@ def _add(names: list[str], value: Any) -> None:
         names.append(name)
 
 
-def merge_role_shipping_tools(
-    allowed_tools: list[str] | None,
-    role: str | None = None,
-) -> list[str]:
-    """Ensure persisted DB agents receive newly added Turbo ticket & shipment chat tools.
+# ── What an agent holds ────────────────────────────────────────────────────
+#
+# One rule for every path (staff chats, customer channels, the owner's WhatsApp, scheduled runs):
+#
+#     its own saved list + its template + its role  −  what its company took away  −  what its template forbids
+#
+# The template and the role are read live, so a tool added to either reaches every agent, whenever it was hired.
+# Never add a list of names here: put the tool in the template's `agent.json` or in `role_tools.yaml`.
 
-    Existing DB agents carry a saved `allowed_tools` snapshot from spawn time and
-    skip the `if not allowed_tools` role fallback, so newly introduced tools like
-    `shipment_conversation_*` never reached live agent-profile chats.
-    """
+_REMOVED_KEY = "removed_tools"
+
+
+def _key(name: Any) -> str:
     from src.tools.names import canonical_tool_name
 
-    tools: list[str] = []
-    for tool in allowed_tools or []:
-        _add(tools, tool)
+    return canonical_tool_name(str(name or "")).lower()
 
-    canonical_set = {canonical_tool_name(t).lower() for t in tools}
 
-    role_granted: set[str] = set()
-    if role:
+def _names(value: Any) -> list[str]:
+    return [str(name) for name in value if str(name or "").strip()] if isinstance(value, list | tuple | set) else []
+
+
+def saved_tool_names(db_agent: Any) -> list[str]:
+    """The agent's own tool list; rows from before `allowed_tools` keep it in `skills`."""
+    saved = getattr(db_agent, "allowed_tools", None) or getattr(db_agent, "skills", None) or []
+    if isinstance(saved, str):
         try:
-            from src.tools.role_config import get_tool_names_for_role
+            saved = json.loads(saved)
+        except json.JSONDecodeError:
+            return []
+    return _names(saved)
 
-            role_granted = {
-                canonical_tool_name(t).lower()
-                for t in get_tool_names_for_role(str(role).upper())
-            }
-        except Exception:
-            role_granted = set()
 
-    shipping_signal = {
-        "shipping_ticket_list",
-        "shipping_ticket_get",
-        "shipping_thread_list",
-        "shipment_track",
-        "courier_status",
-    }
-    has_shipping_surface = bool(canonical_set & shipping_signal) or bool(
-        role_granted & {"shipment_conversation_list", "shipment_conversation_get"}
+def removed_tools(metadata: Any) -> list[str]:
+    """Tools the company took away from this agent. They stay away although its template or role has them."""
+    return _names(metadata.get(_REMOVED_KEY)) if isinstance(metadata, dict) else []
+
+
+def barred_tools(template: Any = None, metadata: Any = None) -> list[str]:
+    return [*_names(getattr(template, "forbidden_tools", None)), *removed_tools(metadata)]
+
+
+def held_tools(saved: list[str] | None, role: str | None, template: Any = None, metadata: Any = None) -> list[str]:
+    """The rule above. The agent's own list keeps its spelling; the rest come under the registry's names."""
+    from src.tools.names import canonical_tool_list
+    from src.tools.role_config import get_tool_names_for_role
+
+    # A few agents carry a role name nobody describes any more: their template's role stands in for it.
+    of_role = get_tool_names_for_role(str(role or "")) or get_tool_names_for_role(str(getattr(template, "role", "") or ""))
+    seen: set[str] = set()
+    names: list[str] = []
+    for name in [*_names(saved), *canonical_tool_list([*_names(getattr(template, "allowed_tools", None)), *of_role])]:
+        if _key(name) not in seen:
+            seen.add(_key(name))
+            names.append(name)
+    if not names:
+        # Built from scratch and given nothing yet: the basics, as for a role nobody described.
+        from src.tools.registry import CORE_TOOL_NAMES
+
+        names = sorted(CORE_TOOL_NAMES)
+    barred = {_key(name) for name in barred_tools(template, metadata)}
+    return [name for name in names if _key(name) not in barred]
+
+
+def agent_tools(db_agent: Any, template: Any = None) -> list[str]:
+    return held_tools(
+        saved_tool_names(db_agent), getattr(db_agent, "role", None), template, getattr(db_agent, "metadata_", None)
     )
 
-    if has_shipping_surface:
-        for candidate in ("shipment_conversation_list", "shipment_conversation_get"):
-            if candidate not in canonical_set:
-                _add(tools, candidate)
-                canonical_set.add(candidate)
 
-        if "shipment_conversation_send" in role_granted or "shipping_ticket_reply" in canonical_set:
-            if "shipment_conversation_send" not in canonical_set:
-                _add(tools, "shipment_conversation_send")
-                canonical_set.add("shipment_conversation_send")
+def change_tools(db_agent: Any, template: Any = None, *, add: Any = (), remove: Any = ()) -> None:
+    """Give the agent tools or take them away, whether they come from its own list, its template or its role."""
+    metadata = getattr(db_agent, "metadata_", None)
+    added, dropped = {_key(name) for name in add}, {_key(name) for name in remove}
+    held = {_key(name) for name in agent_tools(db_agent, template)}
+    # Newest first: the chat tells the agent only the start of a long list.
+    db_agent.allowed_tools = [
+        *(name for name in _names(list(add)) if _key(name) not in held),
+        *(name for name in saved_tool_names(db_agent) if _key(name) not in dropped),
+    ]
+    away = {_key(name) for name in removed_tools(metadata)}
+    if (away | dropped) - added != away:
+        kept = dict(metadata) if isinstance(metadata, dict) else {}
+        db_agent.metadata_ = {**kept, _REMOVED_KEY: sorted((away | dropped) - added)}
 
-    for ticket_tool in ("shipping_ticket_list", "shipping_ticket_get"):
-        if ticket_tool in role_granted and ticket_tool not in canonical_set:
-            _add(tools, ticket_tool)
-            canonical_set.add(ticket_tool)
 
-    for returns_or_chat_tool in (
-        "return_requests_list",
-        "return_request_get",
-        "return_options_list",
-        "return_request_update",
-        "return_contact_record",
-        "return_courier_audit",
-        "customer_chat_history",
-    ):
-        if returns_or_chat_tool in role_granted and returns_or_chat_tool not in canonical_set:
-            _add(tools, returns_or_chat_tool)
-            canonical_set.add(returns_or_chat_tool)
+def save_tool_list(db_agent: Any, template: Any, wanted: list[str], *, from_tools_screen: bool) -> None:
+    """Store the list an app sent.
 
-    # Persisted EDUCATION_CENTER agents keep their spawn-time allowed_tools snapshot;
-    # ensure newly shipped catalog management & waitlist tools reach live sessions.
-    for edu_shipped_tool in (
-        "education_subject_create",
-        "education_package_create",
-        "education_package_update",
-        "education_package_update_price",
-        "education_demo_day_request",
-        "education_demo_lead_workload",
-        "education_demo_lead_assign",
-    ):
-        if edu_shipped_tool in role_granted and edu_shipped_tool not in canonical_set:
-            _add(tools, edu_shipped_tool)
-            canonical_set.add(edu_shipped_tool)
-
-    # Persisted MEDIA_BUYER agents keep their spawn-time allowed_tools snapshot;
-    # ensure newly shipped multi-platform, BM discovery, bulk control, and profit
-    # analytics tools reach live sessions automatically.
-    for media_buyer_shipped_tool in (
-        "product_create",
-        "product_update",
-        "product_update_price",
-        "product_read_conversion",
-        "product_configure_conversion",
-        "conversion_tools_read",
-        "conversion_tool_toggle",
-        "conversion_tool_set_threshold",
-        "inventory_adjust",
-        "category_list",
-        "storefront_pixel_inspect",
-        "storefront_pixel_configure",
-        "facebook_ad_accounts_discover",
-        "facebook_ad_account_connect",
-        "facebook_ad_sync",
-        "facebook_ad_drafts_list",
-        "facebook_ad_delete_draft",
-        "edit_social_image",
-        "facebook_ad_daily_insights",
-        "facebook_ad_connection_health",
-        "facebook_ad_bulk_action",
-        "store_profit_analytics",
-        "workspace_apps_list",
-        "workspace_app_manage",
-        "tiktok_ads_status",
-        "tiktok_ads_campaigns_list",
-        "tiktok_ads_report",
-        "tiktok_ads_update_status",
-        "tiktok_ads_update_budget",
-        "google_ads_status",
-        "google_ads_campaigns_list",
-        "google_ads_report",
-        "google_ads_update_status",
-        "google_ads_update_budget",
-        "ads_cross_platform_summary",
-        "agency_vault_list",
-        "agency_vault_request",
-        "order_payment_link",
-        "shipping_rates",
-        "shipping_zone_set",
-        "shipping_companies_list",
-        "shipping_company_governorates",
-        "shipping_company_areas",
-        "search_area_by_text",
-        "web_search",
-        "web_fetch",
-    ):
-        if media_buyer_shipped_tool in role_granted and media_buyer_shipped_tool not in canonical_set:
-            _add(tools, media_buyer_shipped_tool)
-            canonical_set.add(media_buyer_shipped_tool)
-
-    # Persisted COMPETITOR agents keep their spawn-time allowed_tools snapshot, and the daily
-    # tracking run uses it as saved; add the tools that run's instruction depends on.
-    for competitor_shipped_tool in (
-        "competitor_check_page_changes",
-        "competitor_auto_discover",
-        "competitor_ad_library_search",
-        "competitor_tiktok_ad_library_search",
-        "competitor_google_ads_transparency",
-    ):
-        if competitor_shipped_tool in role_granted and competitor_shipped_tool not in canonical_set:
-            _add(tools, competitor_shipped_tool)
-            canonical_set.add(competitor_shipped_tool)
-
-    # Persisted AGENCY_MANAGER agents keep their spawn-time allowed_tools snapshot;
-    # ensure newly shipped client creation, linking, ad digest, write, and web tools reach them.
-    for agency_shipped_tool in (
-        "agency_overview",
-        "agency_clients_list",
-        "agency_client_report",
-        "agency_invoices_list",
-        "agency_collections",
-        "agency_activity_list",
-        "agency_client_create",
-        "agency_client_update",
-        "agency_client_link_company",
-        "agency_client_link_partnership",
-        "agency_performance_record",
-        "agency_payment_record",
-        "agency_payment_reverse",
-        "agency_invoice_share_link",
-        "agency_client_ad_profile_get",
-        "agency_client_ad_profile_update",
-        "agency_client_sync_meta",
-        "agency_client_orders_summary",
-        "agency_portfolio_ads_digest",
-        "agency_client_ad_drafts_list",
-        "agency_approval_modes_get",
-        "agency_tasks_list",
-        "agency_task_create",
-        "agency_task_update",
-        "agency_partnerships_list",
-        "agency_partnership_request",
-        "agency_partnership_revoke",
-        "agency_partnership_audit_list",
-        "agency_partner_agents_list",
-        "agency_partner_agent_ask",
-        "agency_vault_list",
-        "agency_vault_request",
-        "scheduler_create_job",
-        "manage_todo",
-        "workspace_apps_list",
-        "workspace_app_manage",
-        "telegram_channel_setup",
-        "handoff_to_agent",
-        "delegate_task",
-        "export_report_visual",
-        "web_search",
-        "web_fetch",
-    ):
-        if agency_shipped_tool in role_granted and agency_shipped_tool not in canonical_set:
-            _add(tools, agency_shipped_tool)
-            canonical_set.add(agency_shipped_tool)
-
-    # Persisted EXECUTIVE_ASSISTANT agents keep their spawn-time allowed_tools snapshot too.
-    for ea_shipped_tool in (
-        "email_send",
-        "company_agency_partnerships_list",
-        "company_agency_partnership_manage",
-    ):
-        if ea_shipped_tool in role_granted and ea_shipped_tool not in canonical_set:
-            _add(tools, ea_shipped_tool)
-            canonical_set.add(ea_shipped_tool)
-    for team_tool in ("agent_directory", "agent_spawn"):
-        if team_tool in role_granted and team_tool not in canonical_set:
-            _add(tools, team_tool)
-            canonical_set.add(team_tool)
-    # The same for the roles that answer for all of the user's companies.
-    if "my_companies_read" in role_granted and "my_companies_read" not in canonical_set:
-        _add(tools, "my_companies_read")
-
-    if "order_payment_link" in role_granted and "order_payment_link" not in canonical_set:
-        _add(tools, "order_payment_link")
-        canonical_set.add("order_payment_link")
-
-    for designer_shipped_tool in (
-        "search_tools",
-        "platform_tools_catalog",
-        "company_connections_list",
-        "remote_mcp_tools_list",
-        "remote_mcp_call_tool",
-        "desktop_local_mcp_list",
-        "desktop_local_mcp_call",
-        "desktop_workspace_list",
-        "desktop_workspace_read",
-        "desktop_workspace_write",
-    ):
-        if designer_shipped_tool in role_granted and designer_shipped_tool not in canonical_set:
-            _add(tools, designer_shipped_tool)
-            canonical_set.add(designer_shipped_tool)
-
-    for hr_shipped_tool in (
-        "hr_attendance_today",
-        "hr_team_attendance",
-        "hr_monthly_attendance_report",
-        "hr_attendance_attempts_report",
-        "hr_employee_status_update",
-    ):
-        if hr_shipped_tool in role_granted and hr_shipped_tool not in canonical_set:
-            _add(tools, hr_shipped_tool)
-            canonical_set.add(hr_shipped_tool)
-
-    return tools
+    Only the tools screen shows everything the agent holds, so only there a missing tool was switched off. Every
+    other save carries a copy that may be hours old: it can add a tool, never take one away or bring one back.
+    An empty list is a screen that did not load.
+    """
+    if not wanted:
+        return
+    if from_tools_screen:
+        on = {_key(name) for name in wanted}
+        change_tools(
+            db_agent, template, add=wanted, remove=[name for name in agent_tools(db_agent, template) if _key(name) not in on]
+        )
+    else:
+        away = {_key(name) for name in removed_tools(getattr(db_agent, "metadata_", None))}
+        change_tools(db_agent, template, add=[name for name in wanted if _key(name) not in away])
 
 
 def manager_chat_binding(allowed_tools: list[str] | None) -> list[str]:
@@ -485,15 +337,16 @@ def effective_chat_tools(
     allowed_tools: list[str] | None,
     role: str | None,
     allowed_skills: list[str] | None = None,
+    barred: list[str] | None = None,
 ) -> list[str]:
     """What the skills pipeline can actually offer this agent in a chat turn.
 
-    Mirrors `skills_pipeline._filter_skills_for_agent`: agent row tools ∪
-    self-edit additions ∪ skill-manifest tools ∪ catalog role grants, then
-    restricted to tools that exist in the registry (the filter drops the rest,
-    so advertising them would be the same lie in a new place).
+    Mirrors `skills_pipeline._filter_skills_for_agent`: the tools it holds ∪
+    self-edit additions ∪ skill-manifest tools ∪ catalog role grants, without
+    the barred ones, then restricted to tools that exist in the registry (the
+    filter drops the rest, so advertising them would be the same lie in a new place).
     """
-    names = manager_chat_binding(merge_role_shipping_tools(allowed_tools, role))
+    names = manager_chat_binding(held_tools(allowed_tools, role))
 
     skills = [str(skill) for skill in (allowed_skills or []) if str(skill).strip()]
     if skills:
@@ -525,4 +378,5 @@ def effective_chat_tools(
     except Exception:  # pragma: no cover - registry unavailable
         pass
 
-    return names
+    away = {_key(name) for name in barred or []}
+    return [name for name in names if _key(name) not in away]

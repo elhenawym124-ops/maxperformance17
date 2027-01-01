@@ -92,7 +92,9 @@ async function prepareCopy({ agentId, sourceCompanyId, targetCompanyId, isSuperA
       description: agent.description || undefined,
       icon: agent.icon || undefined,
       persona,
-      allowedTools: agent.allowedTools || [],
+      // Its own list only: the rest follows the template and the role in the other company too.
+      allowedTools: agent.ownTools || agent.allowedTools || [],
+      removedTools: agent.removedTools || [],
       allowedSkills,
       guardrails: agent.policies?.guardrails,
     },

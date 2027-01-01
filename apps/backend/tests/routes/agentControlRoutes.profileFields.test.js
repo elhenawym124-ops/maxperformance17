@@ -2,6 +2,7 @@ const express = require('express');
 const request = require('supertest');
 
 const mockAiServiceAdminClient = {
+  getAgentFiles: jest.fn(async () => null),
   spawnAgent: jest.fn(),
   updateAgent: jest.fn(),
   deleteAgentPermanently: jest.fn(),

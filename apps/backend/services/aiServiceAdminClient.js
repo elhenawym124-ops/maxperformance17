@@ -124,12 +124,18 @@ async function setToolBlock(toolName, data) {
   return request('PUT', `/admin/tools/${encodeURIComponent(toolName)}/block`, data);
 }
 
+/** Callers read allowed_tools as the tools it has; its own list alone misses those of its template and role. */
+const withHeldTools = (agent) => (
+  Array.isArray(agent?.held_tools) ? { ...agent, allowed_tools: agent.held_tools } : agent
+);
+
 async function listAgents(companyId, status) {
   const params = [];
   if (companyId) params.push(`company_id=${encodeURIComponent(companyId)}`);
   if (status) params.push(`status=${encodeURIComponent(status)}`);
   const qs = params.length > 0 ? `?${params.join('&')}` : '';
-  return request('GET', `/admin/agents${qs}`) || [];
+  const agents = await request('GET', `/admin/agents${qs}`);
+  return Array.isArray(agents) ? agents.map(withHeldTools) : agents || [];
 }
 
 /**
@@ -509,6 +515,7 @@ function normalizeAgentPayload(data = {}) {
     templateSlug: 'template_slug',
     parentId: 'parent_id',
     allowedTools: 'allowed_tools',
+    removedTools: 'removed_tools',
     allowedSkills: 'allowed_skills',
     allowedChannels: 'allowed_channels',
     keyId: 'key_id',
@@ -526,7 +533,7 @@ async function spawnAgent({ companyId, role, ...rest }) {
 
 async function getAgent(companyId, agentId) {
   const qs = companyId ? `?company_id=${encodeURIComponent(companyId)}` : '';
-  return request('GET', `/admin/agents/${encodeURIComponent(agentId)}${qs}`);
+  return withHeldTools(await request('GET', `/admin/agents/${encodeURIComponent(agentId)}${qs}`));
 }
 
 /**

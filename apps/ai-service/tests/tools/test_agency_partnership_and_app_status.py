@@ -69,7 +69,7 @@ async def test_workspace_apps_list_resolves_expired_status_with_is_expired_false
 def test_agency_partnership_tools_registered_and_gated():
     from src.tools.app_bindings import app_slug_for_tool
     from src.tools.registry import WRITE_TOOL_NAMES, get_tool, get_tool_names_for_role
-    from src.tools.runtime_inventory import merge_role_shipping_tools
+    from src.tools.runtime_inventory import held_tools
 
     agency_tools = set(get_tool_names_for_role("AGENCY_MANAGER"))
     ea_tools = set(get_tool_names_for_role("EXECUTIVE_ASSISTANT"))
@@ -83,10 +83,10 @@ def test_agency_partnership_tools_registered_and_gated():
         "company_agency_partnership_manage",
     } <= ea_tools
 
-    merged_agency = set(merge_role_shipping_tools(["agency_overview"], role="AGENCY_MANAGER"))
+    merged_agency = set(held_tools(["agency_overview"], role="AGENCY_MANAGER"))
     assert {"agency_partnerships_list", "agency_partnership_request", "agency_partnership_audit_list"} <= merged_agency
 
-    merged_ea = set(merge_role_shipping_tools(["company_snapshot"], role="EXECUTIVE_ASSISTANT"))
+    merged_ea = set(held_tools(["company_snapshot"], role="EXECUTIVE_ASSISTANT"))
     assert {"company_agency_partnerships_list", "company_agency_partnership_manage"} <= merged_ea
 
     assert app_slug_for_tool("agency_partnership_request") == "marketing-agency-pro"

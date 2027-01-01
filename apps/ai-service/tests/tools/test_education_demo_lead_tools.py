@@ -23,7 +23,7 @@ from src.tools.runtime_inventory import (
     MERCHANT_OPS_ONLY_TOOLS,
     ASKER_ONLY_TOOLS,
     SIGNED_IN_USER_TOOLS,
-    merge_role_shipping_tools,
+    held_tools,
 )
 
 WORKLOAD = "education_demo_lead_workload"
@@ -80,7 +80,7 @@ def test_tools_are_registered_approval_gated_and_in_every_list():
         assert name in MERCHANT_OPS_ONLY_TOOLS
         assert name in ASKER_ONLY_TOOLS
         assert name not in SIGNED_IN_USER_TOOLS
-        assert name in merge_role_shipping_tools(["education_info"], "EDUCATION_CENTER")
+        assert name in held_tools(["education_info"], "EDUCATION_CENTER")
 
     roles = load_role_tools()
     assert {WORKLOAD, ASSIGN} <= set(roles["EDUCATION_CENTER"])

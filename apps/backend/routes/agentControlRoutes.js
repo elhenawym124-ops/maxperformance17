@@ -654,7 +654,10 @@ router.put('/agents/:id/files', agentManagersOnly, async (req, res) => {
       agentId: req.params.id,
       userId: req.user?.id,
       before,
-      body: req.body,
+      // The list an app sends can be an old copy: log what the agent holds after the save.
+      body: req.body?.allowedTools && Array.isArray(result?.held_tools)
+        ? { ...req.body, allowedTools: result.held_tools }
+        : req.body,
       source: 'agent-control',
     });
     return res.json(result || { success: true, agent: {}, files: {}, tools: [], skills: [] });

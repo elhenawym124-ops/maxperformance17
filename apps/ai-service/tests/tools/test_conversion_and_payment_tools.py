@@ -453,7 +453,7 @@ async def test_order_payment_link_registered_and_delegates_to_backend(monkeypatc
         order_payment_link,
     )
     from src.tools.registry import DIRECT_WRITE_TOOL_NAMES, get_tool, get_tool_names_for_role
-    from src.tools.runtime_inventory import MERCHANT_OPS_ONLY_TOOLS, merge_role_shipping_tools
+    from src.tools.runtime_inventory import MERCHANT_OPS_ONLY_TOOLS, held_tools
 
     assert "order_payment_link" in DIRECT_WRITE_TOOL_NAMES
     assert "order_payment_link" in MERCHANT_OPS_ONLY_TOOLS
@@ -463,7 +463,7 @@ async def test_order_payment_link_registered_and_delegates_to_backend(monkeypatc
 
     for role in ("STORE_MANAGER", "SALES", "MEDIA_BUYER"):
         assert "order_payment_link" in set(get_tool_names_for_role(role))
-    assert "order_payment_link" in merge_role_shipping_tools(["facebook_ad_account_info"], role="MEDIA_BUYER")
+    assert "order_payment_link" in held_tools(["facebook_ad_account_info"], role="MEDIA_BUYER")
 
     calls: list[tuple] = []
 

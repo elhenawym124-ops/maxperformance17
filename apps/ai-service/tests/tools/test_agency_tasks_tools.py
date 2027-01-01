@@ -16,7 +16,7 @@ from src.tools.definitions.agency import (
     agency_tasks_list,
 )
 from src.tools.registry import WRITE_TOOL_NAMES, get_tool, get_tool_names_for_role, unclassified_mutating_tools
-from src.tools.runtime_inventory import merge_role_shipping_tools
+from src.tools.runtime_inventory import held_tools
 
 
 def test_agency_tasks_registered_classified_and_exposed_to_agency_manager() -> None:
@@ -45,7 +45,7 @@ def test_agency_tasks_registered_classified_and_exposed_to_agency_manager() -> N
     ):
         assert expected in role_tools
 
-    merged = merge_role_shipping_tools(["agency_overview"], role="AGENCY_MANAGER")
+    merged = held_tools(["agency_overview"], role="AGENCY_MANAGER")
     assert "agency_tasks_list" in merged
     assert "agency_task_create" in merged
     assert "workspace_apps_list" in merged

@@ -805,7 +805,7 @@ export const EditCompanyAgentDialog: React.FC<{
 }> = ({ agent, templateSlug, onClose, onUpdated }) => {
   const [form, setForm] = useState<Record<string, any>>({
     soul: "", rules: "", model: "",
-    allowed_tools: [] as string[], allowed_skills: [] as string[],
+    allowed_tools: [] as string[], tools_chosen: false, allowed_skills: [] as string[],
     allowed_channels: [] as string[],
     soulInstructions: "", agentInstructions: "", toolsInstructions: "", personaInstructions: "",
     custom_soul: "", custom_agents: "", custom_tools: "", custom_persona: "",
@@ -844,7 +844,9 @@ export const EditCompanyAgentDialog: React.FC<{
             rules: a.rules || "",
             model: a.model || "",
             reasoning_effort: reasoning,
-            allowed_tools: a.allowed_tools || [],
+            // All it holds: its own list, its template and its role. One switched off here stays off.
+            allowed_tools: a.held_tools || a.allowed_tools || [],
+            tools_chosen: Array.isArray(a.held_tools),
             allowed_skills: a.allowed_skills || [],
             allowed_channels: a.allowed_channels || [],
             soulInstructions: a.persona?.soulInstructions || "",
@@ -887,6 +889,7 @@ export const EditCompanyAgentDialog: React.FC<{
           }[form.reasoning_effort || "none"] || "fast",
         },
         allowed_tools: form.allowed_tools,
+        tools_chosen: form.tools_chosen,
         allowed_skills: form.allowed_skills,
         allowed_channels: form.allowed_channels,
         persona: {

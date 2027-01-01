@@ -17,7 +17,7 @@ import pytest
 
 from src.tools.backend_client import BackendAPIError
 from src.tools.education_tools import get_center_info, list_demo_days, request_demo_day
-from src.tools.runtime_inventory import MERCHANT_OPS_ONLY_TOOLS, merge_role_shipping_tools
+from src.tools.runtime_inventory import MERCHANT_OPS_ONLY_TOOLS, held_tools
 
 REPO_ROOT = Path(__file__).resolve().parents[4]
 AGENT_MANIFEST = REPO_ROOT / "apps" / "backend" / "agents" / "education-center-agent" / "agent.json"
@@ -44,7 +44,7 @@ def test_demo_day_request_tool_is_direct_write_and_customer_accessible():
 
 def test_persisted_education_agent_receives_demo_day_request_in_chat_and_customer_channels():
     legacy_snapshot = ["education_info", "education_enroll", "education_demo_day_book"]
-    merged = merge_role_shipping_tools(legacy_snapshot, "EDUCATION_CENTER")
+    merged = held_tools(legacy_snapshot, "EDUCATION_CENTER")
     assert "education_demo_day_request" in merged
 
     from src.workflows.orchestration_flow import _build_runtime_agent_from_db

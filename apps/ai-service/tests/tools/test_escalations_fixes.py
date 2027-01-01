@@ -10,7 +10,7 @@ import pytest
 
 def test_media_buyer_has_product_and_store_conversion_tools():
     from src.tools.registry import get_tool_names_for_role
-    from src.tools.runtime_inventory import MERCHANT_OPS_ONLY_TOOLS, merge_role_shipping_tools
+    from src.tools.runtime_inventory import MERCHANT_OPS_ONLY_TOOLS, held_tools
 
     role_tools = set(get_tool_names_for_role("MEDIA_BUYER"))
     expected = {
@@ -22,7 +22,7 @@ def test_media_buyer_has_product_and_store_conversion_tools():
     }
     assert expected <= role_tools
 
-    legacy_merged = set(merge_role_shipping_tools(["facebook_ad_account_info"], role="MEDIA_BUYER"))
+    legacy_merged = set(held_tools(["facebook_ad_account_info"], role="MEDIA_BUYER"))
     assert expected <= legacy_merged
 
     assert {"product_configure_conversion", "conversion_tool_toggle", "conversion_tool_set_threshold"} <= set(
@@ -31,9 +31,9 @@ def test_media_buyer_has_product_and_store_conversion_tools():
 
 
 def test_agency_manager_runtime_inventory_includes_all_agency_read_and_write_tools():
-    from src.tools.runtime_inventory import merge_role_shipping_tools
+    from src.tools.runtime_inventory import held_tools
 
-    merged = set(merge_role_shipping_tools([], role="AGENCY_MANAGER"))
+    merged = set(held_tools([], role="AGENCY_MANAGER"))
     for name in (
         "agency_overview",
         "agency_clients_list",
@@ -168,7 +168,7 @@ def test_skills_pipeline_records_inactive_app_slugs_for_expired_apps():
 
 def test_media_buyer_has_shipping_tools_and_runtime_merge():
     from src.tools.registry import get_tool_names_for_role
-    from src.tools.runtime_inventory import MERCHANT_OPS_ONLY_TOOLS, merge_role_shipping_tools
+    from src.tools.runtime_inventory import MERCHANT_OPS_ONLY_TOOLS, held_tools
 
     expected = {
         "shipping_rates",
@@ -181,7 +181,7 @@ def test_media_buyer_has_shipping_tools_and_runtime_merge():
     role_tools = set(get_tool_names_for_role("MEDIA_BUYER"))
     assert expected <= role_tools
 
-    legacy_merged = set(merge_role_shipping_tools(["facebook_ad_account_info"], role="MEDIA_BUYER"))
+    legacy_merged = set(held_tools(["facebook_ad_account_info"], role="MEDIA_BUYER"))
     assert expected <= legacy_merged
     assert "shipping_zone_set" in MERCHANT_OPS_ONLY_TOOLS
 
@@ -223,7 +223,7 @@ async def test_shipping_rates_lists_all_zones_when_governorate_omitted_or_all():
 
 def test_store_designer_has_mcp_tools_and_runtime_merge():
     from src.tools.registry import get_tool, get_tool_names_for_role
-    from src.tools.runtime_inventory import merge_role_shipping_tools
+    from src.tools.runtime_inventory import held_tools
 
     expected = {
         "company_connections_list",
@@ -233,7 +233,7 @@ def test_store_designer_has_mcp_tools_and_runtime_merge():
         "desktop_local_mcp_call",
     }
     assert expected <= set(get_tool_names_for_role("STORE_DESIGNER"))
-    merged = set(merge_role_shipping_tools(["store_design_read"], role="STORE_DESIGNER"))
+    merged = set(held_tools(["store_design_read"], role="STORE_DESIGNER"))
     assert expected <= merged
 
     assert get_tool("remote_mcp_call_tool").approval_mode == "always_require"

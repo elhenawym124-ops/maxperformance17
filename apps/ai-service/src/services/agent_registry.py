@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import json
 import uuid
+from typing import Any
 
 import structlog
 from sqlalchemy import select
@@ -12,8 +13,8 @@ from src.config import get_settings
 from src.db.models.agent import Agent
 from src.db.repo.agent_repo import AgentRepository
 from src.prompts.template_registry import get_prompt_registry
-from src.tools.names import canonical_tool_name
-from src.tools.registry import get_tool_names_for_role
+from src.tools.registry import get_tool_names_for_role, self_tool_names_for_role
+from src.tools.runtime_inventory import agent_tools
 from src.agents.role_registry import get_role
 
 logger = structlog.get_logger(__name__)
@@ -36,32 +37,13 @@ async def _resolve_agent_model(db_agent: Agent, session: AsyncSession) -> str | 
     return db_agent.model
 
 
-def saved_tool_names(db_agent: Agent) -> list[str]:
-    """The agent's own tool list; rows from before `allowed_tools` keep it in `skills`."""
-    saved = db_agent.allowed_tools or db_agent.skills or []
-    if isinstance(saved, str):
-        try:
-            saved = json.loads(saved)
-        except json.JSONDecodeError:
-            return []
-    return [str(tool) for tool in saved] if isinstance(saved, list) else []
-
-
-def runtime_tool_names(db_agent: Agent) -> list[str]:
-    """Every tool the agent holds on the paths that answer from memory (customer channels, the owner's WhatsApp).
-
-    Its saved list plus its role's tools: a list saved at hiring misses the tools added since, and the role alone
-    misses what the company added. What a customer conversation may use of them is decided in the skills pipeline.
-    """
-    names = saved_tool_names(db_agent)
-    role_spec = get_role(db_agent.role)
-    learning = ["record_learned_rule", "manage_agent_skill"] if role_spec.capabilities.get("learning", True) else []
-    held = {canonical_tool_name(name) for name in names}
-    for tool in [*role_spec.tools, *get_tool_names_for_role(db_agent.role), *learning]:
-        if canonical_tool_name(tool) not in held:
-            held.add(canonical_tool_name(tool))
-            names.append(tool)
-    return names
+def runtime_tool_names(db_agent: Agent, template: Any = None) -> list[str]:
+    """What the agent is built with where it answers from memory (customer channels, the owner's WhatsApp):
+    the tools it holds and the ones it uses on itself. A customer conversation is never offered the latter."""
+    names = agent_tools(db_agent, template)
+    learning = get_role(db_agent.role).capabilities.get("learning", True)
+    own = self_tool_names_for_role(str(db_agent.role or "")) + (["manage_agent_skill"] if learning else [])
+    return list(dict.fromkeys([*names, *own]))
 
 
 class AgentRegistry:

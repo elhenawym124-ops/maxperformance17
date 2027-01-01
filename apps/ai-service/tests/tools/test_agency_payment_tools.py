@@ -20,7 +20,7 @@ from src.tools.registry import (
     get_tool_names_for_role,
     unclassified_mutating_tools,
 )
-from src.tools.runtime_inventory import merge_role_shipping_tools
+from src.tools.runtime_inventory import held_tools
 
 
 def test_agency_payment_tools_registered_gated_and_exposed_to_agency_manager() -> None:
@@ -38,7 +38,7 @@ def test_agency_payment_tools_registered_gated_and_exposed_to_agency_manager() -
     assert "agency_payment_record" in role_tools
     assert "agency_payment_reverse" in role_tools
 
-    merged = set(merge_role_shipping_tools(["agency_overview"], role="AGENCY_MANAGER"))
+    merged = set(held_tools(["agency_overview"], role="AGENCY_MANAGER"))
     assert "agency_payment_record" in merged
     assert "agency_payment_reverse" in merged
 

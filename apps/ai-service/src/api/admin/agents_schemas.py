@@ -64,6 +64,8 @@ class AgentCreate(BaseModel):
     template_slug: str | None = None
     model: str | None = None
     allowed_tools: list[str] | None = None
+    # A copied agent stays without the tools its first company took away.
+    removed_tools: list[str] | None = None
     allowed_skills: list[str] | None = None
     allowed_channels: list[str] | None = None
     persona: dict[str, Any] | None = None
@@ -95,6 +97,8 @@ class AgentUpdate(BaseModel):
     personaInstructions: str | None = None
     merchantRules: str | None = None
     allowed_tools: list[str] | None = None
+    # The sender showed the tools and a person chose among them: a missing one was switched off.
+    tools_chosen: bool = False
     allowed_skills: list[str] | None = None
     allowed_channels: list[str] | None = None
     persona: dict[str, Any] | None = None
@@ -125,6 +129,8 @@ class AgentRead(BaseModel):
     model: str | None = None
     persona: dict[str, Any]
     allowed_tools: list[str]
+    # Everything it holds: its own list, its template and its role. Filled where one agent is read.
+    held_tools: list[str] | None = None
     allowed_skills: list[str]
     allowed_channels: list[str] = []
     model_policy: dict[str, Any] = Field(default_factory=dict, alias="modelPolicy")

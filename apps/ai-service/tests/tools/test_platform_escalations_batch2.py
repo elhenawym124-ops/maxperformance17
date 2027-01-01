@@ -38,7 +38,7 @@ from src.tools.registry import (
 )
 from src.tools.runtime_inventory import (
     is_owner_whatsapp,
-    merge_role_shipping_tools,
+    held_tools,
     signed_in_user,
 )
 
@@ -77,7 +77,7 @@ def test_agency_new_tools_classified_and_bound_to_agency_manager() -> None:
     ):
         assert expected in role_tools
 
-    merged = merge_role_shipping_tools(["agency_overview"], role="AGENCY_MANAGER")
+    merged = held_tools(["agency_overview"], role="AGENCY_MANAGER")
     assert "agency_client_create" in merged
     assert "agency_client_link_company" in merged
     assert "web_search" in merged
@@ -157,7 +157,7 @@ def test_competitor_tiktok_and_google_tools_registered_and_merged() -> None:
     assert "competitor_tiktok_ad_library_search" in comp_role
     assert "competitor_google_ads_transparency" in comp_role
 
-    merged = merge_role_shipping_tools(["competitor_search"], role="COMPETITOR")
+    merged = held_tools(["competitor_search"], role="COMPETITOR")
     assert "competitor_tiktok_ad_library_search" in merged
     assert "competitor_google_ads_transparency" in merged
 

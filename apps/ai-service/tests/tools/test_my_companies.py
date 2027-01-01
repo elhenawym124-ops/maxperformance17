@@ -14,7 +14,7 @@ from src.pipeline.stages.skills_pipeline import _execute_one_tool, _filter_skill
 from src.skills.registry import get_skill_registry
 from src.tools.definitions import my_companies
 from src.tools.definitions.my_companies import MyCompaniesReadInput, _pick, my_companies_read
-from src.tools.runtime_inventory import merge_role_shipping_tools
+from src.tools.runtime_inventory import held_tools
 
 TOOL = "my_companies_read"
 
@@ -168,8 +168,8 @@ def test_names_are_matched_as_people_type_them():
 
 @pytest.mark.parametrize("role", ["EXECUTIVE_ASSISTANT", "AGENCY_MANAGER"])
 def test_agents_hired_before_it_shipped_get_it(role):
-    assert TOOL in merge_role_shipping_tools(["company_snapshot"], role)
-    assert TOOL not in merge_role_shipping_tools(["company_snapshot"], "SUPPORT")
+    assert TOOL in held_tools(["company_snapshot"], role)
+    assert TOOL not in held_tools(["company_snapshot"], "SUPPORT")
 
 
 async def test_an_old_chat_is_found_only_by_who_may_open_it(monkeypatch):

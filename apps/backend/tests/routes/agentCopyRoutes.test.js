@@ -34,7 +34,7 @@ const tenantContext = require('../../services/tenantContext');
 const SECRET = 'تعليمات البيع\nالقميص بـ ٣٥٠ جنيه\nاسأل عن المقاس الأول\nموقعنا https://swan.example';
 const agent = {
   id: 'a1', name: 'ندى', role: 'SALES', templateSlug: 'sales-agent', description: 'بتبيع لعملاء سوان', icon: 'x', model: 'gpt-x',
-  allowedTools: ['product_search'], allowedSkills: ['sales-basics', 'sales_playbook_swan'],
+  allowedTools: ['product_search'], removedTools: ['order_cancel'], allowedSkills: ['sales-basics', 'sales_playbook_swan'],
   persona: { soulInstructions: SECRET, learnedAbout: 'عميلة رقم 1' },
   policies: { guardrails: { requireDraftOrders: true }, budget: { dailyUsd: 5 } },
   config: { provider: 'OPENAI', keyId: 'key_of_swan', approval_mode: 'open' },
@@ -89,6 +89,7 @@ describe('copying an agent to another company', () => {
       persona: { soulInstructions: SECRET, agentInstructions: 'خطوات', toolsInstructions: '', personaInstructions: 'ودودة' },
       soul: SECRET,
       allowedTools: ['product_search'],
+      removedTools: ['order_cancel'],
       allowedSkills: ['sales-basics'],
       guardrails: { requireDraftOrders: true },
     });

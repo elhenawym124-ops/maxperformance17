@@ -1240,9 +1240,8 @@ async function getAgentProfile(req, res) {
       }
     }
 
-    // Instance truth first: the DB copy is what this agent actually runs with.
-    // Template values only reach the instance at spawn time or via reconcile —
-    // they never propagate on their own (snapshot law).
+    // Instance truth first: what this agent actually runs with. Tools follow the template live;
+    // skills and instructions reach the instance only at spawn time or via reconcile.
     let instanceTools = Array.isArray(agentData.allowed_tools) ? agentData.allowed_tools : [];
     if (!instanceTools.length) {
       try { instanceTools = JSON.parse(agentData.toolsRaw || '[]'); } catch {}
@@ -2172,7 +2171,10 @@ async function saveAgentFiles(req, res) {
       agentId,
       userId: req.user?.id,
       before,
-      body: data,
+      // The list an app sends can be an old copy: log what the agent holds after the save.
+      body: data.allowedTools && Array.isArray(result?.agent?.allowedTools)
+        ? { ...data, allowedTools: result.agent.allowedTools }
+        : data,
       source: 'agent-profile',
     });
     return res.json({ success: true, ...result });

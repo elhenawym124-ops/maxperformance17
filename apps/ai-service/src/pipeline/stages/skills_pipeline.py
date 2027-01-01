@@ -1860,6 +1860,13 @@ def _filter_skills_for_agent(ctx: PipelineContext, registry: Any) -> list:
         allowed_names = _filter_tools_by_partner_modules(allowed_names, partner_modules)
         all_available = [s for s in all_available if s.name.lower() in allowed_names]
 
+    # Refused when called, so never shown either, whatever brought it: a skill, a role grant, the lines above.
+    barred = getattr(ctx.agent, "forbidden_tools", None)
+    if isinstance(barred, set | frozenset | list | tuple) and barred:
+        barred = {str(name).lower() for name in barred}
+        allowed_names -= barred
+        all_available = [s for s in all_available if s.name.lower() not in barred]
+
     if not allowed_names:
         if getattr(ctx, "is_customer_channel", False) or _is_customer_or_preview(ctx):
             from src.tools.registry import CORE_TOOL_NAMES

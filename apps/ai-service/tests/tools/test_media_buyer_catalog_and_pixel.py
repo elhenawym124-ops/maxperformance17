@@ -14,7 +14,7 @@ from src.tools.registry import WRITE_TOOL_NAMES, get_tool
 from src.tools.role_config import get_tool_names_for_role
 from src.tools.repositories.inventory_repository import InventoryRepository
 from src.tools.repositories.product_repository import ProductRepository
-from src.tools.runtime_inventory import MERCHANT_OPS_ONLY_TOOLS, merge_role_shipping_tools
+from src.tools.runtime_inventory import MERCHANT_OPS_ONLY_TOOLS, held_tools
 
 
 class _Row:
@@ -85,7 +85,7 @@ def test_media_buyer_has_catalog_and_pixel_tools_and_approval_gates():
     }
     assert expected <= set(role_tools)
 
-    persisted_merged = merge_role_shipping_tools(["facebook_ad_account_info"], role="MEDIA_BUYER")
+    persisted_merged = held_tools(["facebook_ad_account_info"], role="MEDIA_BUYER")
     assert expected <= set(persisted_merged)
 
     for write_tool in ("product_create", "product_update", "product_update_price", "inventory_adjust", "storefront_pixel_configure"):

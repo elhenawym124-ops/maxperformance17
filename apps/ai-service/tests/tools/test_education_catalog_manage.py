@@ -25,7 +25,7 @@ from src.tools.education_tools import (
     get_center_info,
     update_package,
 )
-from src.tools.runtime_inventory import MERCHANT_OPS_ONLY_TOOLS, merge_role_shipping_tools
+from src.tools.runtime_inventory import MERCHANT_OPS_ONLY_TOOLS, held_tools
 
 REPO_ROOT = Path(__file__).resolve().parents[4]
 AGENT_MANIFEST = REPO_ROOT / "apps" / "backend" / "agents" / "education-center-agent" / "agent.json"
@@ -68,7 +68,7 @@ def test_catalog_tools_are_registered_approval_gated_and_merchant_ops_only():
 
 def test_persisted_education_agent_receives_new_catalog_tools_in_runtime_merge():
     legacy_snapshot = ["education_info", "education_enroll", "education_demo_day_book"]
-    merged = merge_role_shipping_tools(legacy_snapshot, "EDUCATION_CENTER")
+    merged = held_tools(legacy_snapshot, "EDUCATION_CENTER")
 
     for name in (
         "education_subject_create",

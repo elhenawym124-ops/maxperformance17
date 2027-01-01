@@ -192,7 +192,7 @@ async def test_capability_request_waits_for_approval(mock_async_session, mock_au
 
     inp = UpdateAgentCapabilitiesInput(
         company_id="comp_1",
-        tools=["education_demo_day_list", "education_info"],
+        tools=["product_top_selling", "education_info", "education_demo_day_list"],
         skills=["education-enrollment"],
     )
     with agent_scope("agent_nour", "EDUCATION_CENTER"):
@@ -200,7 +200,7 @@ async def test_capability_request_waits_for_approval(mock_async_session, mock_au
 
     assert res["status"] == "awaiting_approval"
     assert res["action_args"]["agent_id"] == "agent_nour"
-    assert res["action_args"]["tools"] == ["education_demo_day_list"], "it already has education_info"
+    assert res["action_args"]["tools"] == ["product_top_selling"], "its own list and its role give it the other two"
     assert agent.allowed_tools == ["education_info"]
     session.commit.assert_not_awaited()
     assert mock_audit.await_args.kwargs["action"] == "AGENT_CAPABILITIES_UPDATE_REQUESTED"
@@ -219,7 +219,7 @@ async def test_approved_capability_add_dedupes_and_evicts(mock_async_session, mo
 
     inp = UpdateAgentCapabilitiesInput(
         company_id="comp_1",
-        tools=["education_info", "education_demo_day_list"],
+        tools=["education_info", "product_top_selling"],
         skills=["education-center-info", "education-enrollment"],
         approved=True,
     )
@@ -227,7 +227,7 @@ async def test_approved_capability_add_dedupes_and_evicts(mock_async_session, mo
         res = await update_agent_capabilities(inp)
 
     assert res["success"] is True
-    assert agent.allowed_tools == ["education_demo_day_list", "education_info"]
+    assert agent.allowed_tools == ["product_top_selling", "education_info"]
     assert agent.allowed_skills == ["education-center-info", "education-enrollment"]
     registry.remove.assert_called_once_with("comp_1", "agent_nour")
     assert mock_audit.await_args.kwargs["action"] == "AGENT_CAPABILITIES_UPDATED"
@@ -257,6 +257,7 @@ async def test_approved_capability_remove(mock_async_session, mock_audit, mock_r
 
     assert res["success"] is True
     assert agent.allowed_tools == ["education_demo_day_list"]
+    assert agent.metadata_["removed_tools"] == ["education_info"], "its role has it too: it must not come back from there"
     assert agent.allowed_skills == []
 
 

@@ -20,6 +20,8 @@ from sqlalchemy.orm import joinedload, selectinload
 
 from src.services.agent_registry import get_agent_registry
 from src.services.template_update import apply_update, pending_update
+from src.tools.names import canonical_tool_list, canonical_tool_set
+from src.tools.runtime_inventory import agent_tools, removed_tools, save_tool_list, saved_tool_names
 
 from src.agents.base import BaseAgent
 from src.agents.loader import (
@@ -241,6 +243,23 @@ async def _remove_claimed_channels_from_other_agents(
         ]
         if next_channels != current_channels:
             other_agent.channels = next_channels
+
+
+def _from_tools_screen(agent: AgentModel, body: BaseModel, skills: list[str] | None) -> bool:
+    """The super admin form says so itself. The Studio app sends the name, role and skills with the tools on
+    every save, so there it is a save in which nothing but the tools can have changed."""
+    if getattr(body, "tools_chosen", False):
+        return True
+    always_sent = {"allowed_tools", "allowedTools", "allowed_skills", "allowedSkills", "name", "role"}
+    return (
+        not body.model_fields_set - always_sent
+        and body.name in (None, agent.name)
+        and (skills is None or set(skills) == set(agent.allowed_skills or []))
+    )
+
+
+async def _template_of(agent: AgentModel, session: AsyncSession) -> AgentTemplate | None:
+    return await get_template(agent.template_slug, session) if agent.template_slug else None
 
 
 def _agent_to_read(agent: AgentModel) -> AgentRead:
@@ -517,59 +536,6 @@ async def _load_chat_agent(body: AgentChatRequest, session: AsyncSession) -> Bas
     except Exception:
         pass
 
-    # Auto-populate allowed_tools from role config if not explicitly set
-    if not allowed_tools and cfg.get("role"):
-        try:
-            from src.tools.role_config import get_tool_names_for_role
-            role_tools = get_tool_names_for_role(str(cfg["role"]).upper())
-            if role_tools:
-                allowed_tools = list(role_tools)
-                logger.info("auto_populated_tools_from_role", role=cfg["role"], count=len(allowed_tools))
-        except Exception as exc:
-            logger.warning("role_tools_fallback_failed", role=cfg["role"], error=str(exc))
-
-    # Ensure Hermes self-learning and vital tools are active ONLY on authenticated
-    # manager/training chats — never on customer channels or customer_preview.
-    # Single source of truth: the same helper feeds the runtime-tools endpoint
-    # the capability manifest reads, so what we bind is what we advertise.
-    from src.tools.runtime_inventory import (
-        is_manager_training_session,
-        manager_chat_binding,
-        merge_role_shipping_tools,
-        strip_self_edit_tools,
-    )
-
-    allowed_tools = merge_role_shipping_tools(allowed_tools, cfg.get("role"))
-    is_training = is_manager_training_session(body.channel, body.memory_context)
-    if is_training:
-        from src.tools.tool_requests import lent_tools
-
-        allowed_tools = manager_chat_binding([*allowed_tools, *lent_tools(getattr(db_agent, "metadata_", None), body.thread_id)])
-        if str(cfg.get("role")).upper() == "MEDIA_BUYER":
-            for mb_tool in ["facebook_ad_record_learned_rule", "facebook_ad_account_info", "orders_campaign_attribution_report"]:
-                if mb_tool not in allowed_tools:
-                    allowed_tools.append(mb_tool)
-    else:
-        allowed_tools = strip_self_edit_tools(allowed_tools)
-
-    overrides = {
-        "id": cfg["id"],
-        "name": cfg["name"],
-        "role": cfg["role"],
-        "model": cfg.get("model"),
-        "provider": cfg.get("provider"),
-        "key_id": cfg.get("key_id") or cfg.get("keyId"),
-        "config": cfg.get("config") or {},
-        "persona": cfg.get("persona") or {},
-        "policies": cfg.get("policies") or {},
-        "allowed_tools": allowed_tools,
-        "allowed_skills": allowed_skills,
-        "instructions": cfg.get("instructions") or {},
-        "status": cfg.get("status") or "ACTIVE",
-        "version": cfg.get("version"),
-        "parent_id": cfg.get("parent_id"),
-    }
-
     if not template_slug and cfg.get("role"):
         templates_result = await session.execute(
             select(AgentTemplate)
@@ -586,16 +552,65 @@ async def _load_chat_agent(body: AgentChatRequest, session: AsyncSession) -> Bas
         template_slug = "default"
         logger.warning("no_template_using_default", agent_id=cfg["id"], role=cfg.get("role"))
 
+    tpl = None
+    if template_slug != "default":
+        try:
+            tpl = await get_template(str(template_slug), session)
+        except Exception as exc:
+            logger.warning("template_fetch_failed", template_slug=template_slug, error=str(exc))
+
+    # Learning and self-editing tools are bound ONLY on authenticated manager/training
+    # chats — never on customer channels or customer_preview. The tools themselves come
+    # from the same rule as every other path, see `runtime_inventory.held_tools`.
+    from src.tools.runtime_inventory import (
+        barred_tools,
+        held_tools,
+        is_manager_training_session,
+        manager_chat_binding,
+        strip_self_edit_tools,
+    )
+
+    metadata = getattr(db_agent, "metadata_", None)
+    allowed_tools = held_tools(allowed_tools, cfg.get("role"), tpl, metadata)
+    forbidden_tools = barred_tools(tpl, metadata)
+    is_training = is_manager_training_session(body.channel, body.memory_context)
+    if is_training:
+        from src.tools.tool_requests import lent_tools
+
+        lent = lent_tools(metadata, body.thread_id)
+        allowed_tools = manager_chat_binding([*allowed_tools, *lent])
+        forbidden_tools = [name for name in forbidden_tools if name not in lent]
+    else:
+        allowed_tools = strip_self_edit_tools(allowed_tools)
+
+    overrides = {
+        "id": cfg["id"],
+        "name": cfg["name"],
+        "role": cfg["role"],
+        "model": cfg.get("model"),
+        "provider": cfg.get("provider"),
+        "key_id": cfg.get("key_id") or cfg.get("keyId"),
+        "config": cfg.get("config") or {},
+        "persona": cfg.get("persona") or {},
+        "policies": cfg.get("policies") or {},
+        "allowed_tools": allowed_tools,
+        "forbidden_tools": forbidden_tools,
+        "allowed_skills": allowed_skills,
+        "instructions": cfg.get("instructions") or {},
+        "status": cfg.get("status") or "ACTIVE",
+        "version": cfg.get("version"),
+        "parent_id": cfg.get("parent_id"),
+    }
+
     # 2026-11-12 Fix: persona JSONB is the single source of truth for runtime
     # instructions (see _agent_config_from_record). Template instructions are a
     # FALLBACK that fills only what the instance persona does not define —
     # never overwrite merchant-customized soul/tools/agents.
-    if template_slug and template_slug != "default":
+    if tpl:
         try:
             from src.agents.loader import resolve_effective_model_policy
 
-            tpl = await get_template(str(template_slug), session)
-            if tpl and tpl.instructions_soul:
+            if tpl.instructions_soul:
                 if "instructions" not in overrides:
                     overrides["instructions"] = {}
                 inst = overrides.get("instructions") or {}
@@ -605,12 +620,7 @@ async def _load_chat_agent(body: AgentChatRequest, session: AsyncSession) -> Bas
                     overrides["instructions"]["tools"] = tpl.instructions_tools
                 if not inst.get("agents") and tpl.instructions_agents:
                     overrides["instructions"]["agents"] = tpl.instructions_agents
-            if tpl and isinstance(tpl.allowed_tools, list):
-                for tpl_tool in tpl.allowed_tools:
-                    if tpl_tool not in allowed_tools:
-                        allowed_tools.append(tpl_tool)
-                overrides["allowed_tools"] = allowed_tools if is_training else strip_self_edit_tools(allowed_tools)
-            if tpl and getattr(tpl, "model_policy", None):
+            if getattr(tpl, "model_policy", None):
                 effective_mp = resolve_effective_model_policy(
                     getattr(db_agent, "model_policy", None),
                     getattr(tpl, "model_policy", None),
@@ -618,11 +628,6 @@ async def _load_chat_agent(body: AgentChatRequest, session: AsyncSession) -> Bas
                 overrides.setdefault("policies", {})["model_policy"] = effective_mp
         except Exception as exc:
             logger.warning("template_instructions_sync_failed", error=str(exc))
-
-    if not is_training:
-        overrides["allowed_tools"] = strip_self_edit_tools(overrides.get("allowed_tools"))
-
-
 
     agent = await BaseAgent.from_template(
         str(template_slug),
@@ -713,11 +718,12 @@ async def get_template_companies(slug: str, session: SessionDep) -> AgentTemplat
             diffs.append(AgentTemplateCompanyDiff(field="soul", type="modified"))
         if agent.rules is not None and agent.rules != template.instructions_agents:
             diffs.append(AgentTemplateCompanyDiff(field="rules", type="modified"))
-        _soul = set(agent.allowed_tools or [])
-        _tmpl_tools = set(template.allowed_tools or [])
-        if _soul != _tmpl_tools:
-            added = list(_soul - _tmpl_tools)
-            removed = list(_tmpl_tools - _soul)
+        # The template's tools reach every agent, so only what the company added or took away can differ.
+        _tmpl_tools = canonical_tool_set(template.allowed_tools)
+        _held = canonical_tool_set(agent_tools(agent, template))
+        if _held != _tmpl_tools:
+            added = sorted(canonical_tool_set(saved_tool_names(agent)) & _held - _tmpl_tools)
+            removed = sorted(_tmpl_tools - _held)
             if added:
                 diffs.append(AgentTemplateCompanyDiff(field="allowed_tools", type="added", agent_value=added))
             if removed:
@@ -964,6 +970,7 @@ async def spawn_agent(body: AgentCreate, session: SessionDep) -> AgentRead:
         department_id=department_id,
         version=template.version if template else "1.0.0",
         config=agent_config,
+        metadata_={"removed_tools": canonical_tool_list(body.removed_tools)} if body.removed_tools else {},
     )
     session.add(agent)
     try:
@@ -1012,8 +1019,14 @@ async def list_agents(
     if role:
         stmt = stmt.where(AgentModel.role == role.upper())
     stmt = stmt.limit(limit)
-    result = await session.execute(stmt)
-    return [_agent_to_read(a) for a in result.scalars().all()]
+    agents = (await session.execute(stmt)).scalars().all()
+    templates = {slug: await get_template(slug, session) for slug in {a.template_slug for a in agents} if slug}
+    rows = []
+    for agent in agents:
+        read = _agent_to_read(agent)
+        read.held_tools = agent_tools(agent, templates.get(agent.template_slug))
+        rows.append(read)
+    return rows
 
 
 async def _record_shipping_agent_run(
@@ -3243,13 +3256,19 @@ async def set_tool_block(name: str, body: ToolBlockRequest) -> dict[str, Any]:
     return {"success": True, "tool": name, "blocked": body.blocked}
 
 
+async def _read_with_tools(agent: AgentModel, session: AsyncSession) -> AgentRead:
+    read = _agent_to_read(agent)
+    read.held_tools = agent_tools(agent, await _template_of(agent, session))
+    return read
+
+
 @router.get("/agents/{agent_id}", response_model=AgentRead)
 async def get_agent(agent_id: str, session: SessionDep) -> AgentRead:
     """Get a specific agent by ID."""
     agent = await _ensure_agent_in_db(agent_id, session)
     if not agent:
         raise HTTPException(status_code=404, detail=f"Agent not found: {agent_id}")
-    return _agent_to_read(agent)
+    return await _read_with_tools(agent, session)
 
 
 @router.get("/agents/{agent_id}/runtime-tools")
@@ -3264,7 +3283,7 @@ async def get_agent_runtime_tools(
     Consumed by the manager-chat capability manifest (Node backend) so the
     agent never describes itself from a hand-written list again.
     """
-    from src.tools.runtime_inventory import effective_chat_tools
+    from src.tools.runtime_inventory import barred_tools, effective_chat_tools
     from src.tools.tool_requests import lent_tools
 
     result = await session.execute(
@@ -3277,8 +3296,13 @@ async def get_agent_runtime_tools(
     if not db_agent:
         raise HTTPException(status_code=404, detail=f"Agent not found: {agent_id}")
 
+    template = await _template_of(db_agent, session)
+    lent = lent_tools(db_agent.metadata_, thread_id)
     tools = effective_chat_tools(
-        [*lent_tools(db_agent.metadata_, thread_id), *(db_agent.allowed_tools or [])], db_agent.role, db_agent.allowed_skills
+        [*lent, *agent_tools(db_agent, template)],
+        db_agent.role,
+        db_agent.allowed_skills,
+        barred=[name for name in barred_tools(template, db_agent.metadata_) if name not in lent],
     )
     return {
         "agent_id": db_agent.id,
@@ -3301,6 +3325,7 @@ async def update_agent(
     if not agent:
         raise HTTPException(status_code=404, detail=f"Agent not found: {agent_id}")
 
+    from_tools_screen = _from_tools_screen(agent, body, body.allowed_skills)
     if body.name is not None:
         agent.name = body.name
     if body.description is not None:
@@ -3314,7 +3339,10 @@ async def update_agent(
     if body.rules is not None:
         agent.rules = body.rules
     if body.allowed_tools is not None:
-        agent.allowed_tools = body.allowed_tools
+        save_tool_list(
+            agent, await _template_of(agent, session), body.allowed_tools,
+            from_tools_screen=from_tools_screen,
+        )
     if body.allowed_skills is not None:
         agent.allowed_skills = body.allowed_skills
     if body.model_policy is not None:
@@ -3361,7 +3389,7 @@ async def update_agent(
     await session.commit()
     await session.refresh(agent)
     logger.info("Agent updated", agent_id=agent_id)
-    return _agent_to_read(agent)
+    return _agent_to_read(agent) if body.allowed_tools is None else await _read_with_tools(agent, session)
 
 
 @router.patch("/agents/{agent_id}/status", response_model=AgentRead)
@@ -3479,6 +3507,7 @@ async def reconcile_agent(
         logger.info("agent_template_update_applied", agent_id=agent_id, **changes)
     else:
         agent.allowed_tools = template.allowed_tools
+        agent.metadata_ = {key: value for key, value in (agent.metadata_ or {}).items() if key != "removed_tools"}
         agent.allowed_skills = template.allowed_skills
         agent.channels = template.channels
         if agent.status == "ACTIVE" and agent.channels:
@@ -3510,7 +3539,7 @@ async def reconcile_agent(
     await session.commit()
     await session.refresh(agent)
     logger.info("Agent reconciled with template", agent_id=agent_id, template=agent.template_slug)
-    return _agent_to_read(agent)
+    return await _read_with_tools(agent, session)
 
 
 @router.get("/team-map", response_model=TeamMapResponse)
@@ -3688,6 +3717,8 @@ async def _build_agent_files_response(
     }, ensure_ascii=False, default=str)
 
     all_tools = get_all_tools()
+    if agent_model:
+        agent_raw["allowed_tools"] = agent_tools(agent_model, template)
     allowed_tool_names = agent_raw.get("allowed_tools") or []
     tools_list: list[dict[str, Any]] = []
     for t in all_tools:
@@ -3708,6 +3739,8 @@ async def _build_agent_files_response(
         "rules": agent_raw.get("rules") or [],
         "skills": agent_raw.get("skills") or [],
         "allowedTools": agent_raw.get("allowed_tools") or [],
+        "ownTools": saved_tool_names(agent_model),
+        "removedTools": removed_tools(getattr(agent_model, "metadata_", None)),
         "allowedSkills": agent_raw.get("allowed_skills") or [],
         "createdBy": agent_raw.get("created_by"),
         "createdAt": agent_raw.get("created_at") or "",
@@ -3786,6 +3819,7 @@ async def save_agent_files(
                 )
 
     if agent_model:
+        from_tools_screen = _from_tools_screen(agent_model, body, body.allowedSkills)
         if body.name is not None:
             agent_model.name = body.name
         if body.description is not None:
@@ -3797,7 +3831,10 @@ async def save_agent_files(
         if body.config is not None:
             agent_model.config = body.config
         if body.allowedTools is not None:
-            agent_model.allowed_tools = body.allowedTools
+            save_tool_list(
+                agent_model, await _template_of(agent_model, session), body.allowedTools,
+                from_tools_screen=from_tools_screen,
+            )
         if body.allowedSkills is not None:
             agent_model.allowed_skills = body.allowedSkills
         if body.allowedChannels is not None:
