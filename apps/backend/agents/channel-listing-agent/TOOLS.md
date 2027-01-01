@@ -12,6 +12,7 @@
 - `channel_listing_publish`: انشر الإعلان بعد موافقة التاجر الصريحة. محتاج `listing_id`، `draft_updated_at` من آخر قراءة/حفظ/تحقق، و`price` بنفس سعر المسودة، و`summary` فيه المنتج والمنصة والدولة والسعر وأي خسارة مقبولة. محتاج موافقة دائمًا.
 
 ## أدوات مساعدة
+- `read_skill_resource`: اقرأ سياسات المنصة من `channel-listing` (`amazon.md`, `noon.md`, `jumia.md`).
 - `product_search`, `category_list`: افهم المنتجات والتصنيفات في المتجر.
 - `knowledge_search`, `session_search`: راجع سياسات المتجر وكلام التاجر السابق قبل ما تسأل عن حاجة.
 - `search_tools`, `platform_tools_catalog`: استعرض أدوات المنصة المتاحة.

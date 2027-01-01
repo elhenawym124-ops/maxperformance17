@@ -1,5 +1,6 @@
 // Pure rule functions for marketplace channel listings. No I/O here.
 const { calculateMarketplaceProfit } = require('./marketplaceHubCalculatorService');
+const { policyIssues } = require('./marketplaceListingPolicy');
 
 const CURRENCY_BY_COUNTRY = { EGY: 'EGP', KSA: 'SAR', UAE: 'AED' };
 
@@ -244,6 +245,10 @@ function validateListing({
       warnings.push({ field: 'pricing', message: err?.message || 'تعذر حساب الربحية' });
     }
   }
+
+  const policy = policyIssues({ platform: plat, draft, images });
+  blockers.push(...policy.blockers);
+  warnings.push(...policy.warnings);
 
   return { blockers, warnings, pricing, resolved };
 }
