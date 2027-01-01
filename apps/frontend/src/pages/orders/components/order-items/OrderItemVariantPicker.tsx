@@ -81,8 +81,8 @@ const VariantField: React.FC<FieldProps> = ({ label, value, options, onPick }) =
 export const OrderItemVariantPicker: React.FC<Props> = ({
   item,
   index,
-  color: written,
-  size,
+  color: writtenColor,
+  size: writtenSize,
   onItemChange,
 }) => {
   const { t } = useTranslation();
@@ -96,10 +96,10 @@ export const OrderItemVariantPicker: React.FC<Props> = ({
 
   const colors = colorOptions(variants);
   // The store writes the size in the color as well when a product only has sizes.
-  const color =
-    colors.length === 0 && sizeOptions(variants).some((option) => option.value === written)
-      ? ""
-      : written;
+  const isSize =
+    colors.length === 0 && sizeOptions(variants).some((option) => option.value === writtenColor);
+  const color = isSize ? "" : writtenColor;
+  const size = writtenSize || (isSize ? writtenColor : "");
   const sizes = sizeOptions(variants, color);
 
   const pick = (nextColor: string, nextSize: string) => {

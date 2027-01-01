@@ -93,8 +93,9 @@ describe("OrderItemVariantPicker", () => {
     (apiClient.get as jest.Mock).mockResolvedValue({
       data: { data: { variants: variants.slice(0, 2).map((v) => ({ ...v, color: null })) } },
     });
-    show({ productColor: "40" });
+    show({ productColor: "40", productSize: "" });
     await waitFor(() => expect(screen.getAllByRole("combobox")).toHaveLength(1));
+    expect(screen.getByRole("combobox")).toHaveValue("40");
     expect(screen.queryByRole("textbox")).toBeNull();
     fireEvent.change(screen.getByRole("combobox"), { target: { value: "41" } });
     expect(line).toMatchObject({ productColor: "", productSize: "41", variantId: "b41" });

@@ -2,7 +2,7 @@
 
 const { getSharedPrismaClient } = require('./sharedDatabase');
 const { computeOrderItemsDiff } = require('../utils/orderDiffHelper');
-const { plain, pickVariant, realColor } = require('../utils/orderVariantText');
+const { plain, pickVariant, realWords } = require('../utils/orderVariantText');
 const orderStockService = require('./orderStockService');
 
 const parseMetadata = (value) => {
@@ -45,12 +45,11 @@ const resolveLines = async (prisma, companyId, oldItems, items) => {
     const asProduct = namedById.get(item.productId);
     const variant = asProduct || namedById.get(asked(item)) || null;
     const product = byId.get(item.productId) || byId.get(variant?.productId) || null;
-    const written = colorOf(item);
-    const size = sizeOf(item);
-    const line = { color: written, productId: product?.id || null, variantId: variant?.id || null, sku: item.productSku || item.sku || null, metadata: parseMetadata(item.metadata) };
-    if (!product || untouched.has(lineKey(line.productId, line.variantId, written, size))) return line;
-    const color = realColor(product.productVariants, written);
-    line.color = color;
+    const written = { color: colorOf(item), size: sizeOf(item) };
+    const line = { ...written, productId: product?.id || null, variantId: variant?.id || null, sku: item.productSku || item.sku || null, metadata: parseMetadata(item.metadata) };
+    if (!product || untouched.has(lineKey(line.productId, line.variantId, written.color, written.size))) return line;
+    const { color, size } = realWords(product.productVariants, written);
+    Object.assign(line, { color, size });
 
     const picked = pickVariant(product.productVariants, { variantId: line.variantId, color, size });
     if (picked?.id !== line.variantId) line.sku = picked?.sku || (picked ? line.sku : null);
@@ -122,7 +121,7 @@ const updateRegularOrderItems = async ({
     await tx.orderItem.deleteMany({ where: { orderId: order.id } });
 
     for (const [index, item] of items.entries()) {
-      const { productId, variantId, color, sku, metadata: itemMetadata } = lines[index];
+      const { productId, variantId, color, size, sku, metadata: itemMetadata } = lines[index];
       saved.push(await tx.orderItem.create({
         data: {
           orderId: order.id,
@@ -133,7 +132,7 @@ const updateRegularOrderItems = async ({
           total: item.total,
           productName: item.productName || item.name || null,
           productColor: color,
-          productSize: sizeOf(item),
+          productSize: size,
           productImage: item.productImage || item.image || item.metadata?.image || null,
           productDetails: item.productDetails || item.details || null,
           productSku: sku,

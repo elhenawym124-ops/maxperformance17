@@ -149,6 +149,11 @@ describe('editing the products', () => {
     const s = await taken({ variants: sizes });
     await edit(s, [{ ...TWO_40, productColor: '40', productSize: '41' }]);
     expect(s.db.items[0]).toMatchObject({ variantId: 'v41', productColor: null, productSize: '41' });
+
+    // The order page sends such a line with the size as its color alone.
+    const t = await taken({ variants: sizes });
+    await edit(t, [{ ...TWO_40, productColor: '40', productSize: '', quantity: 1, total: 150 }]);
+    expect(t.db.items[0]).toMatchObject({ variantId: 'v40', productColor: null, productSize: '40' });
   });
 
   test('one piece less, one piece back', async () => {

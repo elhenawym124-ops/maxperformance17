@@ -38,11 +38,15 @@ const pickVariant = (variants, { variantId = null, color = null, size = null }) 
   return fits.length === 1 ? fits[0] : null;
 };
 
-/** The store writes the size in the color as well when a product only has sizes. That is not a color. */
-const realColor = (variants, color) => {
+/**
+ * The color and size of a line. The store writes the size in the color as well when a product only has
+ * sizes, and the order page then sends it as the color alone.
+ */
+const realWords = (variants, { color, size }) => {
   const known = (variants || []).map(variantColorSize);
-  const isSize = !known.some((variant) => variant.color) && known.some((variant) => variant.size && plain(variant.size) === plain(color));
-  return isSize ? null : color;
+  const isSize = plain(color) && !known.some((variant) => variant.color)
+    && known.some((variant) => plain(variant.size) === plain(color));
+  return isSize ? { color: null, size: size || color } : { color, size };
 };
 
-module.exports = { plain, variantColorSize, pickVariant, realColor };
+module.exports = { plain, variantColorSize, pickVariant, realWords };
