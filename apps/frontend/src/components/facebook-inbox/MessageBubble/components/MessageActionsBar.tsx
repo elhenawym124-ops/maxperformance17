@@ -62,8 +62,8 @@ export const MessageActionsBar: React.FC<MessageActionsBarProps> = ({
         onClick={() => setShowActions((current) => !current)}
         className={`absolute z-20 flex h-7 w-7 sm:h-6 sm:w-6 items-center justify-center rounded-full shadow-md transition-all active:scale-90 ${
           isCustomer
-            ? "-left-8 top-1 sm:-left-7 sm:top-1.5"
-            : "-right-8 top-1 sm:-right-7 sm:top-1.5"
+            ? "-start-8 top-1 sm:-start-7 sm:top-1.5"
+            : "-end-8 top-1 sm:-end-7 sm:top-1.5"
         }`}
         style={{
           background:
@@ -84,9 +84,7 @@ export const MessageActionsBar: React.FC<MessageActionsBarProps> = ({
       {showActions && (
         <div
           className={`absolute z-40 flex items-center gap-1.5 sm:gap-1 rounded-full p-1 shadow-xl border backdrop-blur-md transition-all duration-200 flex-nowrap whitespace-nowrap max-w-[calc(100vw-2.5rem)] ${
-            isCustomer
-              ? "rtl:right-0 ltr:left-0 top-9"
-              : "rtl:left-0 ltr:right-0 top-9"
+            isCustomer ? "end-0 top-9" : "start-0 top-9"
           }`}
           style={{
             background:

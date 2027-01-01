@@ -251,7 +251,7 @@ export const PolarisSidebar: React.FC<PolarisSidebarProps> = ({
       {/* Navigation Sections */}
       <nav
         aria-label={t("sidebar.navigation") || "Navigation"}
-        className="flex-1 overflow-y-auto px-2 pt-2.5 pb-20 space-y-3 scrollbar-thin"
+        className="flex-1 overflow-y-auto polaris-sidebar-scroll px-2 pt-2.5 pb-20 space-y-3"
       >
         {visibleSections.length === 0 ? (
           !isCollapsed ? (

@@ -10,6 +10,26 @@ interface UseFacebookInboxLayoutParams {
   setShowNotes: React.Dispatch<React.SetStateAction<boolean>>;
 }
 
+const LIST_WIDTH_STORAGE_KEY = 'facebookInboxListWidth';
+const PROFILE_WIDTH_STORAGE_KEY = 'facebookInboxProfileWidth';
+const LIST_MIN_WIDTH = 232;
+const LIST_MAX_WIDTH = 420;
+const PROFILE_MIN_WIDTH = 268;
+const PROFILE_MAX_WIDTH = 440;
+
+const readStoredWidth = (key: string, min: number, max: number): number | null => {
+  if (typeof window === 'undefined') return null;
+  try {
+    const raw = window.localStorage.getItem(key);
+    if (!raw) return null;
+    const num = Number(raw);
+    if (!Number.isFinite(num)) return null;
+    return Math.min(max, Math.max(min, Math.round(num)));
+  } catch {
+    return null;
+  }
+};
+
 export function useFacebookInboxLayout({
   selectedConversation,
   selectConversation,
@@ -19,6 +39,13 @@ export function useFacebookInboxLayout({
   const { t } = useTranslation();
 
   const [showSidebar, setShowSidebar] = useState(true);
+  const [isListCollapsedDesktop, setIsListCollapsedDesktop] = useState(false);
+  const [listWidth, setListWidth] = useState<number | null>(() =>
+    readStoredWidth(LIST_WIDTH_STORAGE_KEY, LIST_MIN_WIDTH, LIST_MAX_WIDTH),
+  );
+  const [profileWidth, setProfileWidth] = useState<number | null>(() =>
+    readStoredWidth(PROFILE_WIDTH_STORAGE_KEY, PROFILE_MIN_WIDTH, PROFILE_MAX_WIDTH),
+  );
   const [showProfilePanel, setShowProfilePanel] = useState(false);
   const [showDesktopContextColumn, setShowDesktopContextColumn] = useState<boolean>(() => {
     if (typeof window === 'undefined') return true;
@@ -39,7 +66,7 @@ export function useFacebookInboxLayout({
     typeof window !== 'undefined' ? window.innerWidth < 768 : false,
   );
   const [isWideDesktop, setIsWideDesktop] = useState(() =>
-    typeof window !== 'undefined' ? window.innerWidth >= 1280 : false,
+    typeof window !== 'undefined' ? window.innerWidth >= 1440 : false,
   );
 
   // Resize listener
@@ -48,7 +75,7 @@ export function useFacebookInboxLayout({
 
     const updateViewportMode = () => {
       setIsMobileViewport(window.innerWidth < 768);
-      setIsWideDesktop(window.innerWidth >= 1280);
+      setIsWideDesktop(window.innerWidth >= 1440);
     };
 
     updateViewportMode();
@@ -70,6 +97,44 @@ export function useFacebookInboxLayout({
       // Ignore storage errors
     }
   }, [showDesktopContextColumn]);
+
+  const updateListWidth = useCallback((nextWidth: number | null) => {
+    const clamped =
+      nextWidth === null
+        ? null
+        : Math.min(LIST_MAX_WIDTH, Math.max(LIST_MIN_WIDTH, Math.round(nextWidth)));
+    setListWidth(clamped);
+    try {
+      if (clamped === null) {
+        window.localStorage.removeItem(LIST_WIDTH_STORAGE_KEY);
+      } else {
+        window.localStorage.setItem(LIST_WIDTH_STORAGE_KEY, String(clamped));
+      }
+    } catch {
+      // Ignore storage errors
+    }
+  }, []);
+
+  const updateProfileWidth = useCallback((nextWidth: number | null) => {
+    const clamped =
+      nextWidth === null
+        ? null
+        : Math.min(PROFILE_MAX_WIDTH, Math.max(PROFILE_MIN_WIDTH, Math.round(nextWidth)));
+    setProfileWidth(clamped);
+    try {
+      if (clamped === null) {
+        window.localStorage.removeItem(PROFILE_WIDTH_STORAGE_KEY);
+      } else {
+        window.localStorage.setItem(PROFILE_WIDTH_STORAGE_KEY, String(clamped));
+      }
+    } catch {
+      // Ignore storage errors
+    }
+  }, []);
+
+  const toggleDesktopListCollapsed = useCallback(() => {
+    setIsListCollapsedDesktop((prev) => !prev);
+  }, []);
 
   // Sync body classes for mobile / chat active
   useEffect(() => {
@@ -100,6 +165,7 @@ export function useFacebookInboxLayout({
     if (!selectedConversation) {
       setShowProfilePanel(false);
       setShowNotes(false);
+      setIsListCollapsedDesktop(false);
     }
   }, [selectedConversation, setShowNotes]);
 
@@ -112,20 +178,28 @@ export function useFacebookInboxLayout({
     }
   }, [isMobileViewport, selectedConversation]);
 
+  // In Focus Mode (conversation list collapsed on desktop/laptop >= 1024px),
+  // there is plenty of horizontal room to pin the profile column side-by-side too.
+  const canPinContextPanel =
+    isWideDesktop ||
+    (isListCollapsedDesktop &&
+      typeof window !== 'undefined' &&
+      window.innerWidth >= 1024);
+
   const showPinnedContextPanel = Boolean(
-    selectedConversation && isWideDesktop && showDesktopContextColumn,
+    selectedConversation && canPinContextPanel && showDesktopContextColumn,
   );
-  const shouldCollapseActions = !isWideDesktop || showPinnedContextPanel;
+  const shouldCollapseActions = !canPinContextPanel || showPinnedContextPanel;
   const showProfileOverlay = Boolean(
-    selectedConversation && showProfilePanel && !isWideDesktop,
+    selectedConversation && showProfilePanel && !canPinContextPanel,
   );
   const showNotesOverlay = Boolean(
-    selectedConversation && showNotes && !isWideDesktop,
+    selectedConversation && showNotes && !canPinContextPanel,
   );
-  const isProfilePanelActive = isWideDesktop
+  const isProfilePanelActive = canPinContextPanel
     ? Boolean(showPinnedContextPanel && !showNotes)
     : showProfilePanel;
-  const profilePanelToggleTitle = isWideDesktop
+  const profilePanelToggleTitle = canPinContextPanel
     ? isProfilePanelActive
       ? t('facebookInbox.hideCustomerData')
       : t('facebookInbox.showCustomerData')
@@ -142,7 +216,7 @@ export function useFacebookInboxLayout({
   const handleOpenProfilePanel = useCallback(() => {
     setShowMobileActionMenu(false);
 
-    if (isWideDesktop) {
+    if (canPinContextPanel) {
       setShowProfilePanel(true);
       if (!showDesktopContextColumn || showNotes) {
         setShowDesktopContextColumn(true);
@@ -160,12 +234,12 @@ export function useFacebookInboxLayout({
       }
       return next;
     });
-  }, [isWideDesktop, showDesktopContextColumn, showNotes, setShowNotes]);
+  }, [canPinContextPanel, showDesktopContextColumn, showNotes, setShowNotes]);
 
   const handleToggleNotesPanel = useCallback(() => {
     setShowMobileActionMenu(false);
 
-    if (isWideDesktop) {
+    if (canPinContextPanel) {
       setShowDesktopContextColumn(true);
       setShowNotes((current) => !current);
       setShowProfilePanel(true);
@@ -179,11 +253,17 @@ export function useFacebookInboxLayout({
       }
       return next;
     });
-  }, [isWideDesktop, setShowNotes]);
+  }, [canPinContextPanel, setShowNotes]);
 
   return {
     showSidebar,
     setShowSidebar,
+    isListCollapsedDesktop,
+    toggleDesktopListCollapsed,
+    listWidth,
+    updateListWidth,
+    profileWidth,
+    updateProfileWidth,
     showProfilePanel,
     setShowProfilePanel,
     showDesktopContextColumn,

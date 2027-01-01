@@ -168,7 +168,7 @@ export const FacebookMessageStream: React.FC<FacebookMessageStreamProps> = ({
             <p className="text-sm text-muted-foreground">{t('inbox.noMessages')}</p>
           </div>
         ) : (
-          <div className="space-y-2">
+          <div className="max-w-4xl mx-auto space-y-2">
             {/* Loading older messages indicator */}
             {loadingMessages && hasMore && (
               <div className="flex justify-center p-2">
@@ -217,48 +217,21 @@ export const FacebookMessageStream: React.FC<FacebookMessageStreamProps> = ({
         )}
       </div>
 
-      {/* Bottom composer & AI status banner */}
+      {/* Bottom composer & critical status banners */}
       <div className="flex-shrink-0 mt-auto border-t border-border/50 bg-card/80" style={{ flexShrink: 0, marginTop: 'auto' }}>
-        {(!isAiActive || isMasterAiDisabled) && (
-          <div
-            className={`flex items-center justify-between px-3.5 py-1.5 text-xs border-b backdrop-blur-sm ${
-              isMasterAiDisabled
-                ? 'border-rose-500/25 bg-rose-500/10 text-rose-800 dark:text-rose-200'
-                : 'border-amber-500/20 bg-amber-500/10 text-foreground'
-            }`}
-          >
+        {/* Per-conversation manual/paused state is now actionable right in FacebookChatHeader;
+            keep this bottom banner only for global master AI disabled so laptops keep full chat height. */}
+        {isMasterAiDisabled && (
+          <div className="flex items-center justify-between px-3.5 py-1.5 text-xs border-b border-rose-500/25 bg-rose-500/10 text-rose-800 dark:text-rose-200 backdrop-blur-sm">
             <div className="flex items-center gap-2 min-w-0">
-              <Bot
-                className={`h-4 w-4 flex-shrink-0 ${
-                  isMasterAiDisabled ? 'text-destructive dark:text-rose-400' : 'text-warning'
-                }`}
-              />
+              <Bot className="h-4 w-4 flex-shrink-0 text-destructive dark:text-rose-400" />
               <span className="truncate font-medium">
-                {isMasterAiDisabled
-                  ? t(
-                      'facebookInbox.masterAiDisabledBanner',
-                      'الذكاء الاصطناعي معطل من الإعدادات الرئيسية - لن يقوم الإيجنت بالرد التلقائي. مطلوب رد يدوي على العميل.',
-                    )
-                  : isAiPaused
-                  ? t(
-                      'facebookInbox.aiPausedHandover',
-                      'الذكاء الاصطناعي متوقف مؤقتاً بسبب رد يدوي (تدخل بشري)',
-                    )
-                  : t(
-                      'facebookInbox.aiStoppedManually',
-                      'الذكاء الاصطناعي متوقف عن هذه المحادثة (التحكم يدوي)',
-                    )}
+                {t(
+                  'facebookInbox.masterAiDisabledBanner',
+                  'الذكاء الاصطناعي معطل من الإعدادات الرئيسية - لن يقوم الإيجنت بالرد التلقائي. مطلوب رد يدوي على العميل.',
+                )}
               </span>
             </div>
-            {!isMasterAiDisabled && (
-              <button
-                type="button"
-                onClick={onToggleAi}
-                className="ms-2 px-2.5 py-1 rounded-lg text-xs font-semibold bg-emerald-600 hover:bg-emerald-700 active:scale-[0.97] text-white transition-all flex-shrink-0 shadow-xs cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
-              >
-                {t('facebookInbox.resumeAi', 'تشغيل الرد الآلي')}
-              </button>
-            )}
           </div>
         )}
 

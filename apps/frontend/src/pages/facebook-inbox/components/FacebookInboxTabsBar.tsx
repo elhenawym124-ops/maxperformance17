@@ -61,6 +61,8 @@ export const FacebookInboxTabsBar: React.FC<FacebookInboxTabsBarProps> = ({
         verticalBadge={verticalBadge}
         hasActiveFilters={hasActiveFilters}
         showFilterButton
+        hideSearch
+        hidePriorityButton
       />
     </div>
   );

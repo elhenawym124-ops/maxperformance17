@@ -153,10 +153,31 @@ const ConversationItem: React.FC<ConversationItemProps> = memo(
       });
     };
 
+    const isAiPausedOrDisabled = Boolean(
+      conversation.aiEnabled === false ||
+        (conversation.aiPausedUntil &&
+          new Date(conversation.aiPausedUntil).getTime() > Date.now()),
+    );
+    const isSnoozed = Boolean(
+      conversation.snoozedUntil &&
+        new Date(conversation.snoozedUntil).getTime() > Date.now(),
+    );
+    const isWindowUrgent =
+      isFacebook && !isWindowExpired && remainingHours !== null && remainingHours <= 4;
+    const hasMetaBadges = Boolean(
+      hasFailedDelivery ||
+        (isFacebook && (isWindowExpired || isWindowUrgent)) ||
+        conversation.priority ||
+        conversation.assignedTo ||
+        isAiPausedOrDisabled ||
+        isSnoozed ||
+        conversation.tags.length > 0,
+    );
+
     return (
       <div
         onClick={onClick}
-        className={`p-3 border-b border-border/50 transition-all cursor-pointer group text-start relative select-none ${
+        className={`px-2.5 py-2 border-b border-border/50 transition-all cursor-pointer group text-start relative select-none ${
           isSelected
             ? "bg-primary/10 border-s-2 border-s-primary text-foreground"
             : "hover:bg-muted/40 text-foreground"
@@ -164,7 +185,7 @@ const ConversationItem: React.FC<ConversationItemProps> = memo(
       >
         <div className="flex items-start gap-2.5">
           {/* Avatar Container */}
-          <div className="relative shrink-0">
+          <div className="relative shrink-0 mt-0.5">
             {onToggleSelection && (
               <div
                 className={`absolute inset-0 z-10 flex items-center justify-center rounded-full bg-background/80 backdrop-blur-xs transition-opacity duration-150 ${
@@ -203,116 +224,136 @@ const ConversationItem: React.FC<ConversationItemProps> = memo(
               {conversation.customerName?.charAt(0) || "؟"}
             </div>
 
-            {conversation.platform === "facebook" && (
-              <div className="absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 rounded-full border-2 border-card bg-success" />
+            {isFacebook && !isWindowExpired && (
+              <div
+                className="absolute -bottom-0.5 -end-0.5 w-2.5 h-2.5 rounded-full border-2 border-card bg-success"
+                title={
+                  remainingHours
+                    ? `نافذة الرد مفتوحة — متبقي ${remainingHours} ساعة`
+                    : "نافذة الرد مفتوحة"
+                }
+              />
             )}
           </div>
 
           <div className="flex-1 min-w-0">
-            {conversation.unreadCount > 0 && (
-              <div className="mb-0.5 flex items-center gap-1">
-                <span className="w-1.5 h-1.5 rounded-full bg-primary animate-pulse" />
-                <span className="text-[10px] font-semibold text-primary">
-                  رسائل جديدة
-                </span>
-              </div>
-            )}
-
-            <div className="mb-0.5 flex items-center justify-between gap-2">
+            {/* Row 1: Customer name + company + subtle window hours + time */}
+            <div className="flex items-center justify-between gap-1.5">
               <div className="flex min-w-0 items-center gap-1.5">
-                <h4 className="truncate text-xs font-semibold text-foreground">
+                {conversation.unreadCount > 0 && (
+                  <span
+                    className="w-1.5 h-1.5 rounded-full bg-primary shrink-0"
+                    aria-label="رسائل جديدة"
+                  />
+                )}
+                <h4
+                  className={`truncate text-xs text-foreground ${
+                    conversation.unreadCount > 0 ? "font-bold" : "font-semibold"
+                  }`}
+                >
                   {conversation.customerName}
                 </h4>
                 {showCompany && conversation.companyName && (
                   <CompanyTag name={conversation.companyName} />
                 )}
               </div>
-              <span className="text-[10px] text-muted-foreground font-mono tabular-nums shrink-0">
-                {formatTime(conversation.lastMessageTime)}
-              </span>
+              <div className="flex items-center gap-1.5 shrink-0">
+                {isFacebook && !isWindowExpired && !isWindowUrgent && remainingHours && (
+                  <span
+                    className="text-[10px] font-mono tabular-nums text-emerald-600/80 dark:text-emerald-400/80"
+                    title={`نافذة الرد مفتوحة — متبقي ${remainingHours} ساعة`}
+                  >
+                    {remainingHours}س
+                  </span>
+                )}
+                <span className="text-[10px] text-muted-foreground font-mono tabular-nums">
+                  {formatTime(conversation.lastMessageTime)}
+                </span>
+              </div>
             </div>
 
-            {/* Last message preview */}
-            <p
-              className={`truncate text-[11px] leading-relaxed ${
-                conversation.unreadCount > 0
-                  ? "font-medium text-foreground"
-                  : "text-muted-foreground"
-              }`}
-            >
-              {conversation.lastMessageIsFromCustomer ? "" : "أنت: "}
-              {getConversationPreviewContent(conversation.lastMessage)}
-            </p>
+            {/* Row 2: Last message preview + inline unread count badge */}
+            <div className="mt-0.5 flex items-center justify-between gap-2">
+              <p
+                className={`truncate text-[11px] leading-snug min-w-0 flex-1 ${
+                  conversation.unreadCount > 0
+                    ? "font-medium text-foreground"
+                    : "text-muted-foreground"
+                }`}
+              >
+                {conversation.lastMessageIsFromCustomer ? "" : "أنت: "}
+                {getConversationPreviewContent(conversation.lastMessage)}
+              </p>
 
-            {/* Badges Strip */}
-            <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
               {conversation.unreadCount > 0 && (
-                <span className="inline-flex items-center px-1.5 py-0.2 rounded-full text-[10px] font-bold font-mono tabular-nums bg-primary text-primary-foreground">
+                <span className="inline-flex min-w-[18px] h-[18px] items-center justify-center px-1.5 rounded-full text-[10px] font-bold font-mono tabular-nums bg-primary text-primary-foreground shrink-0">
                   {conversation.unreadCount}
                 </span>
               )}
+            </div>
 
-              {/* Delivery Failure Alert Badge */}
-              {hasFailedDelivery && (
-                <span
-                  className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-semibold bg-destructive/15 text-destructive dark:text-destructive border border-destructive/30"
-                  title={conversation.lastMessageFailureReason || "فشل إرسال رسالة إلى فيسبوك (Meta)"}
-                >
-                  <span className="text-[11px]">⚠️</span>
-                  <span>فشل الإرسال</span>
-                </span>
-              )}
-
-              {/* 24-hour Meta Window Badge */}
-              {isFacebook && (
-                isWindowExpired ? (
+            {/* Row 3 (conditional): Actionable status badges only */}
+            {hasMetaBadges && (
+              <div className="mt-1 flex flex-wrap items-center gap-1">
+                {hasFailedDelivery && (
                   <span
-                    className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-medium bg-muted text-foreground dark:text-muted-foreground border border-border"
-                    title="انتهت نافذة الـ 24 ساعة للرد حسب سياسة ميتا (لا يمكن الرد حالياً)"
+                    className="inline-flex items-center gap-0.5 px-1.5 py-0.2 rounded text-[10px] font-semibold bg-destructive/15 text-destructive border border-destructive/30"
+                    title={conversation.lastMessageFailureReason || "فشل إرسال رسالة إلى فيسبوك (Meta)"}
                   >
-                    <Clock className="w-2.5 h-2.5 text-muted-foreground" />
-                    <span>النافذة مغلقة</span>
+                    <span>⚠️</span>
+                    <span>فشل</span>
                   </span>
-                ) : (
+                )}
+
+                {isFacebook && isWindowExpired && (
                   <span
-                    className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-semibold bg-success/10 text-success dark:text-success border border-success/25"
-                    title="نافذة الرد مفتوحة — يمكنك الرد على هذه المحادثة الآن"
+                    className="inline-flex items-center gap-0.5 px-1.5 py-0.2 rounded text-[10px] font-medium bg-muted text-muted-foreground border border-border/60"
+                    title="انتهت نافذة الـ 24 ساعة للرد حسب سياسة ميتا"
                   >
-                    <span className="w-1.5 h-1.5 rounded-full bg-success animate-pulse" />
-                    <span>متاح الرد {remainingHours ? `(${remainingHours}س)` : ''}</span>
+                    <Clock className="w-2.5 h-2.5" />
+                    <span>مغلقة</span>
                   </span>
-                )
-              )}
+                )}
 
-              {conversation.priority && (
-                <span className="inline-flex items-center p-0.5 rounded text-warning">
-                  <Star className="w-3 h-3 fill-current" />
-                </span>
-              )}
-
-              {conversation.assignedTo && (
-                <span className="inline-flex items-center gap-1 px-1.5 py-0.2 rounded text-[10px] font-medium bg-success/10 text-success dark:text-success border border-success/20">
-                  <UserCheck className="w-2.5 h-2.5" />
-                  <span>معين</span>
-                </span>
-              )}
-
-              {(conversation.aiEnabled === false ||
-                (conversation.aiPausedUntil &&
-                  new Date(conversation.aiPausedUntil).getTime() > Date.now())) && (
-                <span
-                  className="inline-flex items-center gap-1 px-1.5 py-0.2 rounded text-[10px] font-medium bg-warning/10 text-warning dark:text-warning border border-warning/20"
-                  title="الذكاء الاصطناعي متوقف (تدخل بشري)"
-                >
-                  <Bot className="w-2.5 h-2.5" />
-                  <span>تدخل بشري</span>
-                </span>
-              )}
-
-              {conversation.snoozedUntil &&
-                new Date(conversation.snoozedUntil).getTime() > Date.now() && (
+                {isWindowUrgent && (
                   <span
-                    className="inline-flex items-center gap-1 px-1.5 py-0.2 rounded text-[10px] font-medium bg-primary/10 text-primary dark:text-primary border border-primary/20"
+                    className="inline-flex items-center gap-0.5 px-1.5 py-0.2 rounded text-[10px] font-semibold bg-amber-500/15 text-warning dark:text-amber-300 border border-amber-500/30"
+                    title={`نافذة الرد قربت تقفل — متبقي ${remainingHours} ساعة`}
+                  >
+                    <Clock className="w-2.5 h-2.5" />
+                    <span>متبقي {remainingHours}س</span>
+                  </span>
+                )}
+
+                {conversation.priority && (
+                  <span
+                    className="inline-flex items-center p-0.5 rounded text-warning"
+                    title="أولوية"
+                  >
+                    <Star className="w-3 h-3 fill-current" />
+                  </span>
+                )}
+
+                {conversation.assignedTo && (
+                  <span className="inline-flex items-center gap-0.5 px-1.5 py-0.2 rounded text-[10px] font-medium bg-success/10 text-success border border-success/20">
+                    <UserCheck className="w-2.5 h-2.5" />
+                    <span>معين</span>
+                  </span>
+                )}
+
+                {isAiPausedOrDisabled && (
+                  <span
+                    className="inline-flex items-center gap-0.5 px-1.5 py-0.2 rounded text-[10px] font-medium bg-warning/10 text-warning border border-warning/20"
+                    title="الذكاء الاصطناعي متوقف (تدخل بشري)"
+                  >
+                    <Bot className="w-2.5 h-2.5" />
+                    <span>يدوي</span>
+                  </span>
+                )}
+
+                {isSnoozed && (
+                  <span
+                    className="inline-flex items-center gap-0.5 px-1.5 py-0.2 rounded text-[10px] font-medium bg-primary/10 text-primary border border-primary/20"
                     title="محادثة مؤجلة"
                   >
                     <Clock className="w-2.5 h-2.5" />
@@ -320,13 +361,14 @@ const ConversationItem: React.FC<ConversationItemProps> = memo(
                   </span>
                 )}
 
-              {conversation.tags.length > 0 && (
-                <span className="inline-flex items-center gap-1 px-1.5 py-0.2 rounded text-[10px] font-mono tabular-nums bg-muted text-muted-foreground border border-border/50">
-                  <Tag className="w-2.5 h-2.5" />
-                  <span>{conversation.tags.length}</span>
-                </span>
-              )}
-            </div>
+                {conversation.tags.length > 0 && (
+                  <span className="inline-flex items-center gap-0.5 px-1.5 py-0.2 rounded text-[10px] font-mono tabular-nums bg-muted text-muted-foreground border border-border/50">
+                    <Tag className="w-2.5 h-2.5" />
+                    <span>{conversation.tags.length}</span>
+                  </span>
+                )}
+              </div>
+            )}
           </div>
         </div>
       </div>

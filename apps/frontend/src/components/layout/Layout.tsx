@@ -34,6 +34,7 @@ import type { ApiRequestConfig } from "../../services/apiClient";
 import socketService from "../../services/socketService";
 import ActiveUsersMonitor from "../ActiveUsersMonitor";
 import { SidebarSettingsProvider, useSidebarSettings } from "../../contexts/SidebarSettingsContext";
+import { isInboxWorkspaceRoute } from "../../utils/inboxWorkspaceRoute";
 import PageExplanations from "../common/PageExplanations";
 import { useTemplate } from "../../templates/useTemplate";
 import TemplateSlot from "../../templates/TemplateSlot";
@@ -168,6 +169,7 @@ const Layout: React.FC<LayoutProps> = ({ children: page, fullWidth = false }) =>
     const saved = localStorage.getItem("sidebar-collapsed");
     return saved === "true";
   });
+  const [inboxSidebarOverride, setInboxSidebarOverride] = useState<boolean | null>(null);
   const [searchQuery, setSearchQuery] = useState("");
   const [showActiveUsers, setShowActiveUsers] = useState(false);
   const [activeUsersCount, setActiveUsersCount] = useState(0);
@@ -441,7 +443,25 @@ const Layout: React.FC<LayoutProps> = ({ children: page, fullWidth = false }) =>
     });
   };
 
+  // A message page on a laptop starts with the menu folded to leave room for the chat. On a wide
+  // screen it looks like the rest of the site.
+  const isDenseInboxRoute = isInboxWorkspaceRoute(location.pathname) && window.innerWidth < 1600;
+
+  useEffect(() => {
+    if (!isDenseInboxRoute) {
+      setInboxSidebarOverride(null);
+    }
+  }, [isDenseInboxRoute]);
+
+  const effectiveSidebarCollapsed = isDenseInboxRoute
+    ? (inboxSidebarOverride ?? true)
+    : isSidebarCollapsed;
+
   const toggleSidebar = () => {
+    if (isDenseInboxRoute) {
+      setInboxSidebarOverride(!effectiveSidebarCollapsed);
+      return;
+    }
     const nextCollapsed = !isSidebarCollapsed;
     setIsSidebarCollapsed(nextCollapsed);
     localStorage.setItem("sidebar-collapsed", nextCollapsed.toString());
@@ -1272,7 +1292,7 @@ const Layout: React.FC<LayoutProps> = ({ children: page, fullWidth = false }) =>
                 name="sidebar"
                 props={{
                   layout: currentLayout,
-                  isCollapsed: isSidebarCollapsed,
+                  isCollapsed: effectiveSidebarCollapsed,
                   mobileMode: false,
                   toggleSidebar,
                   sections: filteredSections,
@@ -1286,7 +1306,7 @@ const Layout: React.FC<LayoutProps> = ({ children: page, fullWidth = false }) =>
               >
                 <SidebarLayoutFactory
                   layout={currentLayout}
-                  isCollapsed={isSidebarCollapsed}
+                  isCollapsed={effectiveSidebarCollapsed}
                   mobileMode={false}
                   toggleSidebar={toggleSidebar}
                   sections={filteredSections}

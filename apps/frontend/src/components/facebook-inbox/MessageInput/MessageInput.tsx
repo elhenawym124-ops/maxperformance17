@@ -80,7 +80,7 @@ const MessageInput: React.FC<MessageInputProps> = (props) => {
       {/* Main Single-Line Composer Form */}
       <form
         onSubmit={handleSend}
-        className="business-chat-composer-form flex flex-wrap items-end gap-1.5 sm:gap-2 p-2 sm:p-2.5"
+        className="business-chat-composer-form flex flex-wrap sm:flex-nowrap items-end gap-1.5 p-2"
       >
         {/* Hidden File Input */}
         <input
@@ -142,7 +142,7 @@ const MessageInput: React.FC<MessageInputProps> = (props) => {
               props={props}
             />
 
-            <div className="flex min-w-[200px] flex-1 items-end gap-1.5 sm:gap-2">
+            <div className="flex min-w-0 flex-1 items-end gap-1.5">
               <MessageComposerBox
                 message={message}
                 messageInputRef={messageInputRef}

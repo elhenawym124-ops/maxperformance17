@@ -4,6 +4,7 @@ import { Cpu, X } from 'lucide-react';
 import { useAuth } from '../../hooks/useAuthSimple';
 import { shouldUseSuperAdminShell } from '../layout/layoutMode';
 import { MerchantCopilotDrawer } from './MerchantCopilotDrawer';
+import { isInboxWorkspaceRoute } from '../../utils/inboxWorkspaceRoute';
 
 export type CopilotTriggerMode = 'circular' | 'expanded' | 'minimized' | 'hidden';
 
@@ -208,9 +209,10 @@ export const MerchantCopilotHost: React.FC = () => {
     return null;
   }
 
-  // Hide the bottom-end floating trigger on full-screen agent chat workspaces so it never
+  // Hide the bottom-end floating trigger on full-screen chat and message workspaces so it never
   // overlaps the composer submit button (still accessible via Ctrl+J and the top header button).
   const isFullChatWorkspaceRoute =
+    isInboxWorkspaceRoute(location.pathname) ||
     location.pathname.startsWith('/admin/team-room') ||
     location.pathname.startsWith('/super-admin/team-room') ||
     location.pathname.startsWith('/admin/agent-profiles');

@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { X } from 'lucide-react';
 import { NotesPanel } from '@/components/facebook-inbox/NotesPanel/NotesPanel';
@@ -12,6 +12,8 @@ interface FacebookContextDrawerProps {
   openCompanyId?: string | null;
   inboxPath: string;
   showPinnedContextPanel: boolean;
+  customWidth?: number | null;
+  onResizeWidth?: (width: number | null) => void;
   showNotes: boolean;
   onCloseNotes: () => void;
   showNotesOverlay: boolean;
@@ -50,6 +52,8 @@ export const FacebookContextDrawer: React.FC<FacebookContextDrawerProps> = ({
   openCompanyId,
   inboxPath,
   showPinnedContextPanel,
+  customWidth = null,
+  onResizeWidth,
   showNotes,
   onCloseNotes,
   showNotesOverlay,
@@ -83,6 +87,33 @@ export const FacebookContextDrawer: React.FC<FacebookContextDrawerProps> = ({
   onInsertSnippet,
 }) => {
   const { t } = useTranslation();
+  const pinnedRef = useRef<HTMLDivElement | null>(null);
+
+  const handleStartProfileResize = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (!onResizeWidth || !pinnedRef.current) return;
+    e.preventDefault();
+    const startX = e.clientX;
+    const startWidth = pinnedRef.current.getBoundingClientRect().width;
+    const isRtl =
+      typeof document !== 'undefined' &&
+      (document.documentElement.dir === 'rtl' || getComputedStyle(pinnedRef.current).direction === 'rtl');
+
+    document.body.style.cursor = 'col-resize';
+    document.body.style.userSelect = 'none';
+
+    const onMove = (moveEvent: PointerEvent) => {
+      const delta = isRtl ? moveEvent.clientX - startX : startX - moveEvent.clientX;
+      onResizeWidth(startWidth + delta);
+    };
+    const onUp = () => {
+      document.body.style.cursor = '';
+      document.body.style.userSelect = '';
+      window.removeEventListener('pointermove', onMove);
+      window.removeEventListener('pointerup', onUp);
+    };
+    window.addEventListener('pointermove', onMove);
+    window.addEventListener('pointerup', onUp);
+  };
 
   const handleCopyConversationLink = (conversationId: string) => {
     const co = selectedConversation.companyId;
@@ -143,7 +174,7 @@ export const FacebookContextDrawer: React.FC<FacebookContextDrawerProps> = ({
             className="absolute inset-0 z-20 bg-black/10 backdrop-blur-[1px]"
             onClick={onCloseNotes}
           />
-          <div className="absolute inset-y-0 right-0 z-30 w-[85%] sm:max-w-[20rem]">
+          <div className="absolute inset-y-0 end-0 z-30 w-[85%] sm:max-w-[20rem]">
             <NotesPanel
               className="h-full w-full shadow-2xl"
               customerId={selectedConversation.customerId}
@@ -154,44 +185,72 @@ export const FacebookContextDrawer: React.FC<FacebookContextDrawerProps> = ({
         </>
       )}
 
-      {/* Pinned Desktop Context Column */}
-      {showPinnedContextPanel &&
-        (showNotes ? (
-          <NotesPanel
-            className="business-inbox-column--profile business-inbox-column--context h-full border-s border-border/50 bg-card/80 shadow-none"
-            customerId={selectedConversation.customerId}
-            isOpen
-            onClose={onCloseNotes}
-          />
-        ) : (
-          <CustomerProfile
-            className="business-inbox-column--context h-full border-s border-border/50 bg-card/80 shadow-none"
-            compactHeader
-            {...sharedProfileProps}
-          />
-        ))}
+      {/* Pinned Desktop Context Column (with drag-to-resize handle) */}
+      {showPinnedContextPanel && (
+        <div
+          ref={pinnedRef}
+          style={customWidth ? { width: `${customWidth}px` } : undefined}
+          className="business-inbox-column--profile relative h-full shrink-0"
+        >
+          {onResizeWidth && (
+            <div
+              role="separator"
+              aria-orientation="vertical"
+              aria-label="تغيير عرض عمود العميل"
+              title="اسحب لتغيير العرض (ضغطتين لإرجاع الافتراضي)"
+              onPointerDown={handleStartProfileResize}
+              onDoubleClick={() => onResizeWidth(null)}
+              className="hidden md:block absolute inset-y-0 start-0 w-1.5 cursor-col-resize hover:bg-primary/40 active:bg-primary/60 transition-colors z-30"
+            />
+          )}
+          {showNotes ? (
+            <NotesPanel
+              className="business-inbox-column--context h-full w-full! min-w-0! border-0 bg-card/80 shadow-none"
+              customerId={selectedConversation.customerId}
+              isOpen
+              onClose={onCloseNotes}
+            />
+          ) : (
+            <CustomerProfile
+              className="business-inbox-column--context h-full w-full! min-w-0! border-0 bg-card/80 shadow-none"
+              compactHeader
+              {...sharedProfileProps}
+              onSoundToggle={undefined}
+              onNotificationsToggle={undefined}
+            />
+          )}
+        </div>
+      )}
 
-      {/* Mobile/Tablet Profile Overlay */}
+      {/* Mobile/Tablet/Laptop Profile Overlay */}
       {showProfileOverlay && (
         <>
           <div
             className="absolute inset-0 z-20 bg-black/15 backdrop-blur-[1px]"
             onClick={onCloseProfilePanel}
           />
-          <div className="absolute inset-y-0 right-0 z-30 w-[85%] sm:max-w-[22rem] xl:max-w-[23rem]">
-            <button
-              type="button"
-              onClick={onCloseProfilePanel}
-              className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-border/60 bg-background/90 text-foreground hover:bg-muted absolute left-3 top-3 z-40 shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
-              title={t('facebookInbox.closeCustomerData')}
-              aria-label={t('facebookInbox.closeCustomerData')}
-            >
-              <X className="h-4 w-4" />
-            </button>
-            <CustomerProfile
-              className="w-full shadow-2xl"
-              {...sharedProfileProps}
-            />
+          <div className="absolute inset-y-0 end-0 z-30 flex w-[min(88vw,320px)] flex-col bg-card shadow-2xl border-s border-border/60">
+            <div className="flex items-center justify-between gap-2 border-b border-border/50 bg-card px-3 py-2 shrink-0">
+              <span className="truncate text-xs font-bold text-foreground">
+                {selectedConversation.customerName}
+              </span>
+              <button
+                type="button"
+                onClick={onCloseProfilePanel}
+                className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border border-border/60 bg-background text-muted-foreground hover:text-foreground hover:bg-muted transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary cursor-pointer"
+                title={t('facebookInbox.closeCustomerData')}
+                aria-label={t('facebookInbox.closeCustomerData')}
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+            <div className="min-h-0 flex-1 overflow-hidden">
+              <CustomerProfile
+                className="h-full w-full! min-w-0! border-0 shadow-none"
+                compactHeader
+                {...sharedProfileProps}
+              />
+            </div>
           </div>
         </>
       )}

@@ -58,7 +58,7 @@ export const MessageComposerBox: React.FC<MessageComposerBoxProps> = ({
           autoFocus={!isCompactMobile && !disabled}
           rows={1}
           // `!`: the theme rule for .business-chat-input is unlayered and sets its own padding
-          className={`business-chat-input w-full resize-none overflow-y-auto px-3 py-2 text-xs sm:text-sm md:text-base leading-relaxed disabled:opacity-50 ${
+          className={`business-chat-input w-full resize-none overflow-y-auto px-3 py-2 text-xs sm:text-sm leading-snug disabled:opacity-50 ${
             showQuickReplyHint ? "pe-8! max-sm:pe-14!" : "max-sm:pe-9!"
           }`}
           style={{
@@ -102,7 +102,7 @@ export const MessageComposerBox: React.FC<MessageComposerBoxProps> = ({
         <button
           type="submit"
           disabled={!message.trim() || isBusy || uploadingFile || disabled}
-          className="business-chat-send-button business-chip-button relative z-10 flex h-[38px] w-[38px] sm:h-[40px] sm:w-auto flex-shrink-0 items-center justify-center gap-1.5 rounded-xl px-0 sm:px-4 text-sm font-medium disabled:cursor-not-allowed disabled:opacity-50 sm:text-base shadow-sm transition-transform active:scale-95"
+          className="business-chat-send-button business-chip-button relative z-10 flex h-[38px] w-[38px] sm:w-auto flex-shrink-0 items-center justify-center gap-1.5 rounded-xl px-0 sm:px-3.5 text-xs sm:text-sm font-medium disabled:cursor-not-allowed disabled:opacity-50 shadow-sm transition-transform active:scale-95"
           style={{
             background:
               "linear-gradient(135deg, var(--color-primary) 0%, var(--color-secondary) 100%)",
@@ -119,8 +119,8 @@ export const MessageComposerBox: React.FC<MessageComposerBoxProps> = ({
             </>
           ) : (
             <>
-              <PaperAirplaneIcon className="h-4 w-4 sm:h-5 sm:w-5 rtl:-scale-x-100" />
-              <span className="hidden md:inline">إرسال</span>
+              <PaperAirplaneIcon className="h-4 w-4 rtl:-scale-x-100" />
+              <span className="hidden lg:inline">إرسال</span>
             </>
           )}
         </button>
@@ -129,7 +129,7 @@ export const MessageComposerBox: React.FC<MessageComposerBoxProps> = ({
           type="button"
           onClick={onStartVoiceRecording}
           disabled={isBusy || uploadingFile || disabled}
-          className="business-chip-button relative z-10 flex h-[38px] w-[38px] sm:h-[40px] sm:w-[40px] flex-shrink-0 items-center justify-center rounded-xl transition-transform active:scale-95 shadow-sm text-primary hover:bg-primary/20 disabled:opacity-50"
+          className="business-chip-button relative z-10 flex h-[38px] w-[38px] flex-shrink-0 items-center justify-center rounded-xl transition-transform active:scale-95 shadow-sm text-primary hover:bg-primary/20 disabled:opacity-50"
           style={{
             background:
               "color-mix(in srgb, var(--color-primary, #3b82f6) 12%, transparent)",
@@ -137,7 +137,7 @@ export const MessageComposerBox: React.FC<MessageComposerBoxProps> = ({
           title="تسجيل رسالة صوتية"
           aria-label="تسجيل رسالة صوتية"
         >
-          <Mic className="h-4 w-4 sm:h-5 sm:w-5 text-primary" />
+          <Mic className="h-4 w-4 text-primary" />
         </button>
       )}
     </>

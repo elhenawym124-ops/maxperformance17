@@ -8,7 +8,6 @@ import { useInboxConversations } from '@/hooks/inbox/useInboxConversations';
 import { getInboxCustomerAvatarUrl } from '@/utils/imageUrl';
 import type { InboxConversation } from '@/types/inbox.types';
 import type { FacebookInboxProps } from './types/facebookInboxTypes';
-import FacebookInboxTabsBar from './components/FacebookInboxTabsBar';
 import FacebookConversationSidebar from './components/FacebookConversationSidebar';
 import FacebookChatHeader from './components/FacebookChatHeader';
 import FacebookMessageStream from './components/FacebookMessageStream';
@@ -191,29 +190,28 @@ const FacebookInboxInner: React.FC<FacebookInboxInnerProps> = ({
     >
       <FacebookInboxConnectionBanner />
 
-      <FacebookInboxTabsBar
-        hasSelectedConversation={Boolean(selectedConversation)}
-        activeTab={inboxData.activeTab}
-        onTabChange={inboxData.setActiveTab}
-        counts={inboxData.tabCounts}
-        onSearch={inboxData.setSearchQuery}
-        onToggleFilters={() => modals.setShowFilters(!modals.showFilters)}
-        onShowStats={() => modals.setShowStats(true)}
-        filters={inboxData.filters}
-        setFilters={inboxData.setFilters}
-        priorityCount={inboxData.priorityCount}
-        verticalBadge={{ label: capabilities.specialtyLabel, className: capabilities.badgeClassName }}
-      />
-
       <div
         className="business-inbox-stage flex-1 h-full min-h-0 relative overflow-hidden flex flex-col md:flex-row"
         style={{ height: '100%', minHeight: 0, flex: '1 1 0%' }}
       >
         <FacebookConversationSidebar
           showSidebar={layout.showSidebar}
+          isCollapsedDesktop={layout.isListCollapsedDesktop}
+          customWidth={layout.listWidth}
+          onResizeWidth={layout.updateListWidth}
           work={work}
           missingCompanies={missingCompanies}
           showCompany={showCompany}
+          activeTab={inboxData.activeTab}
+          onTabChange={inboxData.setActiveTab}
+          tabCounts={inboxData.tabCounts}
+          onToggleFilters={() => modals.setShowFilters(!modals.showFilters)}
+          onShowStats={() => modals.setShowStats(true)}
+          verticalBadge={{ label: capabilities.specialtyLabel, className: capabilities.badgeClassName }}
+          soundEnabled={socketData.soundEnabled}
+          notificationsEnabled={socketData.notificationsEnabled}
+          onSoundToggle={() => socketData.setSoundEnabled(!socketData.soundEnabled)}
+          onNotificationsToggle={() => socketData.setNotificationsEnabled(!socketData.notificationsEnabled)}
           selectedIds={selectedIds}
           clearSelection={clearSelection}
           onBulkMarkDone={actions.handleBulkMarkDone}
@@ -234,6 +232,7 @@ const FacebookInboxInner: React.FC<FacebookInboxInnerProps> = ({
           hasMoreConversations={hasMoreConversations}
           onLoadMoreConversations={loadMoreConversations}
           searchQuery={inboxData.searchQuery}
+          onSearch={inboxData.setSearchQuery}
         />
 
         <div
@@ -247,9 +246,12 @@ const FacebookInboxInner: React.FC<FacebookInboxInnerProps> = ({
                 showCompany={showCompany}
                 selectedConversationAvatarUrl={selectedConversationAvatarUrl}
                 onBackToConversationList={layout.handleBackToConversationList}
+                isListCollapsedDesktop={layout.isListCollapsedDesktop}
+                onToggleListCollapsed={layout.toggleDesktopListCollapsed}
                 isMobileViewport={layout.isMobileViewport}
                 isWideDesktop={layout.isWideDesktop}
                 shouldCollapseActions={layout.shouldCollapseActions}
+                showPinnedContextPanel={layout.showPinnedContextPanel}
                 isAiActive={actions.isAiActive}
                 isMasterAiDisabled={actions.isMasterAiDisabled}
                 aiStatusReason={actions.aiStatusReason}
@@ -331,6 +333,8 @@ const FacebookInboxInner: React.FC<FacebookInboxInnerProps> = ({
             openCompanyId={work.openId}
             inboxPath={inboxPath}
             showPinnedContextPanel={layout.showPinnedContextPanel}
+            customWidth={layout.profileWidth}
+            onResizeWidth={layout.updateProfileWidth}
             showNotes={modals.showNotes}
             onCloseNotes={() => modals.setShowNotes(false)}
             showNotesOverlay={layout.showNotesOverlay}

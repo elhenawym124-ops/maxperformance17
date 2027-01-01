@@ -30,6 +30,8 @@ interface InboxTabsProps {
   verticalBadge?: InboxVerticalBadge;
   hasActiveFilters?: boolean;
   showFilterButton?: boolean;
+  hideSearch?: boolean;
+  hidePriorityButton?: boolean;
 }
 
 const InboxTabs: React.FC<InboxTabsProps> = ({
@@ -45,6 +47,8 @@ const InboxTabs: React.FC<InboxTabsProps> = ({
   verticalBadge,
   hasActiveFilters = false,
   showFilterButton = false,
+  hideSearch = false,
+  hidePriorityButton = false,
 }) => {
   const { t } = useTranslation();
 
@@ -92,11 +96,11 @@ const InboxTabs: React.FC<InboxTabsProps> = ({
   ];
 
   const iconBtnBase =
-    "relative inline-flex h-8 items-center justify-center gap-1 rounded-lg border px-2 text-xs font-medium transition-all active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-1 cursor-pointer";
+    "relative inline-flex h-7 items-center justify-center gap-1 rounded-lg border px-2 text-xs font-medium transition-all active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-1 cursor-pointer";
 
   return (
-    <div className="border-b border-border/50 bg-card/80 px-3 sm:px-4 py-2 text-foreground">
-      <div className="flex items-center justify-between gap-2.5">
+    <div className="border-b border-border/50 bg-card/80 px-2.5 sm:px-3.5 py-1.5 text-foreground">
+      <div className="flex items-center justify-between gap-2">
         {/* Scrollable Tabs */}
         <div className="flex items-center gap-1 overflow-x-auto py-0.5 no-scrollbar flex-1 min-w-0">
           {tabs.map((tab) => {
@@ -105,8 +109,9 @@ const InboxTabs: React.FC<InboxTabsProps> = ({
               <button
                 key={tab.id}
                 type="button"
+                data-active={isActive ? "true" : "false"}
                 onClick={() => onTabChange(tab.id)}
-                className={`flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 text-xs font-medium rounded-lg whitespace-nowrap transition-all active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary cursor-pointer ${
+                className={`flex items-center gap-1.5 px-2.5 py-1 text-xs font-medium rounded-lg whitespace-nowrap transition-all active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary cursor-pointer ${
                   isActive
                     ? "bg-primary text-primary-foreground shadow-xs font-semibold"
                     : "text-muted-foreground hover:text-foreground hover:bg-muted/40"
@@ -140,7 +145,7 @@ const InboxTabs: React.FC<InboxTabsProps> = ({
         <div className="flex items-center gap-1.5 shrink-0">
           {verticalBadge?.label && (
             <span
-              className={`hidden lg:inline-flex items-center rounded-full border px-2.5 py-0.5 text-[11px] font-medium whitespace-nowrap ${
+              className={`hidden xl:inline-flex items-center rounded-full border px-2 py-0.5 text-[11px] font-medium whitespace-nowrap ${
                 verticalBadge.className ||
                 "bg-muted/60 text-muted-foreground border-border/50"
               }`}
@@ -149,18 +154,20 @@ const InboxTabs: React.FC<InboxTabsProps> = ({
             </span>
           )}
 
-          {/* Inline Quick Search */}
-          <div className="hidden sm:flex items-center relative w-44 md:w-48 shrink-0">
-            <Search className="absolute start-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-muted-foreground pointer-events-none" />
-            <input
-              type="text"
-              placeholder={String(t("inbox.searchPlaceholder", "بحث..."))}
-              onChange={(e) => onSearch(e.target.value)}
-              className="w-full h-8 bg-background border border-border/60 rounded-lg ps-8 pe-2.5 text-xs text-foreground placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary transition-all"
-            />
-          </div>
+          {/* Inline Quick Search (shown when caller does not render search inside the list sidebar) */}
+          {!hideSearch && (
+            <div className="hidden sm:flex items-center relative w-44 md:w-48 shrink-0">
+              <Search className="absolute start-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-muted-foreground pointer-events-none" />
+              <input
+                type="text"
+                placeholder={String(t("inbox.searchPlaceholder", "بحث..."))}
+                onChange={(e) => onSearch(e.target.value)}
+                className="w-full h-7 bg-background border border-border/60 rounded-lg ps-8 pe-2.5 text-xs text-foreground placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary transition-all"
+              />
+            </div>
+          )}
 
-          {onTogglePriority && (
+          {!hidePriorityButton && onTogglePriority && (
             <button
               type="button"
               onClick={onTogglePriority}
@@ -192,7 +199,7 @@ const InboxTabs: React.FC<InboxTabsProps> = ({
               onClick={onToggleFilters}
               aria-label={String(t("inbox.filters", "الفلاتر"))}
               title={String(t("inbox.filters", "الفلاتر"))}
-              className={`${iconBtnBase} w-8 px-0 ${
+              className={`${iconBtnBase} w-7 px-0 ${
                 hasActiveFilters
                   ? "border-primary/40 bg-primary/10 text-primary"
                   : "border-border/60 bg-background text-muted-foreground hover:text-foreground hover:bg-muted/40"
@@ -211,7 +218,7 @@ const InboxTabs: React.FC<InboxTabsProps> = ({
               onClick={onShowStats}
               aria-label={String(t("inbox.stats", "الإحصائيات"))}
               title={String(t("inbox.stats", "الإحصائيات"))}
-              className={`${iconBtnBase} w-8 px-0 border-border/60 bg-background text-muted-foreground hover:text-foreground hover:bg-muted/40`}
+              className={`${iconBtnBase} w-7 px-0 border-border/60 bg-background text-muted-foreground hover:text-foreground hover:bg-muted/40`}
             >
               <BarChart3 className="w-3.5 h-3.5" />
             </button>

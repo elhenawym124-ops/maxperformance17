@@ -23,6 +23,9 @@ export function useMessageInputController(props: MessageInputProps) {
     onDraftMessageHandled,
     onSendQuickReply,
     disabled = false,
+    onOpenTextGallery,
+    onOpenImageGallery,
+    onOpenProductPicker,
     onOpenOrder,
     onOpenServiceOrder,
     onOpenTasks,
@@ -47,7 +50,10 @@ export function useMessageInputController(props: MessageInputProps) {
   const desktopExtraToolsRef = useRef<HTMLDivElement>(null);
 
   const hasExtraTools = Boolean(
-    onOpenOrder ||
+    onOpenTextGallery ||
+      onOpenImageGallery ||
+      onOpenProductPicker ||
+      onOpenOrder ||
       onOpenServiceOrder ||
       onOpenTasks ||
       onOpenInteractive ||
@@ -254,7 +260,7 @@ export function useMessageInputController(props: MessageInputProps) {
       setShowMobileTools(false);
       setShowEmojiPicker(false);
       if (messageInputRef.current) {
-        messageInputRef.current.style.height = "auto";
+        messageInputRef.current.style.height = "38px";
       }
       if (!isCompactMobile) {
         setTimeout(() => {

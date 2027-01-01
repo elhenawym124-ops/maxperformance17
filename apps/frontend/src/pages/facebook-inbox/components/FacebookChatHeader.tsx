@@ -8,6 +8,8 @@ import {
   Copy,
   ExternalLink,
   MoreHorizontal,
+  PanelLeftClose,
+  PanelLeftOpen,
   PanelRightClose,
   PanelRightOpen,
   StickyNote,
@@ -32,9 +34,12 @@ interface FacebookChatHeaderProps {
   showCompany?: boolean;
   selectedConversationAvatarUrl: string | null;
   onBackToConversationList: () => void;
+  isListCollapsedDesktop?: boolean;
+  onToggleListCollapsed?: () => void;
   isMobileViewport: boolean;
   isWideDesktop: boolean;
   shouldCollapseActions: boolean;
+  showPinnedContextPanel?: boolean;
   isAiActive: boolean;
   isMasterAiDisabled?: boolean;
   aiStatusReason?: string;
@@ -66,8 +71,11 @@ export const FacebookChatHeader: React.FC<FacebookChatHeaderProps> = ({
   showCompany,
   selectedConversationAvatarUrl,
   onBackToConversationList,
+  isListCollapsedDesktop = false,
+  onToggleListCollapsed,
   isMobileViewport,
   shouldCollapseActions,
+  showPinnedContextPanel = false,
   isAiActive,
   isMasterAiDisabled = false,
   aiStatusReason,
@@ -205,7 +213,7 @@ export const FacebookChatHeader: React.FC<FacebookChatHeaderProps> = ({
   };
 
   return (
-    <div className="business-inbox-header business-inbox-chat-header border-b border-border/50 bg-card/80 px-2.5 py-2 sm:px-3.5 sm:py-2.5">
+    <div className="business-inbox-header business-inbox-chat-header border-b border-border/50 bg-card/80 px-2.5 py-1.5 sm:px-3 sm:py-2">
       <div className="business-inbox-header-row business-inbox-chat-header-row flex items-center justify-between gap-2">
         {/* Mobile back button */}
         <button
@@ -217,6 +225,36 @@ export const FacebookChatHeader: React.FC<FacebookChatHeaderProps> = ({
         >
           <ArrowRight className="h-4 w-4" />
         </button>
+
+        {/* Desktop Focus Mode toggle (collapse/expand conversation list) */}
+        {onToggleListCollapsed && (
+          <button
+            type="button"
+            onClick={onToggleListCollapsed}
+            className={`hidden md:inline-flex ${iconBtnCls} shrink-0 ${
+              isListCollapsedDesktop
+                ? 'border-primary/40 bg-primary/10 text-primary'
+                : ''
+            }`}
+            title={
+              isListCollapsedDesktop
+                ? 'إظهار قائمة المحادثات'
+                : 'إخفاء قائمة المحادثات (وضع التركيز)'
+            }
+            aria-label={
+              isListCollapsedDesktop
+                ? 'إظهار قائمة المحادثات'
+                : 'إخفاء قائمة المحادثات (وضع التركيز)'
+            }
+            aria-pressed={isListCollapsedDesktop}
+          >
+            {isListCollapsedDesktop ? (
+              <PanelRightOpen className="h-4 w-4" />
+            ) : (
+              <PanelRightClose className="h-4 w-4" />
+            )}
+          </button>
+        )}
 
         {/* Customer Identity */}
         <div className="business-inbox-chat-identity flex min-w-0 flex-1 items-center gap-2.5">
@@ -241,7 +279,7 @@ export const FacebookChatHeader: React.FC<FacebookChatHeaderProps> = ({
 
           <div className="min-w-0 flex-1">
             <div className="flex items-center gap-1.5 flex-wrap">
-              <h2 className="truncate text-sm sm:text-base font-semibold leading-tight text-foreground">
+              <h2 className="truncate text-sm font-semibold leading-tight text-foreground max-w-[160px] sm:max-w-[220px]">
                 {selectedConversation.customerName}
               </h2>
               {showCompany && selectedConversation.companyName && (
@@ -252,19 +290,21 @@ export const FacebookChatHeader: React.FC<FacebookChatHeaderProps> = ({
               {isFacebook && (
                 isWindowExpired ? (
                   <span
-                    className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium bg-zinc-500/10 text-zinc-600 dark:text-zinc-400 border border-zinc-500/20"
+                    className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full text-[10.5px] font-medium whitespace-nowrap bg-zinc-500/10 text-zinc-600 dark:text-zinc-400 border border-zinc-500/20"
                     title="انتهت نافذة الـ 24 ساعة للرد حسب سياسة ميتا - لا يمكن إرسال رسائل جديدة"
                   >
                     <span className="w-1.5 h-1.5 rounded-full bg-zinc-400" />
-                    <span>النافذة مغلقة {hoursSinceExpiration > 0 ? `(من ${hoursSinceExpiration}س)` : ''}</span>
+                    <span>مغلقة {hoursSinceExpiration > 0 ? `(${hoursSinceExpiration}س)` : ''}</span>
                   </span>
                 ) : (
                   <span
-                    className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-500/15 text-success dark:text-emerald-300 border border-emerald-500/25"
+                    className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full text-[10.5px] font-semibold whitespace-nowrap bg-emerald-500/15 text-success dark:text-emerald-300 border border-emerald-500/25"
                     title="نافذة الرد متاحة - يمكنك الرد على هذه المحادثة الآن"
                   >
                     <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
-                    <span>متاح الرد {remainingHours ? `(متبقي ${remainingHours}س)` : ''}</span>
+                    <span>
+                      متاح الرد{remainingHours ? ` (${remainingHours}س)` : ''}
+                    </span>
                   </span>
                 )
               )}
@@ -272,44 +312,50 @@ export const FacebookChatHeader: React.FC<FacebookChatHeaderProps> = ({
               {/* Hierarchical AI Status Indicator Pill */}
               {isMasterAiDisabled ? (
                 <span
-                  className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-rose-500/15 text-destructive dark:text-rose-300 border border-rose-500/30"
+                  className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full text-[10.5px] font-semibold whitespace-nowrap bg-rose-500/15 text-destructive dark:text-rose-300 border border-rose-500/30"
                   title={t('facebookInbox.masterAiDisabledTooltip', 'الذكاء الاصطناعي معطل من الإعدادات الرئيسية - مطلوب رد يدوي من الموظف')}
                 >
-                  <Bot className="w-3 h-3 text-destructive dark:text-rose-400" />
-                  <span>{t('facebookInbox.masterAiDisabledBadge', 'معطل رئيسياً (يدوي)')}</span>
+                  <Bot className="w-3 h-3 text-destructive dark:text-rose-400 shrink-0" />
+                  <span className="hidden xl:inline">{t('facebookInbox.masterAiDisabledBadge', 'معطل رئيسياً (يدوي)')}</span>
+                  <span className="xl:hidden">يدوي</span>
                 </span>
               ) : isAiActive ? (
                 <span
-                  className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-indigo-500/15 text-indigo-700 dark:text-indigo-300 border border-indigo-500/30"
+                  className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full text-[10.5px] font-semibold whitespace-nowrap bg-indigo-500/15 text-indigo-700 dark:text-indigo-300 border border-indigo-500/30"
                   title={t('facebookInbox.effectiveAiActiveTooltip', 'الرد الذكي مفعّل - الإيجنت يتولى الرد التلقائي')}
                 >
-                  <Bot className="w-3 h-3 text-indigo-600 dark:text-indigo-400" />
-                  <span>{t('facebookInbox.effectiveAiActiveBadge', 'الرد الذكي مفعّل')}</span>
+                  <Bot className="w-3 h-3 text-indigo-600 dark:text-indigo-400 shrink-0" />
+                  <span className="hidden xl:inline">{t('facebookInbox.effectiveAiActiveBadge', 'الرد الذكي مفعّل')}</span>
+                  <span className="xl:hidden">AI</span>
                 </span>
               ) : (
-                <span
-                  className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium bg-amber-500/15 text-warning dark:text-amber-300 border border-amber-500/30"
-                  title={t('facebookInbox.conversationAiPausedTooltip', 'تم إيقاف الرد الذكي لهذه المحادثة (تدخل بشري)')}
+                <button
+                  type="button"
+                  onClick={onToggleAi}
+                  className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10.5px] font-semibold whitespace-nowrap bg-amber-500/15 hover:bg-amber-500/25 text-warning dark:text-amber-300 border border-amber-500/35 transition-colors active:scale-[0.97] cursor-pointer"
+                  title={t('facebookInbox.startAiTooltip', 'الذكاء الاصطناعي متوقف (تدخل بشري) - اضغط لإعادة تشغيل الرد الآلي')}
                 >
-                  <Bot className="w-3 h-3 text-warning dark:text-amber-400" />
+                  <Bot className="w-3 h-3 text-warning dark:text-amber-400 shrink-0" />
                   <span>{t('facebookInbox.conversationAiPausedBadge', 'تحكم يدوي')}</span>
-                </span>
+                  <span className="text-emerald-700 dark:text-emerald-300 font-bold">· تشغيل</span>
+                </button>
               )}
 
               {/* Failed message notice in header */}
               {hasFailedDelivery && (
                 <span
-                  className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-bold bg-destructive/15 text-destructive border border-destructive/30"
+                  className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full text-[10.5px] font-bold whitespace-nowrap bg-destructive/15 text-destructive border border-destructive/30"
                   title={selectedConversation.lastMessageFailureReason || "فشل إرسال رسالة إلى فيسبوك (Meta)"}
                 >
                   <span>⚠️</span>
-                  <span>فشل إرسال رسالة لميتا</span>
+                  <span className="hidden xl:inline">فشل إرسال رسالة لميتا</span>
+                  <span className="xl:hidden">فشل الإرسال</span>
                 </span>
               )}
             </div>
 
             {selectedConversation.pageName && (
-              <p className="truncate text-[11px] text-muted-foreground mt-0.5">
+              <p className="truncate text-[11px] text-muted-foreground leading-tight mt-0.5">
                 {selectedConversation.pageName}
               </p>
             )}
@@ -358,16 +404,18 @@ export const FacebookChatHeader: React.FC<FacebookChatHeaderProps> = ({
             <>
               {renderAiToggleButton()}
 
-              <button
-                type="button"
-                onClick={handlePrimaryClick}
-                className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-primary/30 bg-primary/10 px-2 text-xs font-semibold text-primary hover:bg-primary/15 transition-all active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary cursor-pointer"
-                title={resolvedPrimaryAction.label}
-                aria-label={resolvedPrimaryAction.label}
-              >
-                {renderVerticalActionIcon(resolvedPrimaryAction.id, 'h-3.5 w-3.5')}
-                <span className="hidden 2xl:inline">{resolvedPrimaryAction.label}</span>
-              </button>
+              {!showPinnedContextPanel && (
+                <button
+                  type="button"
+                  onClick={handlePrimaryClick}
+                  className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-primary/30 bg-primary/10 px-2 text-xs font-semibold text-primary hover:bg-primary/15 transition-all active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary cursor-pointer"
+                  title={resolvedPrimaryAction.label}
+                  aria-label={resolvedPrimaryAction.label}
+                >
+                  {renderVerticalActionIcon(resolvedPrimaryAction.id, 'h-3.5 w-3.5')}
+                  <span className="hidden 2xl:inline">{resolvedPrimaryAction.label}</span>
+                </button>
+              )}
 
               <ConversationActionsBar
                 isPriority={selectedConversation.priority}
@@ -389,9 +437,9 @@ export const FacebookChatHeader: React.FC<FacebookChatHeaderProps> = ({
                 aria-pressed={isProfilePanelActive}
               >
                 {isProfilePanelActive ? (
-                  <PanelRightClose className="h-4 w-4" />
+                  <PanelLeftClose className="h-4 w-4" />
                 ) : (
-                  <PanelRightOpen className="h-4 w-4" />
+                  <PanelLeftOpen className="h-4 w-4" />
                 )}
               </button>
 
@@ -457,9 +505,9 @@ export const FacebookChatHeader: React.FC<FacebookChatHeaderProps> = ({
                 aria-pressed={isProfilePanelActive}
               >
                 {isProfilePanelActive ? (
-                  <PanelRightClose className="h-4 w-4" />
+                  <PanelLeftClose className="h-4 w-4" />
                 ) : (
-                  <PanelRightOpen className="h-4 w-4" />
+                  <PanelLeftOpen className="h-4 w-4" />
                 )}
               </button>
 

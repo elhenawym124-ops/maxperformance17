@@ -66,6 +66,27 @@ export const DesktopToolsRow: React.FC<DesktopToolsRowProps> = ({
 
   const extraActionItems = [
     {
+      show: Boolean(onOpenTextGallery),
+      label: "حافظة النصوص المحفوظة",
+      icon: DocumentTextIcon,
+      color: "text-primary",
+      action: onOpenTextGallery,
+    },
+    {
+      show: Boolean(onOpenImageGallery),
+      label: "حافظة الصور المحفوظة",
+      icon: PhotoIcon,
+      color: "text-sky-500",
+      action: onOpenImageGallery,
+    },
+    {
+      show: Boolean(onOpenProductPicker),
+      label: "اختيار منتج من المتجر",
+      icon: ShoppingBagIcon,
+      color: "text-indigo-500",
+      action: onOpenProductPicker,
+    },
+    {
       show: Boolean(onOpenOrder),
       label: "إنشاء طلب سريع",
       icon: ShoppingCartIcon,
@@ -137,8 +158,11 @@ export const DesktopToolsRow: React.FC<DesktopToolsRowProps> = ({
     },
   ];
 
+  const toolBtnCls =
+    "business-icon-button inline-flex h-8 w-8 items-center justify-center rounded-lg p-0 transition-colors disabled:opacity-50 cursor-pointer";
+
   return (
-    <div className="hidden sm:flex flex-shrink-0 items-center gap-1 sm:gap-1.5 business-chat-composer-tools">
+    <div className="hidden sm:flex flex-shrink-0 items-center gap-1 business-chat-composer-tools">
       {/* File Upload */}
       {onSendFile && (
         <div className="relative flex-shrink-0">
@@ -146,81 +170,50 @@ export const DesktopToolsRow: React.FC<DesktopToolsRowProps> = ({
             type="button"
             onClick={() => fileInputRef.current?.click()}
             disabled={uploadingFile}
-            className="business-icon-button rounded-xl p-1.5 transition-colors disabled:opacity-50 sm:p-2"
+            className={toolBtnCls}
             title="إرفاق ملف"
             aria-label="إرفاق ملف"
           >
             {uploadingFile ? (
               <div
-                className="h-4 w-4 animate-spin rounded-full border-2 border-t-transparent sm:h-5 sm:w-5"
+                className="h-4 w-4 animate-spin rounded-full border-2 border-t-transparent"
                 style={{
                   borderColor: "var(--color-primary)",
                   borderTopColor: "transparent",
                 }}
               />
             ) : (
-              <PaperClipIcon className="h-4 w-4 sm:h-5 sm:w-5" />
+              <PaperClipIcon className="h-[18px] w-[18px]" />
             )}
           </button>
         </div>
       )}
 
-      {/* Text Gallery Button */}
-      {onOpenTextGallery && (
-        <div className="relative flex-shrink-0">
-          <button
-            type="button"
-            onClick={onOpenTextGallery}
-            className="business-icon-button rounded-xl p-1.5 transition-colors sm:p-2"
-            title="حافظة النصوص المحفوظة"
-            aria-label="حافظة النصوص المحفوظة"
-          >
-            <DocumentTextIcon className="h-4 w-4 sm:h-5 sm:w-5" />
-          </button>
-        </div>
-      )}
-
-      {/* Image Gallery Button */}
+      {/* Image Gallery & Product Picker surfaced inline only on very wide screens; always available in (+) */}
       {onOpenImageGallery && (
-        <div className="relative flex-shrink-0">
+        <div className="relative hidden 2xl:block flex-shrink-0">
           <button
             type="button"
             onClick={onOpenImageGallery}
-            className="business-icon-button rounded-xl p-1.5 transition-colors sm:p-2"
+            className={toolBtnCls}
             title="حافظة الصور المحفوظة"
             aria-label="حافظة الصور المحفوظة"
           >
-            <PhotoIcon className="h-4 w-4 sm:h-5 sm:w-5" />
+            <PhotoIcon className="h-[18px] w-[18px]" />
           </button>
         </div>
       )}
 
-      {/* Product Picker Button */}
       {onOpenProductPicker && (
-        <div className="relative flex-shrink-0">
+        <div className="relative hidden 2xl:block flex-shrink-0">
           <button
             type="button"
             onClick={onOpenProductPicker}
-            className="business-icon-button rounded-xl p-1.5 transition-colors sm:p-2"
+            className={toolBtnCls}
             title="اختيار منتج من المتجر"
             aria-label="اختيار منتج من المتجر"
           >
-            <ShoppingBagIcon className="h-4 w-4 sm:h-5 sm:w-5" />
-          </button>
-        </div>
-      )}
-
-      {/* Quick Order Button (Direct Access) */}
-      {onOpenOrder && (
-        <div className="relative flex-shrink-0">
-          <button
-            type="button"
-            onClick={onOpenOrder}
-            className="business-icon-button rounded-xl p-1.5 transition-colors sm:p-2 text-success dark:text-success hover:text-success hover:bg-success/10"
-            title="إنشاء طلب سريع (أوردر)"
-            aria-label="إنشاء طلب سريع"
-          >
-            <ShoppingCartIcon className="h-4 w-4 sm:h-5 sm:w-5" />
+            <ShoppingBagIcon className="h-[18px] w-[18px]" />
           </button>
         </div>
       )}
@@ -238,13 +231,13 @@ export const DesktopToolsRow: React.FC<DesktopToolsRowProps> = ({
               return nextState;
             });
           }}
-          className={`business-icon-button rounded-xl p-1.5 transition-colors sm:p-2 ${
+          className={`${toolBtnCls} ${
             showQuickReplies ? "text-primary bg-primary/10 border-primary/30" : ""
           }`}
           title="الردود السريعة (/)"
           aria-label="الردود السريعة"
         >
-          <BoltIcon className="h-4 w-4 sm:h-5 sm:w-5" />
+          <BoltIcon className="h-[18px] w-[18px]" />
         </button>
       </div>
 
@@ -253,28 +246,28 @@ export const DesktopToolsRow: React.FC<DesktopToolsRowProps> = ({
         <button
           type="button"
           onClick={() => setShowEmojiPicker(!showEmojiPicker)}
-          className="business-icon-button rounded-xl p-1.5 transition-colors sm:p-2"
+          className={toolBtnCls}
           title="إيموجي"
           aria-label="إيموجي"
         >
-          <FaceSmileIcon className="h-4 w-4 sm:h-5 sm:w-5" />
+          <FaceSmileIcon className="h-[18px] w-[18px]" />
         </button>
       </div>
 
-      {/* WhatsApp / Rich Actions Popover (Desktop) */}
+      {/* Rich Actions Popover (Desktop) */}
       {hasExtraTools && (
         <div className="relative flex-shrink-0" ref={desktopExtraToolsRef}>
           <button
             type="button"
             onClick={() => setShowDesktopExtraTools((prev) => !prev)}
-            className={`business-icon-button rounded-xl p-1.5 transition-colors sm:p-2 ${
+            className={`${toolBtnCls} ${
               showDesktopExtraTools ? "text-primary bg-primary/10 border-primary/30" : ""
             }`}
             title="إجراءات وأدوات إضافية"
             aria-label="إجراءات إضافية"
           >
             <PlusIcon
-              className={`h-4 w-4 sm:h-5 sm:w-5 transition-transform duration-200 ${
+              className={`h-[18px] w-[18px] transition-transform duration-200 ${
                 showDesktopExtraTools ? "rotate-45" : ""
               }`}
             />
@@ -298,9 +291,9 @@ export const DesktopToolsRow: React.FC<DesktopToolsRowProps> = ({
                         setShowDesktopExtraTools(false);
                         item.action?.();
                       }}
-                      className="flex w-full items-center gap-2 rounded-xl px-2.5 py-1.5 text-xs text-foreground transition-colors hover:bg-primary/10 hover:text-primary"
+                      className="flex w-full items-center gap-2 rounded-xl px-2.5 py-1.5 text-xs text-foreground transition-colors hover:bg-primary/10 hover:text-primary cursor-pointer"
                     >
-                      <Icon className={`h-4 w-4 ${item.color}`} />
+                      <Icon className={`h-4 w-4 shrink-0 ${item.color}`} />
                       <span>{item.label}</span>
                     </button>
                   );

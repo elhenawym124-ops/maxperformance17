@@ -158,7 +158,7 @@ export const MessageBubble: React.FC<MessageBubbleProps> = memo(
           </div>
         )}
         <div
-          className={`relative max-w-[85%] sm:max-w-xs lg:max-w-md ${isCustomer ? "ms-auto" : "me-auto"}`}
+          className={`relative max-w-[84%] sm:max-w-[75%] lg:max-w-[66%] ${isCustomer ? "ms-auto" : "me-auto"}`}
           ref={actionsRef}
         >
           <MessageActionsBar

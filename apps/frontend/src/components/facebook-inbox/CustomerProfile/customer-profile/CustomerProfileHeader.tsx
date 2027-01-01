@@ -134,12 +134,38 @@ export const CustomerProfileHeader: React.FC<CustomerProfileHeaderProps> = ({
     Number(verticalContext?.summary?.demoDayCount) || 0;
   const showDemoDayKpi = verticalCapabilities?.vertical === "education";
 
-  const statsSummary = (
+  const statsSummary = compactHeader ? (
+    <div className="flex items-center divide-x divide-x-reverse divide-border/60 rounded-lg border border-border/50 bg-muted/25 py-1 text-center w-full">
+      {showDemoDayKpi && (
+        <div className="flex-1 min-w-0 px-1.5 flex items-center justify-center gap-1">
+          <span className="text-[10px] font-medium text-muted-foreground truncate">ديمو</span>
+          <span className="text-xs font-bold font-mono tabular-nums text-foreground">
+            {demoDayCount}
+          </span>
+        </div>
+      )}
+      <div className="flex-1 min-w-0 px-2 flex items-center justify-center gap-1.5">
+        <span className="text-[10.5px] font-medium text-muted-foreground truncate">
+          {countLabel}
+        </span>
+        <span className="text-xs font-bold font-mono tabular-nums text-foreground">
+          {kpiCount}
+        </span>
+      </div>
+      <div className="flex-1 min-w-0 px-2 flex items-center justify-center gap-1.5">
+        <span className="text-[10.5px] font-medium text-muted-foreground truncate">
+          {valueLabel}
+        </span>
+        <span className="text-xs font-bold tabular-nums text-primary whitespace-nowrap">
+          {Number(kpiValue || 0).toLocaleString()} ج.م
+        </span>
+      </div>
+    </div>
+  ) : (
     <div
       className={[
         showDemoDayKpi ? "grid grid-cols-3" : "grid grid-cols-2",
-        "gap-1.5",
-        compactHeader ? "w-full" : "shrink-0",
+        "gap-1.5 shrink-0",
       ].join(" ")}
     >
       {showDemoDayKpi && (
@@ -185,9 +211,19 @@ export const CustomerProfileHeader: React.FC<CustomerProfileHeaderProps> = ({
     verticalCapabilities?.primaryAction && primaryId !== "order"
       ? verticalCapabilities.primaryAction.label
       : "إنشاء طلب سريع لهذا العميل";
+  // When compactHeader is used inside CustomerProfile, the full-width primary CTA
+  // renders right below this header, so avoid duplicating it in the icon row.
+  const showPrimaryIconInRow = Boolean(
+    handlePrimaryClick &&
+      !(compactHeader && verticalCapabilities?.primaryAction && onPrimaryAction),
+  );
 
   return (
-    <div className="business-inbox-header border-b border-border/50 bg-card/60 px-3 py-2.5 text-right">
+    <div
+      className={`business-inbox-header border-b border-border/50 bg-card/60 text-right ${
+        compactHeader ? "px-2.5 py-2" : "px-3 py-2.5"
+      }`}
+    >
       {compactHeader ? (
         statsSummary
       ) : (
@@ -267,11 +303,11 @@ export const CustomerProfileHeader: React.FC<CustomerProfileHeaderProps> = ({
 
       {(onSoundToggle ||
         onNotificationsToggle ||
-        handlePrimaryClick ||
+        showPrimaryIconInRow ||
         onOpenServiceOrder ||
         onOpenTasks ||
         (conversation.pageId && (onBlockClick || onUnblockClick))) && (
-        <div className="mt-2 flex flex-wrap items-center gap-1.5">
+        <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
           {onSoundToggle && (
             <button
               type="button"
@@ -306,7 +342,7 @@ export const CustomerProfileHeader: React.FC<CustomerProfileHeaderProps> = ({
             </button>
           )}
 
-          {handlePrimaryClick && (
+          {showPrimaryIconInRow && handlePrimaryClick && (
             <button
               type="button"
               onClick={handlePrimaryClick}

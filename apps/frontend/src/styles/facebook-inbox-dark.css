@@ -54,7 +54,12 @@
   background: rgba(255, 255, 255, 0.05);
   border: 1px solid rgba(255, 255, 255, 0.06);
   padding: 0.25rem;
-  border-radius: 16px;
+  border-radius: 14px;
+}
+
+.dark .business-inbox-tabs--profile {
+  padding: 0.2rem;
+  border-radius: 12px;
 }
 
 .dark .business-inbox-tab {
@@ -151,11 +156,22 @@
   color: rgba(255, 255, 255, 0.5) !important;
 }
 
-/* ── Conversations List & Cards ── */
+/* ── Conversations List & Profile Column ── */
 .dark .business-inbox-column--list,
 .dark [data-theme="business-os-enterprise"] .business-inbox-column--list {
   background: var(--color-background, oklch(0.177 0.035 257.7));
   border-inline-end: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.dark .business-inbox-column--profile,
+.dark [data-theme="business-os-enterprise"] .business-inbox-column--profile {
+  background: var(--color-card, oklch(0.217 0.042 257.8));
+  border-inline-start: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.dark .business-inbox-column--profile .business-inbox-column--profile,
+.dark [data-theme="business-os-enterprise"] .business-inbox-column--profile .business-inbox-column--profile {
+  border-inline-start: 0;
 }
 
 .dark .business-conversation-card,

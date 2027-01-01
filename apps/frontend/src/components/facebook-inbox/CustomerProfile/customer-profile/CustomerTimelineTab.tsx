@@ -28,92 +28,72 @@ export const CustomerTimelineTab: React.FC<CustomerTimelineTabProps> = ({
 }) => {
   return (
     <div
-      className="relative ps-4 space-y-6 me-2"
-      style={{ borderRight: "2px solid var(--business-muted-line)" }}
+      className="relative ps-4 space-y-4 ms-1.5"
+      style={{ borderInlineStart: "2px solid var(--business-muted-line)" }}
     >
-      {/* Sync Facebook Messages Button - Only for Facebook conversations */}
+      {/* Compact Sync Facebook Messages Action - Only for Facebook conversations */}
       {(!conversation.platform || conversation.platform.toLowerCase() === "facebook") && (
-        <div className="relative pe-6 mb-4">
+        <div className="relative mb-2">
           <div
-            className="absolute -right-[29px] top-1 w-3 h-3 rounded-full border-2"
+            className="absolute -start-[23px] top-2.5 w-3 h-3 rounded-full border-2"
             style={{
               background: "var(--business-success)",
               borderColor: "var(--business-card-border)",
               boxShadow:
-                "0 0 0 4px color-mix(in srgb, var(--business-success) 10%, var(--color-card, #ffffff))",
+                "0 0 0 3px color-mix(in srgb, var(--business-success) 10%, var(--color-card, #ffffff))",
             }}
           />
-          <div
-            className="rounded-lg p-3"
-            style={{
-              background:
-                "color-mix(in srgb, var(--business-success) 8%, var(--color-card, #ffffff))",
-              border:
-                "1px solid color-mix(in srgb, var(--business-success) 18%, transparent)",
-            }}
+          <button
+            type="button"
+            onClick={onSyncMessages}
+            disabled={syncingMessages}
+            title="احضر جميع الرسائل القديمة للمحادثة من Facebook"
+            className="w-full flex items-center justify-center gap-1.5 px-2.5 py-1.5 rounded-lg font-semibold text-xs transition-all hover:opacity-95 active:scale-[0.98] disabled:opacity-60 cursor-pointer"
+            style={
+              syncingMessages
+                ? {
+                    background:
+                      "color-mix(in srgb, var(--business-success) 16%, var(--color-card, #ffffff))",
+                    color: "var(--business-success)",
+                    border:
+                      "1px solid color-mix(in srgb, var(--business-success) 25%, transparent)",
+                  }
+                : {
+                    background:
+                      "color-mix(in srgb, var(--business-success) 12%, var(--color-card, #ffffff))",
+                    border:
+                      "1px solid color-mix(in srgb, var(--business-success) 30%, transparent)",
+                    color: "var(--business-success)",
+                  }
+            }
           >
-            <div className="flex items-center justify-between">
-              <div className="flex-1">
-                <p
-                  className="text-sm font-semibold mb-1"
-                  style={{ color: "var(--business-success)" }}
-                >
-                  جلب الرسائل من Facebook
-                </p>
-                <p
-                  className="text-xs"
-                  style={{ color: "var(--business-success)" }}
-                >
-                  احضر جميع الرسائل القديمة للمحادثة من Facebook
-                </p>
-                {syncMessage && (
-                  <p
-                    className="text-xs mt-2"
-                    style={{
-                      color: syncMessage.startsWith("تم:")
-                        ? "var(--business-success)"
-                        : "var(--business-danger)",
-                    }}
-                  >
-                    {syncMessage}
-                  </p>
-                )}
-              </div>
-              <button
-                type="button"
-                onClick={onSyncMessages}
-                disabled={syncingMessages}
-                className="business-chip-button flex items-center gap-2 px-4 py-2 rounded-lg font-medium text-sm transition-colors"
-                style={
-                  syncingMessages
-                    ? {
-                        background:
-                          "color-mix(in srgb, var(--business-success) 16%, var(--color-card, #ffffff))",
-                        color: "var(--business-success)",
-                      }
-                    : {
-                        background: "var(--business-success)",
-                        borderColor: "transparent",
-                        color: "white",
-                      }
-                }
-              >
-                <RefreshCw
-                  size={16}
-                  className={syncingMessages ? "animate-spin" : ""}
-                />
-                {syncingMessages ? "جاري الجلب..." : "جلب الرسائل"}
-              </button>
-            </div>
-          </div>
+            <RefreshCw
+              size={13}
+              className={syncingMessages ? "animate-spin shrink-0" : "shrink-0"}
+            />
+            <span>{syncingMessages ? "جاري الجلب..." : "جلب الرسائل"}</span>
+            <span className="text-[10.5px] font-normal opacity-80">من Facebook</span>
+          </button>
+          {syncMessage && (
+            <p
+              className="text-[11px] mt-1.5 px-1 leading-4"
+              style={{
+                color: syncMessage.startsWith("تم:")
+                  ? "var(--business-success)"
+                  : "var(--business-danger)",
+              }}
+            >
+              {syncMessage}
+            </p>
+          )}
         </div>
       )}
 
       {/* Post Details Section - Show if postId exists */}
       {conversation.postId && (
-        <div className="relative pe-6 mb-4">
+        <div className="relative mb-3">
           <div
-            className="absolute -right-[29px] top-1 w-3 h-3 rounded-full border-2"
+            className="absolute -start-[23px] top-2 w-3 h-3 rounded-full border-2"
             style={{
               background: "var(--color-secondary)",
               borderColor: "var(--business-card-border)",
@@ -242,17 +222,17 @@ export const CustomerTimelineTab: React.FC<CustomerTimelineTabProps> = ({
 
       {activities.length === 0 && !conversation.postId ? (
         <div
-          className="text-center py-8 pe-4"
+          className="text-center py-8"
           style={{ color: "var(--color-muted-foreground)" }}
         >
-          <Clock size={48} className="mx-auto mb-2 opacity-20" />
-          <p>لا يوجد نشاط مسجل</p>
+          <Clock size={40} className="mx-auto mb-2 opacity-20" />
+          <p className="text-xs">لا يوجد نشاط مسجل</p>
         </div>
       ) : (
         activities.map((activity) => (
-          <div key={activity.id} className="relative pe-6">
+          <div key={activity.id} className="relative">
             <div
-              className="absolute -right-[29px] top-1 w-3 h-3 rounded-full border-2"
+              className="absolute -start-[23px] top-1 w-3 h-3 rounded-full border-2"
               style={{
                 background: "var(--color-primary)",
                 borderColor: "var(--business-card-border)",

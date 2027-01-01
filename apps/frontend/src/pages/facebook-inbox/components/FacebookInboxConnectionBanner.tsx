@@ -14,6 +14,7 @@ interface InboxHealth {
 }
 
 const HEALTH_POLL_MS = 5 * 60 * 1000;
+const BANNER_DISMISSED_STORAGE_KEY = 'maxp_fb_inbox_connection_banner_dismissed';
 
 const formatLastInbound = (health: InboxHealth): string | null => {
   if (!health.lastInboundAt) return null;
@@ -39,7 +40,23 @@ const FacebookInboxConnectionBanner: React.FC = () => {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const [health, setHealth] = useState<InboxHealth | null>(null);
-  const [dismissed, setDismissed] = useState(false);
+  const [dismissed, setDismissed] = useState<boolean>(() => {
+    if (typeof window === 'undefined') return false;
+    try {
+      return window.sessionStorage.getItem(BANNER_DISMISSED_STORAGE_KEY) === '1';
+    } catch {
+      return false;
+    }
+  });
+
+  const handleDismiss = () => {
+    setDismissed(true);
+    try {
+      window.sessionStorage.setItem(BANNER_DISMISSED_STORAGE_KEY, '1');
+    } catch {
+      // ignore storage failures
+    }
+  };
 
   useEffect(() => {
     let alive = true;
@@ -75,13 +92,25 @@ const FacebookInboxConnectionBanner: React.FC = () => {
     .slice(0, 2)
     .join('، ');
 
+  const fullBannerText = isBlindThreadState
+    ? `${t('facebookInbox.blindThreadsTitle', 'فيسبوك بيرد على عملاء من غير ما الرسايل توصلنا')} — ${t(
+        'facebookInbox.blindThreadsBody',
+        '{{count}} محادثة اترد عليها من فيسبوك من غير ما تتحفظ رسالة العميل عندنا. راجع أتمتة Meta Business Suite (الردود التلقائية / AI) وخلّي التطبيق هو مستقبل المحادثات.',
+        { count: blindCount }
+      )}`
+    : `${t('facebookInbox.connectionLostTitle', 'الرسايل الجديدة مش بتوصل من فيسبوك')} — ${t('facebookInbox.connectionLostBody', 'اتصال الصفحة محتاج إعادة ربط.')}${
+        lastInbound
+          ? ` ${t('facebookInbox.lastInbound', 'آخر رسالة مستلمة')}: ${lastInbound}.`
+          : ''
+      }${pageNames ? ` (${pageNames})` : ''}`;
+
   return (
     <div
       role="alert"
-      className="flex flex-wrap items-center gap-x-3 gap-y-1.5 border-b border-warning/40 bg-warning/10 px-3 py-2 text-xs text-foreground sm:px-4"
+      className="flex items-center gap-2 border-b border-warning/40 bg-warning/10 px-2.5 py-1.5 text-[11.5px] text-foreground sm:px-3.5"
     >
-      <AlertTriangle className="h-4 w-4 shrink-0 text-warning" aria-hidden="true" />
-      <p className="min-w-0 flex-1 text-start leading-5">
+      <AlertTriangle className="h-3.5 w-3.5 shrink-0 text-warning" aria-hidden="true" />
+      <p className="min-w-0 flex-1 truncate text-start leading-5" title={fullBannerText}>
         {isBlindThreadState ? (
           <>
             <span className="font-semibold">
@@ -115,17 +144,17 @@ const FacebookInboxConnectionBanner: React.FC = () => {
       <button
         type="button"
         onClick={() => navigate('/settings/facebook-oauth')}
-        className="inline-flex shrink-0 items-center gap-1.5 rounded-md border border-warning/50 px-2 py-1 font-medium text-foreground transition-colors hover:bg-warning/20 active:scale-[0.97]"
+        className="inline-flex shrink-0 items-center gap-1 rounded-md border border-warning/50 px-2 py-0.5 text-[11px] font-medium text-foreground transition-colors hover:bg-warning/20 active:scale-[0.97] cursor-pointer"
       >
-        <Link2 className="h-3.5 w-3.5" aria-hidden="true" />
+        <Link2 className="h-3 w-3" aria-hidden="true" />
         {isBlindThreadState
           ? t('facebookInbox.blindThreadsCta', 'إعدادات فيسبوك')
           : t('facebookInbox.reconnectCta', 'إعادة ربط فيسبوك')}
       </button>
       <button
         type="button"
-        onClick={() => setDismissed(true)}
-        className="shrink-0 rounded p-1 text-muted-foreground hover:bg-warning/20 hover:text-foreground"
+        onClick={handleDismiss}
+        className="shrink-0 rounded p-0.5 text-muted-foreground hover:bg-warning/20 hover:text-foreground cursor-pointer"
         aria-label={t('common.dismiss', 'إغلاق')}
       >
         <X className="h-3.5 w-3.5" aria-hidden="true" />

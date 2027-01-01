@@ -336,7 +336,7 @@ export const CustomerProfile: React.FC<CustomerProfileProps> = ({
   }, [verticalContext, activities]);
 
   return (
-    <div className={["business-inbox-column business-inbox-column--profile h-full bg-card/80", className].filter(Boolean).join(" ")}>
+    <div className={["business-inbox-column business-inbox-column--profile h-full bg-card/80 overflow-x-hidden", className].filter(Boolean).join(" ")}>
       <CustomerProfileHeader
         conversation={conversation}
         compactHeader={compactHeader}
@@ -367,11 +367,11 @@ export const CustomerProfile: React.FC<CustomerProfileProps> = ({
 
       {/* Primary Vertical Action Button (Instant 1-click action right at top of profile) */}
       {verticalCapabilities?.primaryAction && onPrimaryAction && (
-        <div className="px-2 pt-2 pb-1">
+        <div className="px-2.5 pt-2 pb-1">
           <button
             type="button"
             onClick={onPrimaryAction}
-            className="w-full inline-flex items-center justify-center gap-1.5 py-2 px-3 rounded-lg text-xs font-semibold bg-primary text-primary-foreground shadow-xs hover:bg-primary/90 transition-all active:scale-[0.98] cursor-pointer"
+            className="w-full inline-flex items-center justify-center gap-1.5 py-1.5 px-3 rounded-lg text-xs font-semibold bg-primary text-primary-foreground shadow-xs hover:bg-primary/90 transition-all active:scale-[0.98] cursor-pointer"
           >
             <Sparkles size={13} className="text-primary-foreground shrink-0" />
             <span className="truncate">{verticalCapabilities.primaryAction.label}</span>
@@ -397,30 +397,30 @@ export const CustomerProfile: React.FC<CustomerProfileProps> = ({
       )}
 
       {/* Clean 4 Tabs: النشاط | المواعيد/الطلبات | معلومات | الأيجنت */}
-      <div className="business-inbox-tabs mx-2 my-1 grid grid-cols-4 gap-0.5">
+      <div className="business-inbox-tabs business-inbox-tabs--profile mx-2 my-1.5 grid grid-cols-4 gap-0.5">
         <button
           type="button"
           onClick={() => setActiveTab("timeline")}
-          className="business-inbox-tab text-center justify-center"
+          className="business-inbox-tab min-w-0 text-center justify-center"
           data-active={activeTab === "timeline" ? "true" : "false"}
         >
-          <span className="flex items-center justify-center gap-1">
-            <Activity size={13} className="shrink-0" />
-            <span>النشاط</span>
+          <span className="flex items-center justify-center gap-1 min-w-0">
+            <Activity size={12} className="shrink-0" />
+            <span className="truncate">النشاط</span>
           </span>
         </button>
 
         <button
           type="button"
           onClick={() => setActiveTab("orders")}
-          className="business-inbox-tab text-center justify-center"
+          className="business-inbox-tab min-w-0 text-center justify-center"
           data-active={activeTab === "orders" ? "true" : "false"}
         >
-          <span className="flex items-center justify-center gap-1 truncate">
-            <ShoppingBag size={13} className="shrink-0" />
+          <span className="flex items-center justify-center gap-1 min-w-0">
+            <ShoppingBag size={12} className="shrink-0" />
             <span className="truncate">{recordsTabLabel}</span>
             {recordsCount > 0 && (
-              <span className="business-inbox-tab-count tabular-nums">{recordsCount}</span>
+              <span className="business-inbox-tab-count tabular-nums shrink-0">{recordsCount}</span>
             )}
           </span>
         </button>
@@ -428,29 +428,29 @@ export const CustomerProfile: React.FC<CustomerProfileProps> = ({
         <button
           type="button"
           onClick={() => setActiveTab("info")}
-          className="business-inbox-tab text-center justify-center"
+          className="business-inbox-tab min-w-0 text-center justify-center"
           data-active={activeTab === "info" ? "true" : "false"}
         >
-          <span className="flex items-center justify-center gap-1">
-            <User size={13} className="shrink-0" />
-            <span>معلومات</span>
+          <span className="flex items-center justify-center gap-1 min-w-0">
+            <User size={12} className="shrink-0" />
+            <span className="truncate">معلومات</span>
           </span>
         </button>
 
         <button
           type="button"
           onClick={() => setActiveTab("agent")}
-          className="business-inbox-tab text-center justify-center"
+          className="business-inbox-tab min-w-0 text-center justify-center"
           data-active={activeTab === "agent" ? "true" : "false"}
         >
-          <span className="flex items-center justify-center gap-1">
-            <Sparkles size={13} className="shrink-0" />
-            <span>الأيجنت</span>
+          <span className="flex items-center justify-center gap-1 min-w-0">
+            <Sparkles size={12} className="shrink-0" />
+            <span className="truncate">الأيجنت</span>
           </span>
         </button>
       </div>
 
-      <div className="business-chat-stage flex-1 overflow-y-auto p-3">
+      <div className="business-chat-stage flex-1 overflow-y-auto overflow-x-hidden p-2.5">
         {loading && activeTab !== "agent" ? (
           <div className="flex justify-center p-6">
             <div className="animate-spin rounded-full h-8 w-8 border-2 border-primary border-t-transparent" />
