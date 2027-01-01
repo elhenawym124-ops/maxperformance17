@@ -40,7 +40,7 @@ test('a public reply sends no private message', async () => {
 test('a refused reply answers with the reason and stays waiting', async () => {
   mockGraph.replyPublicly.mockResolvedValue({ ok: false, error: 'السبب' });
   const res = await call('sendManualResponseToFacebook', { body: { response: 'اهلا' } });
-  expect(res).toMatchObject({ statusCode: 502, body: { success: false, error: 'السبب' } });
+  expect(res).toMatchObject({ statusCode: 422, body: { success: false, error: 'السبب' } });
   expect(mockDb.facebookComment.update.mock.calls[0][0].data).toEqual({ replyError: 'السبب' });
 });
 
@@ -68,7 +68,7 @@ test('a comment of another company is not found', async () => {
 
 test('a comment Facebook would not delete stays in the list', async () => {
   mockGraph.remove.mockResolvedValue({ ok: false, error: 'السبب' });
-  expect(await call('deleteFacebookComment')).toMatchObject({ statusCode: 502, body: { error: 'السبب' } });
+  expect(await call('deleteFacebookComment')).toMatchObject({ statusCode: 422, body: { error: 'السبب' } });
   expect(mockDb.facebookComment.deleteMany).not.toHaveBeenCalled();
   mockGraph.remove.mockResolvedValue({ ok: false, gone: true });
   expect((await call('deleteFacebookComment')).body.success).toBe(true);

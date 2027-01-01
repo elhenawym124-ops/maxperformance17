@@ -217,6 +217,17 @@ describe('the automatic reply', () => {
     expect(row().respondedAt).toBeNull();
   });
 
+  test.each([
+    [{ status: 'escalated', reply: null, escalation: { reason: 'agent_paused' } }, 'الوكيل موقوف دلوقتي'],
+    [{ status: 'escalated', reply: null, escalation: { reason: 'no_agent_assigned' } }, 'مفيش وكيل متعيّن على فيسبوك'],
+    [{ status: 'escalated', reply: null, escalation: { reason: 'x' } }, 'الوكيل سابه لموظف يرد'],
+  ])('an agent that does not answer says why: %j', async (answer, reason) => {
+    pageAnswers({ responseMethod: 'ai' });
+    mockAgent.mockResolvedValue(answer);
+    await handleComment(event(), '900');
+    expect(row()).toMatchObject({ respondedAt: null, replyError: reason, replyAttempts: 3 });
+  });
+
   test('a fault on our side is shown, not hidden', async () => {
     pageAnswers({ responseMethod: 'ai' });
     mockDb.customer.findFirst.mockRejectedValue(new Error('db'));
