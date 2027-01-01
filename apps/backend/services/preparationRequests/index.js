@@ -31,7 +31,7 @@ const printCountOf = async (prisma, orderId) =>
 /** One writer per order at a time: two people asking, or an answer while the request changes. */
 const withOrderLock = (prisma, orderId, work) =>
   prisma.$transaction(async (tx) => {
-    await tx.$queryRaw`SELECT id FROM orders WHERE id = ${orderId} FOR UPDATE`;
+    await tx.$queryRaw`SELECT id FROM orders WHERE id = ${orderId} FOR NO KEY UPDATE`;
     return work(tx);
   }, { maxWait: 10000, timeout: 20000 });
 

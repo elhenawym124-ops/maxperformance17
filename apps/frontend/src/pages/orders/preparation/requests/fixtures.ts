@@ -23,7 +23,7 @@ export const makeRequest = (over: Partial<PrepRequest> = {}): PrepRequest => ({
   carrier: null,
   createdAt: "2027-01-01T08:00:00.000Z",
   updatedAt: "2027-01-01T08:05:00.000Z",
-  order: { id: "o1", orderNumber: "1001", customerName: "سارة", stage: "PREPARING", printCount: 1 },
+  order: { id: "o1", orderNumber: "1001", customerName: "سارة", stage: "PREPARING", printCount: 1, handedAt: null },
   ...over,
 });
 

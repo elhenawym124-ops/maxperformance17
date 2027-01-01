@@ -7,6 +7,9 @@ export interface PreparationRequestsState extends PrepRequestsData {
   focusId: string | null;
   setFocusId: (id: string | null) => void;
   busy: boolean;
+  /** True while parcels are scanned at the handover: the popup would take the scanner's keys. */
+  paused: boolean;
+  setPaused: (paused: boolean) => void;
   approve: (request: PrepRequest) => Promise<boolean>;
   reject: (input: RejectInput) => Promise<boolean>;
   withdraw: (id: string) => Promise<boolean>;
@@ -22,6 +25,8 @@ export const DISABLED_STATE: PreparationRequestsState = {
   focusId: null,
   setFocusId: () => undefined,
   busy: false,
+  paused: false,
+  setPaused: () => undefined,
   approve: noop,
   reject: noop,
   withdraw: noop,

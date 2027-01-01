@@ -43,6 +43,7 @@ export interface PrepRequest {
     customerName: string | null;
     stage: string;
     printCount: number;
+    handedAt: string | null;
   };
 }
 

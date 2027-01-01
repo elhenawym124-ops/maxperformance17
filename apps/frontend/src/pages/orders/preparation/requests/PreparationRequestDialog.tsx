@@ -12,6 +12,7 @@ import { usePreparationRequestsContext } from "./context";
 import { timeAgo, type TFn } from "./helpers";
 import PreparationRequestChanges from "./PreparationRequestChanges";
 import { RequestTypeTag } from "./RequestTags";
+import { formatTime } from "../batches/helpers";
 
 export const SNOOZE_MS = 2 * 60 * 1000;
 
@@ -77,7 +78,7 @@ export const PreparationRequestDialog: React.FC = () => {
     }, SNOOZE_MS);
   }, [setFocusId]);
 
-  if (!ctx.enabled || !target || hidden) return null;
+  if (!ctx.enabled || !target || hidden || ctx.paused) return null;
 
   const others = pending.length - 1;
   const reasonOptions = Object.entries(reasons[target.type] ?? {});
@@ -119,6 +120,11 @@ export const PreparationRequestDialog: React.FC = () => {
               .filter(Boolean)
               .join(" · ")}
           </p>
+          {target.order.handedAt ? (
+            <p className="text-xs font-semibold text-warning">
+              {t("preparation.batches.handedLine", { time: formatTime(target.order.handedAt) })}
+            </p>
+          ) : null}
         </AlertDialogHeader>
 
         {target.reason ? <p className="text-sm text-foreground">{target.reason}</p> : null}

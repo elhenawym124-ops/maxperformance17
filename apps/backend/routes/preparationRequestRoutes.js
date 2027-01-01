@@ -5,6 +5,8 @@ const express = require('express');
 const { requireDbPermission } = require('../middleware/rbacMiddleware');
 const { isMerchantUser } = require('../utils/merchantAccountScope');
 const decide = require('../services/preparationRequests/decide');
+const batches = require('../services/preparationRequests/batches');
+const handover = require('../services/preparationRequests/handover');
 const { getSharedPrismaClient } = require('../services/sharedDatabase');
 
 const router = express.Router();
@@ -43,6 +45,14 @@ router.get('/', answer((req) => decide.list({ companyId: req.prepCompanyId })));
 
 router.get('/order/:orderRef', answer((req) => decide.list({
   companyId: req.prepCompanyId, orderRef: req.params.orderRef,
+})));
+
+router.get('/batches', answer((req) => batches.list({ companyId: req.prepCompanyId })));
+
+router.get('/batches/:id', answer((req) => batches.detail({ companyId: req.prepCompanyId, id: req.params.id })));
+
+router.post('/handover', canAnswer, answer((req) => handover.scan({
+  companyId: req.prepCompanyId, code: req.body?.code, actor: req.prepActor,
 })));
 
 router.post('/:id/approve', canAnswer, answer((req) => decide.approve({ ...base(req), version: req.body?.version })));

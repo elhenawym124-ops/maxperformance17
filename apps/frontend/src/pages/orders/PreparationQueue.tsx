@@ -11,6 +11,7 @@ import { PreparationRequestsContext } from "./preparation/requests/context";
 import { usePreparationRequests } from "./preparation/requests/usePreparationRequests";
 import PreparationRequestDialog from "./preparation/requests/PreparationRequestDialog";
 import PreparationRequestsPanel from "./preparation/requests/PreparationRequestsPanel";
+import PreparationBatches from "./preparation/batches/PreparationBatches";
 
 export const PreparationQueue: React.FC = () => {
   const {
@@ -44,6 +45,7 @@ export const PreparationQueue: React.FC = () => {
         carrierFilterSlot={<PreparationCarrierFilterBar {...carrierFilterProps} />}
       />
       <PreparationHiddenNotice {...hiddenNoticeProps} />
+      <PreparationBatches />
       <PreparationRequestsPanel>
         <PreparationQueueTableSection
           selectionBarProps={selectionBarProps}

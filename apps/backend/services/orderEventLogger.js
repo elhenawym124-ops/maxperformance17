@@ -12,6 +12,7 @@ const ORDER_EVENT_ACTIONS = Object.freeze({
   DISCOUNT_REJECTED: 'order.discount.rejected',
   ORDER_UPDATED: 'order.updated',
   INVOICE_PRINTED: 'order.invoice.printed',
+  HANDED_OVER: 'order.handover.scanned',
 });
 
 const ACTION_DESCRIPTIONS = {
@@ -23,6 +24,7 @@ const ACTION_DESCRIPTIONS = {
   [ORDER_EVENT_ACTIONS.DISCOUNT_REJECTED]: 'رفض وإلغاء خصم الطلب',
   [ORDER_EVENT_ACTIONS.ORDER_UPDATED]: 'تحديث بيانات الطلب',
   [ORDER_EVENT_ACTIONS.INVOICE_PRINTED]: 'طباعة الفاتورة',
+  [ORDER_EVENT_ACTIONS.HANDED_OVER]: 'مسح الطرد عند التسليم لشركة الشحن',
 };
 
 const SYSTEM_ACTOR_TOKENS = new Set([

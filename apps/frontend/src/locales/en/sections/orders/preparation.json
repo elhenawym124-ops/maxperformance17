@@ -442,6 +442,47 @@
   "k_20": "Selected order not found",
   "k_26": "All visible orders violate current preparation rules",
   "bulkHoldOrderLabel": "Selected ({{count}} orders)",
+  "batches": {
+    "today": "Today",
+    "scan": "Handover scan",
+    "toggle": "Batches",
+    "batch": "Batch {{number}}",
+    "scannedAt": "Scanned {{time}}",
+    "outUnscanned": "Left without a scan",
+    "loadError": "Could not load the orders",
+    "handedLine": "Handed to the carrier {{time}}",
+    "handedToday": "Handed over today",
+    "codeLabel": "Waybill code",
+    "camera": "Camera",
+    "cameraOff": "Stop camera",
+    "close": "Close",
+    "networkError": "Connection problem, the code was not recorded",
+    "state": {
+      "READY": "ready",
+      "REPRINT": "needs reprint",
+      "WAITING": "awaiting reply",
+      "HELD": "held or short",
+      "CANCELLED": "cancelled",
+      "PULLED": "back to confirmation",
+      "MOVED": "in another batch",
+      "OUT": "shipped"
+    },
+    "verdict": {
+      "OK": "GO",
+      "STOP": "STOP",
+      "ALREADY": "Already scanned",
+      "ALREADY_OUT": "Already shipped"
+    },
+    "reason": {
+      "CANCELLED": "Order cancelled, put the pieces back",
+      "WAITING": "A request is waiting for preparation",
+      "REPRINT": "Edited, print the new invoice and check the pieces",
+      "HELD": "Held or short",
+      "NOT_CONFIRMED": "Not confirmed",
+      "OLD_WAYBILL": "This waybill is cancelled, print the new one",
+      "NOT_FOUND": "This code does not exist"
+    }
+  },
   "requests": {
     "settingToggle": "Preparation approves cancel and edit requests",
     "typeCancel": "Cancel",

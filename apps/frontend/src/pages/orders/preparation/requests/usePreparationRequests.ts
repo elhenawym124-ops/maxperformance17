@@ -37,6 +37,7 @@ export const usePreparationRequests = (): PreparationRequestsState => {
   const isMerchantUser = user?.role === "MERCHANT";
   const active = Boolean(user) && !isMerchantUser;
   const [focusId, setFocusId] = useState<string | null>(null);
+  const [paused, setPaused] = useState(false);
 
   const query = useQuery({
     queryKey: [PREP_REQUESTS_KEY, companyId],
@@ -96,6 +97,8 @@ export const usePreparationRequests = (): PreparationRequestsState => {
     focusId,
     setFocusId,
     busy: mutation.isPending,
+    paused,
+    setPaused,
     approve: (r) => run(() => approvePrepRequest(r.id, r.updatedAt)),
     reject: (input) => run(() => rejectPrepRequest(input)),
     withdraw: (id) => run(() => withdrawPrepRequest(id)),

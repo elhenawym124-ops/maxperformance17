@@ -307,11 +307,27 @@ const bulkGenerateInvoices = async (req, res) => {
       ...results.existing.map(r => r.invoice)
     ].filter(Boolean);
 
+    // The pile the warehouse counts. Printing goes on without it if it fails.
+    const batch = req.body.batch === true
+      ? await require('../services/preparationRequests/batches').recordPrint({
+        companyId: req.user?.effectiveCompanyId || req.user?.companyId,
+        orderIds: [...new Set(allInvoices.map((invoice) => invoice.orderId).filter(Boolean))],
+        actor: {
+          id: userId || null,
+          name: `${req.user?.firstName || ''} ${req.user?.lastName || ''}`.trim() || req.user?.email || null,
+        },
+      }).catch((error) => {
+        console.error('❌ [PREP-BATCH]', error.message);
+        return null;
+      })
+      : null;
+
     res.json({
       success: true,
       message: `تم إنشاء ${results.success.length} فاتورة جديدة، ${results.existing.length} فاتورة موجودة، ${results.failed.length} فشلت`,
       data: {
         ...results,
+        batch,
         invoices: allInvoices // إضافة مصفوفة الفواتير الكاملة
       },
       performance: {

@@ -237,6 +237,15 @@ const list = async ({ prisma = getSharedPrismaClient(), companyId, orderRef = nu
       take: orderRef ? 5 : 200,
     }),
   ]);
+  // A parcel that was already scanned at the handover cannot be put back on the shelf.
+  const scans = pending.length
+    ? await prisma.orderPreparationBatchOrder.findMany({
+      where: { companyId, orderId: { in: pending.map((row) => row.orderId) }, handedAt: { not: null } },
+      select: { orderId: true, handedAt: true },
+      orderBy: { handedAt: 'asc' },
+    })
+    : [];
+  const handedAt = new Map(scans.map((row) => [row.orderId, row.handedAt]));
   return {
     enabled: true,
     reasons: requests.REJECT_REASONS,
@@ -249,6 +258,7 @@ const list = async ({ prisma = getSharedPrismaClient(), companyId, orderRef = nu
         customerName: row.customerName,
         stage: requests.currentStage(row),
         printCount: row.orderInvoice?.printCount || 0,
+        handedAt: request.status === 'PENDING' ? handedAt.get(row.id) || null : null,
       },
     })),
   };

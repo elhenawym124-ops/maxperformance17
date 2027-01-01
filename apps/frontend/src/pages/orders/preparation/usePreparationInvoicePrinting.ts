@@ -29,6 +29,7 @@ export function usePreparationInvoicePrinting({
       setPrintingInvoices(true);
       const response = await apiClient.post("/order-invoices/bulk-generate", {
         orderIds: selectedOrders,
+        batch: true,
       });
 
       if (response.data?.success) {
