@@ -308,6 +308,52 @@ describe('WhatsAppTemplateAnalyticsService.getTemplateCosts', () => {
     expect(result.warnings[0]).toContain('غير محفوظة');
   });
 
+  test('returns Meta pricing analytics reconciliation for template categories', async () => {
+    MetaCloudProvider.listTemplates.mockResolvedValue([
+      { id: '100', name: 'tpl', language: 'ar', category: 'UTILITY', status: 'APPROVED' },
+    ]);
+    getSharedPrismaClient.mockReturnValue(makePrisma());
+    const pricingUrls = [];
+    axios.get.mockImplementation((url) => {
+      if (url.endsWith('/template_analytics')) {
+        return Promise.resolve(analyticsResponse([{
+          template_id: '100',
+          sent: 4,
+          delivered: 4,
+          cost: [{ type: 'amount_spent', value: 0.5 }],
+        }]));
+      }
+      if (url.includes('/waba-123?fields=')) {
+        pricingUrls.push(url);
+        return Promise.resolve({
+          data: {
+            pricing_analytics: {
+              data: [{
+                data_points: [
+                  { pricing_category: 'UTILITY', volume: 4, cost: 0.52 },
+                  { pricing_category: 'SERVICE', volume: 2, cost: 0.1 },
+                ],
+              }],
+            },
+          },
+        });
+      }
+      throw new Error(`Unexpected URL: ${url}`);
+    });
+
+    const result = await getTemplateCosts('company-1', range);
+
+    expect(result.reconciliation).toEqual({
+      pricingTemplateCost: 0.52,
+      pricingTemplateVolume: 4,
+      pricingTotalCost: 0.62,
+      difference: 0.02,
+    });
+    expect(pricingUrls).toHaveLength(1);
+    expect(decodeURIComponent(pricingUrls[0])).toContain('pricing_analytics.start(');
+    expect(decodeURIComponent(pricingUrls[0])).toContain('dimensions(PRICING_CATEGORY)');
+  });
+
   test('maps Meta partner-billing cost errors to a user-facing code', async () => {
     MetaCloudProvider.listTemplates.mockResolvedValue([
       { id: '1', name: 'tpl', language: 'ar', category: 'UTILITY', status: 'APPROVED' },
