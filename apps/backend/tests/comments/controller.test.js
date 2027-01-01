@@ -37,6 +37,15 @@ test('a public reply sends no private message', async () => {
   expect(mockGraph.replyPrivately).not.toHaveBeenCalled();
 });
 
+test('a private message staff choose to send goes out even while the customer is writing', async () => {
+  mockDb.customer = { findFirst: jest.fn(async () => ({ id: 'known' })) };
+  mockDb.conversation = { findFirst: jest.fn(async () => ({ id: 'chat' })), update: jest.fn(async () => ({ id: 'chat' })) };
+  mockDb.message = { create: jest.fn() };
+  const res = await call('sendManualResponseToFacebook', { body: { response: 'اهلا', mode: 'both' } });
+  expect(res.body.privateOk).toBe(true);
+  expect(mockGraph.replyPrivately).toHaveBeenCalledTimes(1);
+});
+
 test('a refused reply answers with the reason and stays waiting', async () => {
   mockGraph.replyPublicly.mockResolvedValue({ ok: false, error: 'السبب' });
   const res = await call('sendManualResponseToFacebook', { body: { response: 'اهلا' } });

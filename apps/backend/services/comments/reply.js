@@ -86,6 +86,12 @@ async function recordPrivateMessage(comment, text, sent, page, by) {
   });
 }
 
+/** Somebody who wrote in Messenger after the comment is being served there: no second greeting. */
+const isTalkingToUs = ({ senderId, companyId, createdTime }) => db().customer.findFirst({
+  where: { facebookId: senderId, companyId, conversations: { some: { messages: { some: { isFromCustomer: true, createdAt: { gt: createdTime } } } } } },
+  select: { id: true },
+});
+
 /**
  * @param {object} comment the saved row
  * @param {{ publicText?: string, privateText?: string, page: object, by: 'ai'|'fixed'|'staff' }} reply
@@ -93,7 +99,8 @@ async function recordPrivateMessage(comment, text, sent, page, by) {
  */
 async function deliverReply(comment, { publicText, privateText, page, by }) {
   const sentPublic = publicText ? await graph.replyPublicly(comment.commentId, publicText, page.pageAccessToken) : null;
-  const sentPrivate = privateText && sentPublic?.ok !== false
+  const wanted = privateText && sentPublic?.ok !== false && !(by !== 'staff' && publicText && await isTalkingToUs(comment));
+  const sentPrivate = wanted
     ? await graph.replyPrivately(comment.commentId, privateText, comment.pageId, page.pageAccessToken)
     : null;
   const main = sentPublic || sentPrivate;

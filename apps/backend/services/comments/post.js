@@ -12,7 +12,7 @@ async function postOf({ postId, pageId, companyId }, token) {
   const text = { message: post.message || null, mediaUrl: post.full_picture || null };
   await posts.create({
     data: { postId, pageId, companyId, ...text, permalink: post.permalink_url || null, postedAt: new Date(post.created_time || Date.now()) },
-  }).catch((error) => { if (error.code !== 'P2002') throw error; });
+  }).catch((error) => { if (error.code !== 'P2002') console.error('❌ [COMMENT] post not kept:', error.message); });
   return text;
 }
 

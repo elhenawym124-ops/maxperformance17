@@ -11,6 +11,8 @@ const { deliverReply, pageOf, customerOf, conversationOf, announce } = require('
 const MAX_ATTEMPTS = 3;
 const DELAY_MS = 3 * 60 * 1000;
 const RETRY_MS = 10 * 60 * 1000;
+// Longer than the agent and Facebook together may take; an attempt younger than this is still running.
+const RUNNING_MS = 3 * 60 * 1000;
 const DAY_MS = 24 * 60 * 60 * 1000;
 
 const db = () => getSharedPrismaClient();
@@ -98,24 +100,20 @@ function pickFixed(settings) {
   return text ? { text, privateText: settings.fixedMessengerMessage || text } : { error: 'مفيش نص رد محفوظ', retry: false };
 }
 
-/** Somebody who wrote in Messenger after the comment is being served there: no second greeting. */
-const isTalkingToUs = ({ senderId, companyId, createdTime }) => db().customer.findFirst({
-  where: { facebookId: senderId, companyId, conversations: { some: { messages: { some: { isFromCustomer: true, createdAt: { gt: createdTime } } } } } },
-  select: { id: true },
-});
-
 const giveUp = (comment, replyError = null) =>
   db().facebookComment.update({ where: { id: comment.id }, data: { replyAttempts: MAX_ATTEMPTS, replyError } });
 
 /** @returns {Promise<{ ok: boolean }|null>} null when the comment is not ours to answer, or somebody already did */
-async function answerComment(comment, settings) {
+async function answerComment(comment, settings, now = new Date()) {
   if (!(await isForUs(comment, settings))) {
     await giveUp(comment);
     return null;
   }
-  // The attempt number is the claim: of two workers holding the same comment only one goes on.
+  // The attempt number is the claim: of two workers holding the same comment only one goes on. A worker that read it
+  // after the other claimed it is told apart by the time; 0 and MAX_ATTEMPTS are never a running attempt.
+  const resting = [0, MAX_ATTEMPTS].includes(comment.replyAttempts) ? {} : { updatedAt: { lte: new Date(now.getTime() - RUNNING_MS) } };
   const claim = await db().facebookComment.updateMany({
-    where: { id: comment.id, respondedAt: null, isFiltered: false, replyAttempts: comment.replyAttempts },
+    where: { id: comment.id, respondedAt: null, isFiltered: false, replyAttempts: comment.replyAttempts, ...resting },
     data: { replyAttempts: { increment: 1 } },
   });
   if (!claim.count) return null;
@@ -158,8 +156,7 @@ async function writeAndSend(comment, settings) {
   const now = await db().facebookComment.findUnique({ where: { id: comment.id }, select: { respondedAt: true, isFiltered: true } });
   if (!now || now.respondedAt || now.isFiltered) return null;
 
-  const privateText = (await isTalkingToUs(comment)) ? undefined : reply.privateText;
-  const sent = await deliverReply(comment, { publicText: reply.text, privateText, page, by: settings.responseMethod });
+  const sent = await deliverReply(comment, { publicText: reply.text, privateText: reply.privateText, page, by: settings.responseMethod });
   if (!sent.ok && !sent.retry) await giveUp(comment, sent.error);
   return { ok: sent.ok };
 }
@@ -201,7 +198,7 @@ async function answerWaitingComments({ limit = 10, now = new Date() } = {}) {
     try {
       const settings = await replySettings(comment);
       if (!isAutomatic(settings)) await giveUp(comment);
-      else if ((await answerComment(comment, settings))?.ok) answered += 1;
+      else if ((await answerComment(comment, settings, now))?.ok) answered += 1;
     } catch (error) {
       console.error(`❌ [COMMENT] ${comment.commentId} still waits:`, error.message);
     }

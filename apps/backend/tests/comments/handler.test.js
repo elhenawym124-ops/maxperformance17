@@ -369,6 +369,29 @@ test('"answer the waiting ones" skips the hidden and the answered', async () => 
   expect(calls('/1_2/comments')).toHaveLength(1);
 });
 
+test('"answer the waiting ones" pressed twice answers once', async () => {
+  await handleComment(event(), '900');
+  pageAnswers({ responseMethod: 'ai' });
+  let second;
+  // the other press comes while the agent is still writing for the first
+  mockAgent.mockImplementationOnce(async () => { second = await answerPost({ postId: '900_1', companyId: 'c1' }); await second.done; return { status: 'ok', reply: 'اهلا' }; });
+  const first = await answerPost({ postId: '900_1', companyId: 'c1' });
+  await first.done;
+  expect(second.queued).toBe(1);
+  // Not even asked twice: two answers ready at the same moment would both go out.
+  expect(mockAgent).toHaveBeenCalledTimes(1);
+  expect(calls('/1_2/comments')).toHaveLength(1);
+  expect(calls('/900/messages')).toHaveLength(1);
+});
+
+test('"answer the waiting ones" works right after the page was switched on', async () => {
+  await handleComment(event(), '900');
+  await leaveWaitingToStaff({ pageId: '900', companyId: 'c1' });
+  pageAnswers({ responseMethod: 'ai' });
+  await (await answerPost({ postId: '900_1', companyId: 'c1' })).done;
+  expect(row().repliedBy).toBe('ai');
+});
+
 test('"answer the waiting ones" follows the page when the post has no choice of its own', async () => {
   await handleComment(event(), '900');
   pageAnswers({ responseMethod: 'ai' });
