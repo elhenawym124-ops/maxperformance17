@@ -311,6 +311,14 @@ describe('the post and the chat', () => {
     expect(calls('/900/messages')).toHaveLength(0);
     expect(row()).toMatchObject({ repliedBy: 'ai', replyError: null });
   });
+
+  test('the chat Facebook opens by itself for a comment is not the customer writing', async () => {
+    pageAnswers({ responseMethod: 'ai' });
+    const at = Math.floor(Date.now() / 1000);
+    await handleComment(event({ created_time: at }), '900');
+    const asked = mockDb.customer.findFirst.mock.calls.map(([query]) => query.where.conversations).find(Boolean);
+    expect(asked.some.messages.some).toEqual({ isFromCustomer: true, createdAt: { gt: new Date((at + 120) * 1000) } });
+  });
 });
 
 describe('the minute job', () => {

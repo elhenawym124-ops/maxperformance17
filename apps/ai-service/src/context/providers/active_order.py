@@ -13,6 +13,8 @@ from typing import Any
 
 import structlog
 
+from src.context.public_comment import answers_in_public
+
 logger = structlog.get_logger(__name__)
 
 CUSTOMER_CHANNELS = {
@@ -135,7 +137,7 @@ async def build_active_order_block(
     """Return a compact structured ``<active_order>`` JSON block for dynamic tail injection."""
     try:
         channel = str(getattr(ctx, "channel", "") or "").lower()
-        if channel not in CUSTOMER_CHANNELS:
+        if channel not in CUSTOMER_CHANNELS or answers_in_public(ctx):
             return ""
 
         resolver = identifier_resolver or resolve_order_identifiers

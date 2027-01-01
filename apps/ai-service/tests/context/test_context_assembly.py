@@ -404,3 +404,19 @@ async def test_context_caching_prefix_invariance_across_turns():
     assert prefix_cut != -1
     assert prompt1[:prefix_cut] == prompt2[:prefix_cut]
 
+
+@pytest.mark.asyncio
+async def test_a_public_comment_does_not_read_the_private_chat():
+    """A mother's words in the chat (her son is nine, the branch she wants) were once repeated under the post."""
+    from src.context.providers.active_order import build_active_order_block
+    from src.pipeline.stages.retrieve_episodic import retrieve_episodic_memory
+
+    session = AsyncMock(spec=AsyncSession)
+    ctx = PipelineContext(
+        message="تفاصيل", thread_id="t", company_id="c", customer_id="u", conversation_id="conv", channel="FACEBOOK",
+        system_prompt="base", session=session, external_memory_context={"publicComment": {"post": "عرض"}},
+    )
+    assert await ContextAssembler().fetch_message_history(ctx) == []
+    assert not (await retrieve_episodic_memory(ctx)).episodic_memories
+    assert not await build_active_order_block(ctx)
+    session.execute.assert_not_called()

@@ -7,6 +7,7 @@ import structlog
 from sqlalchemy import text
 
 from src.config import get_settings
+from src.context.public_comment import answers_in_public
 from src.memory.episodic_memory import EpisodicMemoryService, episodic_memory_service
 from src.memory.memory_hygiene import build_frozen_memory_snapshot, is_trivial_prompt
 from src.memory.working_memory import working_memory_service
@@ -129,7 +130,7 @@ async def retrieve_episodic_memory(ctx: PipelineContext) -> PipelineContext:
     inject them as a <relevant_memories> block in the system prompt.
     """
     entity_id = resolve_episodic_entity_id(ctx)
-    if not ctx.session or not entity_id or not ctx.company_id:
+    if not ctx.session or not entity_id or not ctx.company_id or answers_in_public(ctx):
         return ctx
 
     # Customer facts need no embedding, so they load even when vector retrieval is off.

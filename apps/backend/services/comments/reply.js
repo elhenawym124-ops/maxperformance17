@@ -86,9 +86,13 @@ async function recordPrivateMessage(comment, text, sent, page, by) {
   });
 }
 
-/** Somebody who wrote in Messenger after the comment is being served there: no second greeting. */
+/**
+ * Somebody who wrote in Messenger after the comment is being served there: no second greeting. Facebook itself opens a chat
+ * in the customer's name for every comment, with the comment as its first message; that arrives within two minutes.
+ */
+const FACEBOOK_OPENS_CHAT_MS = 2 * 60 * 1000;
 const isTalkingToUs = ({ senderId, companyId, createdTime }) => db().customer.findFirst({
-  where: { facebookId: senderId, companyId, conversations: { some: { messages: { some: { isFromCustomer: true, createdAt: { gt: createdTime } } } } } },
+  where: { facebookId: senderId, companyId, conversations: { some: { messages: { some: { isFromCustomer: true, createdAt: { gt: new Date(new Date(createdTime).getTime() + FACEBOOK_OPENS_CHAT_MS) } } } } } },
   select: { id: true },
 });
 

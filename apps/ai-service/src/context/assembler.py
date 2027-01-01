@@ -14,7 +14,7 @@ from src.context.conversation_identity import (
 )
 from src.context.compressor import compress_history, count_tokens
 from src.context.multimodal import OFFICE_TEXT_LIMIT, build_user_content
-from src.context.public_comment import public_comment_block
+from src.context.public_comment import answers_in_public, public_comment_block
 from src.memory.working_memory import working_memory_service
 from src.pipeline.context import PipelineContext
 
@@ -245,6 +245,8 @@ class ContextAssembler:
 
     async def fetch_message_history(self, ctx: PipelineContext, limit: int = 30) -> list[dict[str, Any]]:
         """Fetch recent message history for the active conversation from public.messages or external memory."""
+        if answers_in_public(ctx):
+            return []
         external_memory = getattr(ctx, "external_memory_context", None) or {}
         memory_history = external_memory.get("recentMessages")
         if isinstance(memory_history, list):
@@ -820,7 +822,7 @@ You are continuing an existing conversation on Facebook Messenger that was previ
         if customer:
             full_name = f"{customer['first_name']} {customer['last_name']}".strip()
             # A public comment is answered in front of everybody: no contact details to repeat.
-            contact = "" if _ext_mem.get("publicComment") else (
+            contact = "" if answers_in_public(ctx) else (
                 f"  Phone: {customer['phone'] or 'N/A'}\n"
                 f"  Email: {customer['email'] or 'N/A'}\n"
             )

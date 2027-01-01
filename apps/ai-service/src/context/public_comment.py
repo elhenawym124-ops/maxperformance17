@@ -10,6 +10,12 @@ NO_REPLY = "NO_REPLY"
 PRIVATE = "PRIVATE:"
 
 
+def answers_in_public(ctx: Any) -> bool:
+    """The reply goes under a post: what the customer said in private, or what we noted about them, stays out of reach."""
+    memory = getattr(ctx, "external_memory_context", None)
+    return isinstance(memory, dict) and bool(memory.get("publicComment"))
+
+
 def public_comment_block(comment: dict[str, Any]) -> str:
     """`comment`: {"post": text of the post, "instructions": what the merchant asked for}."""
     lines = [
@@ -17,6 +23,7 @@ def public_comment_block(comment: dict[str, Any]) -> str:
         "  الرسالة دي كومنت علني تحت بوست للصفحة. ردك هيتنشر تحته قدام كل الناس، والعميل بتوصله معاه رسالة خاصة.",
         "  - جاوب على السؤال نفسه في جملة أو اتنين، من غير مقدمات ولا قوايم ولا روابط صور.",
         "  - ممنوع في الرد: تليفون العميل أو عنوانه أو أي حاجة عن أوردراته أو حسابه، حتى لو هو سأل عنها. قوله إن التفاصيل في الرسايل.",
+        "  - ماتذكرش عن العميل أو طفله غير اللي كاتبه في الكومنت نفسه.",
         "  - ماتطلبش منه يكتب رقمه أو عنوانه في كومنت. اطلب يكمّل معاك في الرسايل.",
         "  - الشكوى: اعتذر باختصار واطلب يكمّل في الرسايل، من غير جدال.",
         f"  - اكتب الاتنين دايما: الرد العلني الأول، وبعده سطر جديد يبدأ بـ {PRIVATE} وفيه الرسالة الخاصة.",
