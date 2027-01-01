@@ -17,7 +17,7 @@ function world({ status = 'PENDING', on = true, provider = 'META_CLOUD', printCo
   let queue = Promise.resolve();
   const db = {
     order: { id: 'o1', companyId: 'c1', orderNumber: '100', customerName: 'سارة علي', status, metadata: null },
-    events: [], history, wrote,
+    events: [], history, wrote, printCount,
   };
   const matches = (event, where) => where.action.in.includes(event.action) && event.createdAt >= where.createdAt.gte;
   const prisma = {
@@ -26,7 +26,7 @@ function world({ status = 'PENDING', on = true, provider = 'META_CLOUD', printCo
     $queryRaw: async () => [],
     company: { findUnique: async () => ({ settings: JSON.stringify({ orderPreparation: { cancelOffer: on } }) }) },
     whatsAppSession: { findUnique: async () => ({ provider }) },
-    orderInvoice: { findFirst: async () => ({ printCount }) },
+    orderInvoice: { findFirst: async () => ({ printCount: db.printCount }) },
     order: {
       findFirst: async ({ where }) => (where.id === 'o1' && where.companyId === 'c1' ? { ...db.order } : null),
       findUnique: async () => ({ ...db.order }),
@@ -202,6 +202,48 @@ describe('no answer', () => {
     expect([w.db.order.status, v.db.order.status]).toEqual(['CONFIRMED', 'PENDING']);
     expect(v.outcomes()).toEqual(['asked', 'KEPT']);
   });
+});
+
+describe('the order moved while the customer was thinking', () => {
+  test.each([
+    ['the warehouse took it', { status: 'CONFIRMED' }, (w) => { w.db.order.status = 'PROCESSING'; w.db.history.push({ id: 'packer' }); }],
+    ['its invoice was printed', { status: 'CONFIRMED' }, (w) => { w.db.printCount = 1; }],
+    ['and the customer wrote something', { status: 'CONFIRMED', wrote: ['عايز 41'] }, (w) => { w.db.order.status = 'PROCESSING'; }],
+  ])('%s: the cancel still goes to the order', async (_what, options, move) => {
+    const w = world(options);
+    await w.press();
+    move(w);
+    await w.wait(31);
+    expect(mockSetStatus.mock.calls.at(-1)[2]).toBe('CANCELLED');
+    expect(w.outcomes().at(-1)).toBe('NO_ANSWER');
+  });
+
+  test('the parcel left: nothing is changed, and staff are told', async () => {
+    const w = world({ status: 'CONFIRMED' });
+    await w.press();
+    w.db.order.status = 'SHIPPED';
+    await w.wait(31);
+    expect(mockSetStatus).not.toHaveBeenCalled();
+    expect(mockTellStaff).toHaveBeenCalledTimes(1);
+  });
+
+  test('cancel pressed after choosing a change is a cancel, in the numbers too', async () => {
+    const w = world();
+    await w.press();
+    await w.answer('cxl_change_o1');
+    await w.answer('cxl_cancel_o1');
+    expect(w.db.order.status).toBe('CANCELLED');
+    expect(w.outcomes()).toEqual(['asked', 'CHANGE', 'CANCELLED']);
+  });
+
+  test.each([['بلاش الغاء', 'PENDING'], ['مش عايز ألغي، عايز لون تاني', 'PENDING'], ['الغيه لو سمحت', 'CANCELLED'], ['كنسل', 'CANCELLED']])(
+    '"%s" leaves it %s', async (text, status) => {
+      const w = world({ wrote: [text] });
+      await w.press();
+      await w.wait(31);
+      expect(w.db.order.status).toBe(status);
+    },
+  );
 });
 
 test('WhatsApp limits: 20 characters on a button, 24 in a list', () => {
