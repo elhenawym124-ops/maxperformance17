@@ -207,8 +207,8 @@ class InspectChannelConversationsInput(BaseModel):
     days: int = Field(
         default=7,
         ge=1,
-        le=30,
-        description="Lookback window in days (1–30, default 7).",
+        le=90,
+        description="Lookback window in days (1–90, default 7).",
     )
     only_ai_replied: bool = Field(
         default=False,
@@ -1250,8 +1250,8 @@ class ReadAgentQualitySignalsInput(BaseModel):
     days: int = Field(
         default=7,
         ge=1,
-        le=30,
-        description="Lookback window in days (1–30, default 7).",
+        le=90,
+        description="Lookback window in days (1–90, default 7).",
     )
     include_resolved: bool = Field(
         default=False,

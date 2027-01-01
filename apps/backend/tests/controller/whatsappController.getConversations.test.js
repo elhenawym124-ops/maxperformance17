@@ -292,4 +292,88 @@ describe('whatsappController.getConversations', () => {
             isHidden: false
         });
     });
+
+    test('allows AI_BRIDGE identity to read company-wide WhatsApp sessions without number assignments', async () => {
+        req.user = {
+            companyId: 'company-1',
+            id: 'bridge-user-1',
+            role: 'AI_BRIDGE',
+            scope: 'ai-bridge'
+        };
+        req.query = { page: '1', limit: '50' };
+
+        prisma.whatsAppSession.findMany.mockResolvedValue([{ id: 'session-a' }]);
+        prisma.whatsAppContact.findMany.mockResolvedValue([
+            {
+                id: 'contact-a',
+                sessionId: 'session-a',
+                jid: '201001234567@s.whatsapp.net',
+                whatsAppSession: { name: 'A', phoneNumber: '111' }
+            }
+        ]);
+        prisma.whatsAppContact.count.mockResolvedValue(1);
+        prisma.whatsAppMessage.groupBy.mockResolvedValue([]);
+        prisma.whatsAppMessage.findMany.mockResolvedValue([]);
+
+        await getConversations(req, res);
+
+        expect(prisma.whatsAppSession.findMany).toHaveBeenCalledWith({
+            where: { companyId: 'company-1' },
+            select: { id: true }
+        });
+        const findManyCall = prisma.whatsAppContact.findMany.mock.calls[0][0];
+        expect(findManyCall.where.sessionId).toEqual({ in: ['session-a'] });
+
+        const payload = res.json.mock.calls[0][0];
+        expect(payload.conversations).toHaveLength(1);
+        expect(payload.counts.all).toBe(1);
+        expect(payload.pagination.total).toBe(1);
+    });
+
+    test('applies dateFrom and dateTo query filters to conversations and counts', async () => {
+        req.query = {
+            sessionId: 'all',
+            page: '1',
+            limit: '50',
+            dateFrom: '2026-11-02',
+            dateTo: '2027-01-01'
+        };
+
+        prisma.whatsAppSession.findMany.mockResolvedValue([{ id: 'session-a' }]);
+        prisma.whatsAppContact.findMany.mockResolvedValue([]);
+        prisma.whatsAppContact.count.mockResolvedValue(0);
+        prisma.whatsAppMessage.groupBy.mockResolvedValue([]);
+        prisma.whatsAppMessage.findMany.mockResolvedValue([]);
+
+        await getConversations(req, res);
+
+        const findManyCall = prisma.whatsAppContact.findMany.mock.calls[0][0];
+        expect(findManyCall.where.AND).toHaveLength(1);
+        const dateOr = findManyCall.where.AND[0].OR;
+        expect(dateOr).toHaveLength(2);
+        expect(dateOr[0].lastMessageAt.gte).toBeInstanceOf(Date);
+        expect(dateOr[0].lastMessageAt.lte).toBeInstanceOf(Date);
+        expect(dateOr[0].lastMessageAt.gte.toISOString()).toBe('2026-11-01T22:00:00.000Z');
+        expect(dateOr[0].lastMessageAt.lte.toISOString()).toBe('2027-01-01T21:59:59.999Z');
+        expect(dateOr[1]).toEqual({
+            lastMessageAt: null,
+            updatedAt: dateOr[0].lastMessageAt
+        });
+
+        // activeCountWhere (2nd count call = counts.all) also scopes to the requested date window
+        const countAllCall = prisma.whatsAppContact.count.mock.calls[1][0];
+        expect(countAllCall.where.AND).toEqual(findManyCall.where.AND);
+    });
+
+    test('returns 400 when dateFrom/dateTo are invalid or inverted', async () => {
+        req.query = { dateFrom: 'not-a-date' };
+        await getConversations(req, res);
+        expect(res.status).toHaveBeenCalledWith(400);
+
+        res.status.mockClear();
+        res.json.mockClear();
+        req.query = { dateFrom: '2027-01-05', dateTo: '2027-01-01' };
+        await getConversations(req, res);
+        expect(res.status).toHaveBeenCalledWith(400);
+    });
 });

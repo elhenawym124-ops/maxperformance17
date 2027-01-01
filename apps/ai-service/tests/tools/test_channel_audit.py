@@ -543,3 +543,23 @@ async def test_inspect_search_matches_group_name_and_read_includes_sender_name()
     assert read_res["phone_masked"] == ""
     assert read_res["messages"][0]["sender_name"] == "Shady Bahaa"
     assert "[عميل - Shady Bahaa]" in _format_inspect_channel_conversations(read_res)
+
+
+@pytest.mark.asyncio
+async def test_inspect_report_supports_60_and_90_day_windows():
+    today = datetime.now(ZoneInfo("Africa/Cairo")).date()
+    totals = [
+        {"channel": "whatsapp", "day": today, "is_total": 0, "conversations": 13, "customer_messages": 25},
+        {"channel": "whatsapp", "day": None, "is_total": 1, "conversations": 17, "customer_messages": 40},
+    ]
+    session, db_mod = _fake_db(_FakeResult(totals), _FakeResult([]))
+    with patch("src.tools.definitions.channel_audit._resolve_db_session_factory", return_value=db_mod):
+        res = await inspect_channel_conversations(
+            InspectChannelConversationsInput(action="report", channel="whatsapp", days=60, company_id="comp_h2m")
+        )
+
+    assert res["success"] is True
+    assert res["days"] == 60
+    assert len(res["daily"]) == 60
+    assert res["total_conversations"] == 17
+    assert InspectChannelConversationsInput(action="report", days=90).days == 90

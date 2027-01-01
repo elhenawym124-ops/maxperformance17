@@ -24,6 +24,17 @@ const {
 } = require('../services/whatsapp/sessionChannelPolicy');
 const smsGateway = require('../services/sms/smsGatewayService');
 const { encryptField, decryptField } = require('../utils/fieldEncryption');
+const { buildDateRangeFilter, EGYPT_TIMEZONE } = require('../utils/dateUtils');
+
+const isCompanyWideWhatsAppReader = (reqUser, userRole) =>
+    userRole === 'SUPER_ADMIN' ||
+    userRole === 'COMPANY_ADMIN' ||
+    userRole === 'TEAM_LEADER' ||
+    reqUser?.role === 'OWNER' ||
+    reqUser?.role === 'AI_SERVICE' ||
+    reqUser?.service === true ||
+    reqUser?.scope === 'ai-bridge' ||
+    userRole === 'AI_BRIDGE';
 
 const encryptTokenIfNeeded = (token) => {
     if (token === undefined || token === null) return token;
@@ -786,11 +797,7 @@ async function getSessions(req, res) {
         }
 
         let filteredSessions = sessions;
-        if (
-            userRole !== 'SUPER_ADMIN' &&
-            userRole !== 'COMPANY_ADMIN' &&
-            userRole !== 'TEAM_LEADER'
-        ) {
+        if (!isCompanyWideWhatsAppReader(req.user, userRole)) {
             const { getUserAccessibleSessionIds } = require('../middleware/numberAccessGuard');
             const accessibleSessions = await getUserAccessibleSessionIds(userId, companyId, getSharedPrismaClient());
             const accessibleIds = new Set(accessibleSessions.map(s => s.id));
@@ -1575,17 +1582,41 @@ async function disconnectSession(req, res) {
  */
 async function getConversations(req, res) {
     try {
-        const { companyId, id: userId, role } = req.user;
-        const { sessionId, page = 1, limit = 50, search, category, archived, filter } = req.query;
+        const companyId = req.user.effectiveCompanyId || req.user.companyId;
+        const { id: userId, role } = req.user;
+        const {
+            sessionId,
+            page = 1,
+            limit = 50,
+            search,
+            category,
+            archived,
+            filter,
+            dateFrom,
+            dateTo,
+            startDate,
+            endDate
+        } = req.query;
         const { normalizeRole } = require('../middleware/rbacMiddleware');
         const userRole = normalizeRole(role);
 
+        const rawStart = String(dateFrom || startDate || '').trim();
+        const rawEnd = String(dateTo || endDate || '').trim();
+        if ((rawStart && Number.isNaN(new Date(rawStart).getTime())) || (rawEnd && Number.isNaN(new Date(rawEnd).getTime()))) {
+            return res.status(400).json({ success: false, error: 'Invalid date range' });
+        }
+        const dateFilter = (rawStart || rawEnd)
+            ? buildDateRangeFilter(rawStart || null, rawEnd || null, EGYPT_TIMEZONE)
+            : {};
+        if (dateFilter.gte && dateFilter.lte && dateFilter.gte > dateFilter.lte) {
+            return res.status(400).json({
+                success: false,
+                error: 'Invalid date range: start date must be on or before end date'
+            });
+        }
+
         let sessionIds = [];
-        if (
-            userRole === 'SUPER_ADMIN' ||
-            userRole === 'COMPANY_ADMIN' ||
-            userRole === 'TEAM_LEADER'
-        ) {
+        if (isCompanyWideWhatsAppReader(req.user, userRole)) {
             sessionIds = (sessionId && sessionId !== 'all')
                 ? [sessionId]
                 : (await getSharedPrismaClient().whatsAppSession.findMany({
@@ -1663,6 +1694,17 @@ async function getConversations(req, res) {
             sessionId: { in: sessionIds },
             totalMessages: { gt: 0 }
         };
+
+        if (dateFilter.gte || dateFilter.lte) {
+            const dateClause = {
+                OR: [
+                    { lastMessageAt: dateFilter },
+                    { lastMessageAt: null, updatedAt: dateFilter }
+                ]
+            };
+            where.AND = [...(where.AND || []), dateClause];
+            activeCountWhere.AND = [dateClause];
+        }
 
         // تحسين: تشغيل استعلام المحادثات والعدد الكلي والعدادات بشكل متزامن
         const [contacts, total, countAll, countUnread, countGroups, countUnreplied, countArchived] = await Promise.all([
@@ -1968,11 +2010,7 @@ async function getMessages(req, res) {
         // Check user session access permission
         const { normalizeRole } = require('../middleware/rbacMiddleware');
         const userRole = normalizeRole(role);
-        if (
-            userRole !== 'SUPER_ADMIN' &&
-            userRole !== 'COMPANY_ADMIN' &&
-            userRole !== 'TEAM_LEADER'
-        ) {
+        if (!isCompanyWideWhatsAppReader(req.user, userRole)) {
             const { getUserAccessibleSessionIds } = require('../middleware/numberAccessGuard');
             const accessibleSessions = await getUserAccessibleSessionIds(userId, companyId, getSharedPrismaClient());
             const accessibleIds = accessibleSessions.map(s => s.id);
