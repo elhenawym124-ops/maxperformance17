@@ -5,8 +5,8 @@
  * خزنة الاعتمادات المشفّرة للوكالة (Agency Credentials Vault).
  *
  * القواعد الأمنية الصارمة:
- * 1. كل سر (Access Token / كلمة مرور / API Key) يُشفّر فورًا بـ AES-256-GCM عبر fieldEncryption قبل التخزين.
- * 2. أي استعلام للعرض أو الوكلاء (list / create / revoke) لا يقرأ ولا يُعيد النص الصريح أبدًا — مقنّع (masked) فقط.
+ * 1. كل سر (Access Token / كلمة مرور) يُشفّر فورًا بـ AES-256-GCM عبر fieldEncryption قبل التخزين.
+ * 2. أي استعلام للعرض أو الوكلاء (list / create / revoke) لا يقرأ ولا يُعيد النص الصريح أبدًا — مقنّع (masked) فقط. الاستثناء الوحيد revealPassword: كلمة سر لمالك الشركة أو مديرها بنفسه.
  * 3. فك التشفير يتم داخليًا على السيرفر فقط عبر resolveSecretForInternalUse / resolveAllActiveVaultMetaTokens
  *    مع تسجيل كل استخدام تلقائيًا في سجل نشاط الوكالة (agencyActivityLogService).
  * 4. الاعتمادات المنتهية (expiresAt <= now) تتحول تلقائيًا إلى EXPIRED قبل أي قراءة أو استخدام.
@@ -18,20 +18,12 @@ const { getSharedPrismaClient } = require('./sharedDatabase');
 const { encryptField, decryptField } = require('../utils/fieldEncryption');
 const { logAgencyActivity } = require('./agencyActivityLogService');
 
-const VALID_CREDENTIAL_TYPES = new Set([
-  'META_ACCESS_TOKEN',
-  'PASSWORD',
-  'ACCOUNT_LOGIN',
-  'API_KEY',
-  'OTHER',
-]);
+/** A token works inside the platform and is never shown; a password is only kept for people and never used. */
+const VALID_CREDENTIAL_TYPES = new Set(['META_ACCESS_TOKEN', 'PASSWORD']);
 
 const CREDENTIAL_TYPE_LABELS = {
   META_ACCESS_TOKEN: 'توكن Meta Ads (Access Token)',
   PASSWORD: 'كلمة مرور',
-  ACCOUNT_LOGIN: 'بيانات دخول حساب موقع',
-  API_KEY: 'مفتاح API',
-  OTHER: 'اعتماد آخر',
 };
 
 let schemaEnsured = false;
@@ -53,11 +45,10 @@ function normalizeCredentialType(raw) {
   if (upper === 'META' || upper === 'META_TOKEN' || upper === 'FACEBOOK_TOKEN' || upper === 'ACCESS_TOKEN') {
     return 'META_ACCESS_TOKEN';
   }
-  if (upper === 'LOGIN' || upper === 'WEBSITE_LOGIN' || upper === 'ACCOUNT') {
-    return 'ACCOUNT_LOGIN';
+  if (upper === 'LOGIN' || upper === 'WEBSITE_LOGIN' || upper === 'ACCOUNT' || upper === 'ACCOUNT_LOGIN') {
+    return 'PASSWORD';
   }
-  if (upper === 'KEY' || upper === 'TOKEN') return 'API_KEY';
-  return 'OTHER';
+  return upper || 'OTHER';
 }
 
 /** Only a long token shows its two ends: four letters are a large part of a password. */
@@ -145,10 +136,10 @@ function toPublicRequest(row) {
   };
 }
 
-/** Nothing on the platform can use or show the other types yet, so a value saved under them would be lost. */
+/** Nothing can use or show any other type, so a value saved under it would be lost. */
 function assertUsableType(raw) {
-  if (normalizeCredentialType(raw) !== 'META_ACCESS_TOKEN') {
-    throw httpError(400, 'الخزنة بتحفظ توكنات Meta بس حاليًا', 'CREDENTIAL_TYPE_NOT_SUPPORTED');
+  if (!VALID_CREDENTIAL_TYPES.has(normalizeCredentialType(raw))) {
+    throw httpError(400, 'الخزنة بتحفظ توكنات Meta وكلمات السر بس', 'CREDENTIAL_TYPE_NOT_SUPPORTED');
   }
 }
 
@@ -347,7 +338,9 @@ async function createVaultEntry(
   const cleanLabel = cleanStr(label, 120);
   if (!cleanLabel) throw httpError(400, 'الاسم المرجعي للاعتماد مطلوب', 'LABEL_REQUIRED');
 
-  const rawSecret = typeof secret === 'string' ? secret.trim() : '';
+  // A password is kept exactly as typed; a pasted token may bring spaces with it.
+  const isPassword = normalizeCredentialType(credentialType) === 'PASSWORD';
+  const rawSecret = typeof secret !== 'string' ? '' : isPassword ? secret : secret.trim();
   if (rawSecret.length < 4) {
     throw httpError(400, 'قيمة التوكن أو كلمة المرور قصيرة جدًا (4 أحرف على الأقل)', 'SECRET_TOO_SHORT');
   }
@@ -380,7 +373,7 @@ async function createVaultEntry(
   if (!String(secretEncrypted).startsWith('enc:')) {
     throw httpError(500, 'تعذر تشفير القيمة، فلم يتم حفظها', 'VAULT_ENCRYPTION_FAILED');
   }
-  const secretMasked = maskSecret(rawSecret);
+  const secretMasked = isPassword ? '••••' : maskSecret(rawSecret);
   const secretLast4 = secretMasked === '••••' ? null : rawSecret.slice(-4);
   const id = `vault_${Date.now()}_${crypto.randomBytes(4).toString('hex')}`;
 
@@ -512,6 +505,43 @@ async function revokeVaultEntry(
   }).catch(() => {});
 
   return toPublicEntry(updated);
+}
+
+/**
+ * Shows a saved password to the owner or admin. The caller checks who is asking.
+ * It is written in the activity log first: what cannot be recorded is not shown.
+ */
+async function revealPassword(
+  companyId,
+  credentialId,
+  { actorUserId = null, actorName = null, prisma = getSharedPrismaClient() } = {},
+) {
+  const rows = await prisma.$queryRawUnsafe(
+    `SELECT "id", "clientId", "clientName", "label", "secretEncrypted"
+     FROM "agency_vault_credentials"
+     WHERE "id" = $1 AND "companyId" = $2 AND "credentialType" = 'PASSWORD' AND "status" != 'REVOKED'
+     LIMIT 1`,
+    String(credentialId || ''),
+    companyId,
+  );
+  const row = Array.isArray(rows) ? rows[0] : null;
+  const password = openSecret(row?.secretEncrypted);
+  if (!password) throw httpError(404, 'كلمة السر غير موجودة في الخزنة', 'VAULT_PASSWORD_NOT_FOUND');
+
+  const logged = await logAgencyActivity({
+    prisma,
+    companyId,
+    userId: actorUserId,
+    userName: actorName,
+    action: 'VAULT_PASSWORD_REVEALED',
+    clientId: row.clientId || null,
+    clientName: row.clientName || null,
+    description: `${actorName || 'المدير'} أظهر كلمة السر "${row.label}"`,
+    metadata: { credentialId: row.id },
+    severity: 'HIGH',
+  });
+  if (!logged) throw httpError(503, 'تعذر تسجيل الإظهار، جرّب تاني', 'VAULT_REVEAL_NOT_LOGGED');
+  return password;
 }
 
 async function createVaultRequest(
@@ -882,6 +912,7 @@ module.exports = {
   listVaultEntries,
   createVaultEntry,
   revokeVaultEntry,
+  revealPassword,
   createVaultRequest,
   listVaultRequests,
   cancelVaultRequest,

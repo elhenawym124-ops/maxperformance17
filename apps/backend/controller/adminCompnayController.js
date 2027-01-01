@@ -1910,7 +1910,9 @@ const loginAsCompanyAdmin = async (req, res) => {
                 userId: adminUser.id,
                 email: adminUser.email,
                 role: adminUser.role,
-                companyId: adminUser.companyId
+                companyId: adminUser.companyId,
+                // Tells this session apart from the admin's own (roleAssignmentGuard.isAdminInPerson).
+                scope: 'login-as'
             },
             process.env.JWT_SECRET,
             { expiresIn: '24h' }

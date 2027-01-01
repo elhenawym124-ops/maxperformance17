@@ -12,6 +12,7 @@ const agencyActivityRecorder = require('../middleware/agencyActivityRecorder');
 const verifyToken = require('../utils/verifyToken');
 const { checkAppAccess } = require('../middleware/checkAppAccess');
 const { requirePermission } = require('../middleware/rbacMiddleware');
+const { isAdminInPerson } = require('../services/roleAssignmentGuard');
 const { extractSubdomainMiddleware } = require('../middleware/subdomainMiddleware');
 
 // Meta CSV upload (in-memory only — لا كتابة على الديسك، والملف يُقرأ كنص)
@@ -508,7 +509,7 @@ router.get('/vault', agencyAuth, async (req, res) => {
     try {
         const companyId = req.user.companyId;
         const includeRevoked = req.query.includeRevoked !== 'false';
-        const [credentials, requests] = await Promise.all([
+        const [credentials, requests, canReveal] = await Promise.all([
             agencyVaultService.listVaultEntries(companyId, {
                 clientId: req.query.clientId || null,
                 credentialType: req.query.credentialType || null,
@@ -517,6 +518,7 @@ router.get('/vault', agencyAuth, async (req, res) => {
             agencyVaultService.listVaultRequests(companyId, {
                 status: req.query.requestStatus || 'PENDING',
             }),
+            isAdminInPerson(req.user, companyId),
         ]);
         res.json({
             success: true,
@@ -524,6 +526,7 @@ router.get('/vault', agencyAuth, async (req, res) => {
                 credentials,
                 requests,
                 credentialTypes: agencyVaultService.CREDENTIAL_TYPE_LABELS,
+                canReveal,
             },
         });
     } catch (error) {
@@ -553,6 +556,32 @@ router.post('/vault', agencyAuth, requirePermission('settings.manage'), async (r
             success: false,
             code: error.code || 'VAULT_CREATE_FAILED',
             message: error.message,
+        });
+    }
+});
+
+// Owner or admin in person only: no agent, API key or stand-in session ever gets a password.
+router.post('/vault/:credentialId/reveal', agencyAuth, async (req, res) => {
+    try {
+        if (!(await isAdminInPerson(req.user, req.user.companyId))) {
+            return res.status(403).json({
+                success: false,
+                code: 'ADMIN_ONLY',
+                message: 'إظهار كلمات السر متاح لمالك الشركة أو مديرها العام بس',
+            });
+        }
+        const actorName = [req.user.firstName, req.user.lastName].filter(Boolean).join(' ').trim() || req.user.email || null;
+        const password = await agencyVaultService.revealPassword(req.user.companyId, req.params.credentialId, {
+            actorUserId: req.user.id,
+            actorName,
+        });
+        res.set('Cache-Control', 'no-store');
+        res.json({ success: true, data: { password } });
+    } catch (error) {
+        res.status(error.statusCode || 500).json({
+            success: false,
+            code: error.code || 'VAULT_REVEAL_FAILED',
+            message: error.statusCode ? error.message : 'تعذر إظهار كلمة السر',
         });
     }
 });

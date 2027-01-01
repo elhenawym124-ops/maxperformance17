@@ -40,6 +40,16 @@ describe('refresh in a browser with several companies open', () => {
     expect(await refreshAs({ companyId: 'stranger' })).toBe('b');
   });
 
+  it('keeps the mark of a session held for someone else', async () => {
+    const res = { cookie: jest.fn(), json: jest.fn() };
+    res.status = jest.fn(() => res);
+    const refreshToken = jwt.sign({ userId: 'u', companyId: 'b', scope: 'login-as' }, process.env.JWT_REFRESH_SECRET);
+    await refresh({ cookies: { refreshToken }, body: {}, headers: {} }, res);
+    const renewed = res.json.mock.calls[0][0];
+    expect(jwt.decode(renewed.accessToken).scope).toBe('login-as');
+    expect(jwt.decode(renewed.refreshToken).scope).toBe('login-as');
+  });
+
   it('follows the cookie when no company is named', async () => {
     expect(await refreshAs({})).toBe('b');
     expect(mockPrisma.userCompany.count).not.toHaveBeenCalled();

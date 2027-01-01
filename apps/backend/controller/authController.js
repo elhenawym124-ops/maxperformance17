@@ -1756,7 +1756,8 @@ const refresh = async (req, res) => {
         email: user.email,
         role: user.role,
         merchantId: user.merchantId || decoded.merchantId || null,
-        companyId
+        companyId,
+        ...(decoded.scope && { scope: decoded.scope })
       },
       getJwtSecret(),
       { expiresIn: sessionConfig.tokenExpiry }
@@ -1767,7 +1768,8 @@ const refresh = async (req, res) => {
         userId: user.id,
         role: user.role,
         merchantId: user.merchantId || decoded.merchantId || null,
-        companyId
+        companyId,
+        ...(decoded.scope && { scope: decoded.scope })
       },
       getJwtRefreshSecret(),
       { expiresIn: sessionConfig.refreshTokenExpiry }
@@ -2441,13 +2443,17 @@ const switchCompany = async (req, res) => {
 
     const sessionConfig = getSessionExpiryConfig(req);
 
+    // A session held for someone else (an agent, an API key, platform staff) stays marked as one.
+    const mark = req.user?.scope || req.user?.authType;
+
     // Generate new JWT token with the new company
     const newToken = jwt.sign(
       {
         userId: user.id,
         email: user.email,
         role: userRole,  // Use the role for THIS company
-        companyId: companyId  // Use the target company ID
+        companyId: companyId,  // Use the target company ID
+        ...(mark && { scope: mark })
       },
       getJwtSecret(),
       { expiresIn: sessionConfig.tokenExpiry }
@@ -2457,7 +2463,8 @@ const switchCompany = async (req, res) => {
       {
         userId: user.id,
         role: userRole,
-        companyId: companyId
+        companyId: companyId,
+        ...(mark && { scope: mark })
       },
       getJwtRefreshSecret(),
       { expiresIn: sessionConfig.refreshTokenExpiry }

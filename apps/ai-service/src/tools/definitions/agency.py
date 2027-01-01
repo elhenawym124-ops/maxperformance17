@@ -1733,7 +1733,7 @@ class AgencyVaultListInput(BaseModel):
     )
     credential_type: str | None = Field(
         default=None,
-        description="Optional credential type filter: META_ACCESS_TOKEN, PASSWORD, ACCOUNT_LOGIN, API_KEY, OTHER",
+        description="Optional credential type filter: META_ACCESS_TOKEN or PASSWORD",
     )
     include_revoked: bool = Field(
         default=False,
@@ -1748,7 +1748,7 @@ class AgencyVaultRequestInput(BaseModel):
     )
     credential_type: str = Field(
         default="META_ACCESS_TOKEN",
-        description="Only META_ACCESS_TOKEN is supported: the platform cannot store or use passwords and other keys yet",
+        description="META_ACCESS_TOKEN (used by the ads tools) or PASSWORD (kept for the manager only; no agent can read or use it)",
     )
     client_id: str | None = Field(
         default=None,
@@ -1879,10 +1879,10 @@ agency_vault_list_tool = FunctionTool(
 agency_vault_request_tool = FunctionTool(
     name="agency_vault_request",
     description=(
-        "Ask the agency manager for a Meta access token through the encrypted Vault page "
+        "Ask the agency manager to enter a Meta access token or a site password in the encrypted Vault page "
         "(/agency?tab=settings&vaultRequest=<id>). "
-        "ALWAYS use this tool instead of asking the manager to paste a token into the chat. "
-        "It cannot take passwords or other keys; tell the manager so and never ask for them in the chat."
+        "ALWAYS use this tool instead of asking the manager to paste a token or a password into the chat. "
+        "A saved password is only kept for the company owner or admin to look up: you can never read it or sign in with it."
     ),
     func=agency_vault_request,
     input_model=AgencyVaultRequestInput,

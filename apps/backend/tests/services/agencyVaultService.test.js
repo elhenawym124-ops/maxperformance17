@@ -463,13 +463,27 @@ describe('agencyVaultService', () => {
     expect(prisma._credentials[0].status).toBe('ACTIVE');
   });
 
-  test.each(['PASSWORD', 'ACCOUNT_LOGIN', 'API_KEY', 'OTHER'])('refuses to keep a %s nothing can use or show', async (credentialType) => {
+  test.each(['API_KEY', 'OTHER', 'SOMETHING'])('refuses to keep a %s nothing can use or show', async (credentialType) => {
     const prisma = createInMemoryVaultPrisma();
     await expect(save(prisma, { credentialType })).rejects.toMatchObject({ statusCode: 400, code: 'CREDENTIAL_TYPE_NOT_SUPPORTED' });
     await expect(
       agencyVaultService.createVaultRequest('comp_x', { label: 'x', credentialType, prisma }),
     ).rejects.toMatchObject({ statusCode: 400 });
     expect(prisma._credentials).toHaveLength(0);
+  });
+
+  test.each(['PASSWORD', 'ACCOUNT_LOGIN'])('keeps a %s as typed, encrypted, and shows no part of it', async (credentialType) => {
+    const prisma = createInMemoryVaultPrisma();
+    const password = ' averyveryverylongpassword2027 ';
+    const entry = await save(prisma, { credentialType, secret: password, username: 'client@example.test' });
+    expect(entry).toMatchObject({ credentialType: 'PASSWORD', secretMasked: '••••', username: 'client@example.test' });
+    const [row] = prisma._credentials;
+    expect(row.secretEncrypted).toMatch(/^enc:v1:/);
+    expect(row.secretLast4).toBeNull();
+    expect(require('../../utils/fieldEncryption').decryptField(row.secretEncrypted)).toBe(password);
+    expect(JSON.stringify([entry, prisma._activityLogs])).not.toContain('averyvery');
+    // A password is never picked up as an ads token.
+    expect(await agencyVaultService.resolveSecretForInternalUse('comp_x', { prisma })).toBeNull();
   });
 
   test('saves nothing when the value cannot be encrypted', async () => {

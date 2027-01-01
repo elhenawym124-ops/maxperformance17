@@ -79,4 +79,19 @@ const refuseAccountChange = async ({ actor, companyId, targetUserId }) => {
   return hasAdminJob([...now.main, ...now.extra]) ? ADMINS_ONLY : null;
 };
 
-module.exports = { refuseRoleChange, refuseAccountChange };
+/**
+ * Whether this request is the company's owner or admin in person, signed in the ordinary way.
+ * Agents acting for someone, API keys and platform staff signed in as the admin carry a mark, so any mark refuses.
+ */
+const isAdminInPerson = async (actor, companyId) => {
+  if (!actor?.id || actor.service || actor.scope || actor.authType || actor.tokenType) return false;
+  if (isAdminActor(actor)) return true;
+  if (!isPlatformActor(actor)) return false;
+  const own = await getSharedPrismaClient().userCompany.findFirst({
+    where: { userId: actor.id, companyId, isActive: true },
+    select: { role: true, roleRef: { select: { key: true } } },
+  });
+  return hasAdminJob([own?.role, own?.roleRef?.key]);
+};
+
+module.exports = { refuseRoleChange, refuseAccountChange, isAdminInPerson };
