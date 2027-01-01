@@ -225,6 +225,10 @@ class AgentManagerService:
         clean_role = (role or "").strip()
         canonical_role = ROLE_ALIASES.get(clean_role, ROLE_ALIASES.get(clean_role.upper(), clean_role.upper()))
 
+        if company_id:
+            # Refreshes the copies already in memory as well: a saved change or a better template
+            # has to reach a delegated task too.
+            await self._load_company_agents_from_db(company_id)
         if agent_id:
             agent = self._registry.get(company_id, agent_id)
         if not agent and canonical_role:
@@ -233,17 +237,6 @@ class AgentManagerService:
                     agent = a
                     agent_id = aid
                     break
-
-        if not agent and company_id:
-            await self._load_company_agents_from_db(company_id)
-            if agent_id:
-                agent = self._registry.get(company_id, agent_id)
-            if not agent and canonical_role:
-                for aid, a, _ in self._registry.list_agents(company_id):
-                    if getattr(a, "role", "").upper() == canonical_role:
-                        agent = a
-                        agent_id = aid
-                        break
 
         if not agent and allow_auto_spawn and canonical_role in ROLE_DEFAULT_TEMPLATES and company_id:
             template_slug, default_name = ROLE_DEFAULT_TEMPLATES[canonical_role]

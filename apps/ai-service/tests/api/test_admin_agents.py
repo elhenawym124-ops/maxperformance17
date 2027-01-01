@@ -208,8 +208,8 @@ def test_hired_agent_keeps_no_second_copy_of_its_instructions(client, mock_sessi
         "/admin/agents/spawn", json={"company_id": "comp_123", "template_slug": "support-agent"}, headers=valid_headers
     )
     assert resp.status_code == 201
-    assert mock_session.add.call_args.args[0].rules is None
-    assert resp.json()["persona"]["agentInstructions"] == template.instructions_agents
+    hired = mock_session.add.call_args.args[0]
+    assert (hired.rules, hired.soul, hired.persona) == (None, None, {})  # read from the template, live
 
 
 @pytest.mark.parametrize(

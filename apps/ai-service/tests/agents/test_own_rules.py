@@ -40,7 +40,7 @@ async def _prompt(agents_file: str, rules: str | None) -> str:
         allowed_tools=["product_search"], skills=None, channels=[], model="deepseek-flash", config={},
         persona={"agentInstructions": agents_file}, soul="", rules=rules,
     )
-    agent, _ = _build_runtime_agent_from_db(row, template_instructions={"agents": HIRED_WITH})
+    agent, _ = _build_runtime_agent_from_db(row, template=SimpleNamespace(slug="sales-agent", instructions_agents=HIRED_WITH))
     ctx = PipelineContext(message="أهلا", thread_id="t1", company_id="", customer_id=None, agent=agent, channel="dashboard")
     return await ContextAssembler().build_system_prompt(ctx)
 

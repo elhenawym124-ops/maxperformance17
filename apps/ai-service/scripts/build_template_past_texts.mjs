@@ -19,7 +19,8 @@ const aliasBlock = loader.slice(loader.indexOf('DEPRECATED_TEMPLATE_ALIASES'), l
 const aliases = Object.fromEntries([...aliasBlock.matchAll(/"([\w-]+)":\s*"([\w-]+)"/g)].map((m) => [m[1], m[2]]));
 
 const seen = new Map();
-for (const line of git(['log', '--all', '--format=', '--raw', '--no-abbrev', '--no-renames', '--', '*agents/*.md']).toString().split('\n')) {
+// -m: a text that exists only as the result of a merge counts too.
+for (const line of git(['log', '--all', '-m', '--format=', '--raw', '--no-abbrev', '--no-renames', '--', '*agents/*.md']).toString().split('\n')) {
   const [meta, path] = line.split('\t');
   const found = path?.match(/^(?:apps\/)?backend\/agents\/([\w-]+)\/(SOUL|AGENTS|TOOLS|PERSONA)\.md$/);
   const blob = meta.split(' ')[3];

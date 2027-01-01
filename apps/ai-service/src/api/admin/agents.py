@@ -19,6 +19,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import joinedload, selectinload
 
 from src.services.agent_registry import get_agent_registry
+from src.services.agent_texts import TEXTS, is_copy, is_past_text, own_texts, rules_in_use, texts_in_use, without_copies
 from src.services.template_update import apply_update, pending_update
 from src.tools.names import canonical_tool_list, canonical_tool_set
 from src.tools.runtime_inventory import agent_tools, removed_tools, save_tool_list, saved_tool_names
@@ -275,8 +276,10 @@ def _agent_to_read(agent: AgentModel) -> AgentRead:
         role=agent.role,
         description=getattr(agent, 'description', None),
         icon=getattr(agent, 'icon', None),
-        soul=getattr(agent, 'soul', None),
-        rules=own_rules(getattr(agent, 'rules', None), (getattr(agent, 'persona', None) or {}).get("agentInstructions")) or None,
+        # Both columns may still hold the template's text of the day of hire: that is not the company's.
+        soul=None if is_past_text("soulInstructions", agent.soul, agent.template_slug) else agent.soul,
+        rules=None if is_past_text("agentInstructions", agent.rules, agent.template_slug)
+        else own_rules(agent.rules, (agent.persona or {}).get("agentInstructions")) or None,
         skills_raw=skills_raw,
         template_slug=agent.template_slug,
         status=agent.status,
@@ -602,24 +605,14 @@ async def _load_chat_agent(body: AgentChatRequest, session: AsyncSession) -> Bas
         "parent_id": cfg.get("parent_id"),
     }
 
-    # 2026-11-12 Fix: persona JSONB is the single source of truth for runtime
-    # instructions (see _agent_config_from_record). Template instructions are a
-    # FALLBACK that fills only what the instance persona does not define —
-    # never overwrite merchant-customized soul/tools/agents.
+    # What the company wrote, and the template's text for the rest: the same rule as on customer channels.
+    overrides["instructions"] = texts_in_use(
+        cfg.get("persona"), tpl, getattr(db_agent, "channels", None), getattr(db_agent, "soul", None)
+    )
     if tpl:
         try:
             from src.agents.loader import resolve_effective_model_policy
 
-            if tpl.instructions_soul:
-                if "instructions" not in overrides:
-                    overrides["instructions"] = {}
-                inst = overrides.get("instructions") or {}
-                if not inst.get("soul"):
-                    overrides["instructions"]["soul"] = tpl.instructions_soul
-                if not inst.get("tools") and tpl.instructions_tools:
-                    overrides["instructions"]["tools"] = tpl.instructions_tools
-                if not inst.get("agents") and tpl.instructions_agents:
-                    overrides["instructions"]["agents"] = tpl.instructions_agents
             if getattr(tpl, "model_policy", None):
                 effective_mp = resolve_effective_model_policy(
                     getattr(db_agent, "model_policy", None),
@@ -714,9 +707,8 @@ async def get_template_companies(slug: str, session: SessionDep) -> AgentTemplat
         template_model_default = template.model_policy.get("default") if template.model_policy else None
         if agent.model is not None and agent.model != template_model_default:
             diffs.append(AgentTemplateCompanyDiff(field="model", type="modified", template_value=template_model_default, agent_value=agent.model))
-        if agent.soul is not None and agent.soul != template.instructions_soul:
-            diffs.append(AgentTemplateCompanyDiff(field="soul", type="modified"))
-        if agent.rules is not None and agent.rules != template.instructions_agents:
+        _own = own_texts(agent.persona, template)
+        if rules_in_use(agent.rules, agent.persona, template):
             diffs.append(AgentTemplateCompanyDiff(field="rules", type="modified"))
         # The template's tools reach every agent, so only what the company added or took away can differ.
         _tmpl_tools = canonical_tool_set(template.allowed_tools)
@@ -750,19 +742,10 @@ async def get_template_companies(slug: str, session: SessionDep) -> AgentTemplat
             diffs.append(AgentTemplateCompanyDiff(field="guardrails", type="modified"))
         if agent.budget and agent.budget != template.budget:
             diffs.append(AgentTemplateCompanyDiff(field="budget", type="modified"))
-        _agent_instr = {
-            "soul": (agent.persona or {}).get("soulInstructions") or "",
-            "persona": (agent.persona or {}).get("personaInstructions") or "",
-            "agents": (agent.persona or {}).get("agentInstructions") or "",
-            "tools": (agent.persona or {}).get("toolsInstructions") or "",
-        }
-        _tmpl_instr = {
-            "soul": template.instructions_soul or "",
-            "persona": template.instructions_persona or "",
-            "agents": template.instructions_agents or "",
-            "tools": template.instructions_tools or "",
-        }
-        if _agent_instr != _tmpl_instr:
+        # Only the texts the company wrote: the others follow the template.
+        _agent_instr = {TEXTS[key][0]: text for key, text in _own.items() if text}
+        _tmpl_instr = {TEXTS[key][0]: getattr(template, TEXTS[key][1]) or "" for key, text in _own.items() if text}
+        if _agent_instr:
             diffs.append(AgentTemplateCompanyDiff(field="persona", type="modified", template_value=_tmpl_instr, agent_value=_agent_instr))
         if agent.version != template.version:
             diffs.append(AgentTemplateCompanyDiff(field="version", type="modified", template_value=template.version, agent_value=agent.version))
@@ -949,18 +932,10 @@ async def spawn_agent(body: AgentCreate, session: SessionDep) -> AgentRead:
         # Leave model_policy empty on spawn so the agent live-inherits from its
         # template (Single Source of Truth) until explicitly overridden via PUT.
         model_policy={},
-        soul=body.soul or (template.soul if template else None),
+        # Texts are read from the template until the company writes its own: see `agent_texts`.
+        soul=None if is_copy("soulInstructions", body.soul, template) else body.soul,
         rules=body.rules,
-        persona=(
-            {
-                "soulInstructions": template.instructions_soul or "",
-                "personaInstructions": template.instructions_persona or "",
-                "agentInstructions": template.instructions_agents or "",
-                "toolsInstructions": template.instructions_tools or "",
-            }
-            if template
-            else {}
-        ) | (body.persona or {}),
+        persona=without_copies(body.persona or {}, template),
         allowed_tools=allowed_tools,
         allowed_skills=allowed_skills,
         channels=[] if body.paused else (body.allowed_channels or (template.channels if template else [])),
@@ -3373,11 +3348,10 @@ async def update_agent(
         if value is not None:
             persona[persona_key] = value
             persona_changed = True
-    if body.soulInstructions is not None:
-        agent.soul = body.soulInstructions
-    elif body.persona is not None and body.persona.get("soulInstructions") is not None:
-        agent.soul = body.persona["soulInstructions"]
     if persona_changed:
+        persona = without_copies(persona, await _template_of(agent, session), agent.channels)
+        if body.soulInstructions is not None or (body.persona or {}).get("soulInstructions") is not None:
+            agent.soul = persona["soulInstructions"]
         agent.persona = persona
     if body.guardrails is not None:
         agent.guardrails = body.guardrails
@@ -3692,10 +3666,8 @@ async def _build_agent_files_response(
             }
 
     persona = agent_raw.get("persona") or {}
-    soul = persona.get("soulInstructions") or agent_raw.get("soul") or (template.instructions_soul if template else "")
-    agents_i = persona.get("agentInstructions") or (template.instructions_agents if template else "")
-    tools_i = persona.get("toolsInstructions") or (template.instructions_tools if template else "")
-    persona_i = persona.get("personaInstructions") or (template.instructions_persona if template else "")
+    texts = texts_in_use(persona, template, getattr(agent_model, "channels", None), agent_raw.get("soul"))
+    soul, agents_i, tools_i, persona_i = texts["soul"], texts["agents"], texts["tools"], texts["persona"]
     merchant_rules_i = str(persona.get("merchantRules") or "")
 
     allowed_skill_ids = agent_raw.get("allowed_skills") or agent_raw.get("skills") or []
@@ -3735,7 +3707,7 @@ async def _build_agent_files_response(
         "parentId": agent_raw.get("parent_id"),
         "icon": agent_raw.get("icon") or "🤖",
         "description": agent_raw.get("description") or "",
-        "soul": agent_raw.get("soul") or soul,
+        "soul": soul,
         "rules": agent_raw.get("rules") or [],
         "skills": agent_raw.get("skills") or [],
         "allowedTools": agent_raw.get("allowed_tools") or [],
@@ -3850,7 +3822,6 @@ async def save_agent_files(
         persona = dict(agent_model.persona or {})
         if body.soulInstructions is not None:
             persona["soulInstructions"] = body.soulInstructions
-            agent_model.soul = body.soulInstructions
         if body.agentInstructions is not None:
             persona["agentInstructions"] = body.agentInstructions
         if body.toolsInstructions is not None:
@@ -3860,7 +3831,10 @@ async def save_agent_files(
         if body.merchantRules is not None:
             persona["merchantRules"] = body.merchantRules
         if persona:
+            persona = without_copies(persona, await _template_of(agent_model, session), agent_model.channels)
             agent_model.persona = persona
+        if body.soulInstructions is not None:
+            agent_model.soul = persona["soulInstructions"]
 
         if body.policies is not None:
             agent_model.guardrails = body.policies.get("guardrails", agent_model.guardrails)

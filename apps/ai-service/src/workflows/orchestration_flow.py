@@ -8,7 +8,7 @@ import structlog
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.agents.base import BaseAgent, BaseAgentConfig
-from src.agents.loader import get_template, own_rules
+from src.agents.loader import get_template
 from src.db.models.agent import Agent as AgentModel
 from src.db.repo.agent_repo import AgentRepository
 from src.observability.llm_fallback import LLMFallbackProvider
@@ -21,6 +21,7 @@ from src.pipeline.stages.skills_pipeline import process_with_skills, strip_answe
 from src.pipeline.stages.validate_reply import validate_reply
 from src.pipeline.stages.visual_match import match_product_by_image
 from src.services.agent_feedback import AgentFeedbackTracker
+from src.services.agent_texts import rules_in_use, texts_in_use
 from src.services.agent_registry import _resolve_agent_model, get_agent_registry, runtime_tool_names
 from src.memory.working_memory import working_memory_service
 from src.services.memory_router import get_ceo_lessons
@@ -98,7 +99,6 @@ def _build_runtime_agent_from_db(
     db_agent: AgentModel,
     *,
     model: str | None = None,
-    template_instructions: dict[str, str] | None = None,
     template_model_policy: dict[str, Any] | None = None,
     template: Any = None,
 ) -> tuple[BaseAgent, list[str]]:
@@ -123,6 +123,8 @@ def _build_runtime_agent_from_db(
         effective_model_policy,
     )
 
+    persona = getattr(db_agent, "persona", None) or {}
+    texts = texts_in_use(persona, template, getattr(db_agent, "channels", None), getattr(db_agent, "soul", None))
     config = BaseAgentConfig(
         id=getattr(db_agent, "id", None),
         name=getattr(db_agent, "name", ""),
@@ -134,13 +136,8 @@ def _build_runtime_agent_from_db(
         model=resolved_model,
         allowed_skills=list(getattr(db_agent, "allowed_skills", []) or []),
         tool_choice=db_config.get("toolChoice"),
-        persona=getattr(db_agent, "persona", {}) or {},
-        instructions={
-            "soul": (getattr(db_agent, "persona", {}) or {}).get("soulInstructions") or (template_instructions or {}).get("soul") or getattr(db_agent, "soul", "") or "",
-            "persona": (getattr(db_agent, "persona", {}) or {}).get("personaInstructions") or (template_instructions or {}).get("persona", ""),
-            "agents": (getattr(db_agent, "persona", {}) or {}).get("agentInstructions") or (template_instructions or {}).get("agents", ""),
-            "tools": (getattr(db_agent, "persona", {}) or {}).get("toolsInstructions") or (template_instructions or {}).get("tools", ""),
-        },
+        persona=persona,
+        instructions=texts,
         provider=db_config.get("provider") or None,
         key_id=db_config.get("keyId") or db_config.get("key_id") or None,
         template_slug=getattr(db_agent, "template_slug", None) or None,
@@ -152,9 +149,7 @@ def _build_runtime_agent_from_db(
         },
     )
     agent = BaseAgent(config)
-    agent._db_rules = own_rules(
-        getattr(db_agent, "rules", ""), config.instructions["agents"], (template_instructions or {}).get("agents")
-    )
+    agent._db_rules = rules_in_use(getattr(db_agent, "rules", ""), persona, template, getattr(db_agent, "channels", None))
     return agent, tool_names
 
 
@@ -171,7 +166,6 @@ async def _load_runtime_agent(
     by comparing when the row and its template were last written.
     """
     resolved_model = await _resolve_agent_model(db_agent, session)
-    tmpl_instr = None
     tmpl_model_policy = None
     tmpl = None
     written_at = [getattr(db_agent, "updated_at", None)]
@@ -180,12 +174,6 @@ async def _load_runtime_agent(
         try:
             tmpl = await get_template(db_agent.template_slug, session)
             if tmpl:
-                tmpl_instr = {
-                    "soul": tmpl.instructions_soul or "",
-                    "persona": tmpl.instructions_persona or "",
-                    "agents": tmpl.instructions_agents or "",
-                    "tools": tmpl.instructions_tools or "",
-                }
                 tmpl_model_policy = getattr(tmpl, "model_policy", None) or None
                 written_at.append(getattr(tmpl, "updated_at", None))
         except Exception:
@@ -199,7 +187,6 @@ async def _load_runtime_agent(
     runtime_agent, tool_names = _build_runtime_agent_from_db(
         db_agent,
         model=resolved_model,
-        template_instructions=tmpl_instr,
         template_model_policy=tmpl_model_policy,
         template=tmpl,
     )

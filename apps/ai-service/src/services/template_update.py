@@ -1,7 +1,8 @@
 """What an agent is missing from its template, and how to bring it up to date.
 
-Hiring copies the template into the agent, so a template that improves later leaves the agent behind. Tools are the
-exception: they are read live, see `runtime_inventory.held_tools`. Both the notice and the update itself read
+Skills are copied into the agent at hiring, so a template that improves later leaves the agent behind. Tools and the
+texts nobody edited are read live instead: see `runtime_inventory.held_tools` and `agent_texts`. Both the notice and
+the update itself read
 `pending_update`, so the screen never promises something the update does not do.
 
 Kept as the company left it: channels, tools, skills it added, its limits, and every text it edited. A text is
@@ -9,47 +10,22 @@ replaced only when it is, letter for letter, an older version of the same templa
 """
 from __future__ import annotations
 
-import hashlib
-import json
-from functools import lru_cache
-from pathlib import Path
 from typing import Any
 
 from src.agents.loader import canonical_template_slug
-
-# persona key -> template column
-_TEXTS = {
-    "soulInstructions": "instructions_soul",
-    "agentInstructions": "instructions_agents",
-    "toolsInstructions": "instructions_tools",
-    "personaInstructions": "instructions_persona",
-}
-_PAST_TEXTS_FILE = Path(__file__).resolve().parent.parent / "agents" / "template_past_texts.json"
-
-
-def text_fingerprint(text: str | None) -> str:
-    return hashlib.md5(str(text or "").replace("\r\n", "\n").strip().encode("utf-8"), usedforsecurity=False).hexdigest()
-
-
-@lru_cache(maxsize=1)
-def _past_texts() -> dict[str, dict[str, list[str]]]:
-    """Fingerprints of every past version of the template files, built by scripts/build_template_past_texts.mjs."""
-    return json.loads(_PAST_TEXTS_FILE.read_text(encoding="utf-8"))
+from src.services.agent_texts import TEXTS, follows_template, is_copy, text_fingerprint
 
 
 def _outdated_texts(agent: Any, template: Any) -> list[str]:
+    if follows_template(agent.channels):
+        return []
     persona = agent.persona or {}
-    past = _past_texts().get(canonical_template_slug(template.slug), {})
-    outdated = []
-    for key, column in _TEXTS.items():
-        own, current = persona.get(key), getattr(template, column, None)
-        # An empty text already reads the template's.
-        if not own or not current:
-            continue
-        mark = text_fingerprint(own)
-        if mark != text_fingerprint(current) and mark in past.get(key, ()):
-            outdated.append(key)
-    return outdated
+    return [
+        key
+        for key, (_, column) in TEXTS.items()
+        if is_copy(key, persona.get(key), template)
+        and text_fingerprint(persona[key]) != text_fingerprint(getattr(template, column))
+    ]
 
 
 def pending_update(agent: Any, template: Any) -> dict[str, Any]:
@@ -86,7 +62,7 @@ def apply_update(agent: Any, template: Any) -> dict[str, Any]:
     if diff["outdatedTexts"]:
         persona = dict(agent.persona or {})
         for key in diff["outdatedTexts"]:
-            persona[key] = getattr(template, _TEXTS[key])
+            persona[key] = getattr(template, TEXTS[key][1])
         agent.persona = persona
         if "soulInstructions" in diff["outdatedTexts"]:
             agent.soul = template.instructions_soul

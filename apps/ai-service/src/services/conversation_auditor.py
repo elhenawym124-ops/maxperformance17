@@ -768,8 +768,13 @@ async def run_agent_conversation_audit(
         agent_role = str(agent.role or "")
         agent_channels = list(agent.channels or [])
         persona = dict(agent.persona or {})
-        soul_text = str(persona.get("soulInstructions") or agent.soul or "")
-        agents_text = str(persona.get("agentInstructions") or agent.rules or "")
+        from src.agents.loader import get_template
+        from src.services.agent_texts import texts_in_use
+
+        template_slug, legacy_soul, legacy_rules = getattr(agent, "template_slug", None), agent.soul, str(agent.rules or "")
+        template = await get_template(template_slug, session) if template_slug else None
+        texts = texts_in_use(persona, template, agent_channels, legacy_soul)
+        soul_text, agents_text = texts["soul"], texts["agents"] or legacy_rules
 
         # Determine watermark: use explicit lookback_hours or last COMPLETED run watermark
         now = datetime.now(UTC)

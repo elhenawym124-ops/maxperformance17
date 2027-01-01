@@ -31,8 +31,11 @@
    "c2dabb41fdab5081f3f257d10d11b428"
   ],
   "toolsInstructions": [
+   "698952d349898c3806b0d384c6beb7f0",
+   "91660cf3e224cb84c719b0ef25412710",
    "a111ffcb326eb443a2fda0e49404fe9c",
    "a3a607ecd3db6722bc2b780d7b5a5965",
+   "c8d966093fa455874c3bec444bb48dbe",
    "ea00562fbdff8c152733a7b980960b7e"
   ]
  },
@@ -65,6 +68,7 @@
    "9f5a3496a1a1115bc3df58e6eae17a3d",
    "a3a62b35f201b0ef03105b4d5d487da9",
    "af761648c252c20861c33f751c6be3a2",
+   "c729cf709ce371907995ace56d97dfb8",
    "ce539f90083f6f783014a334a01158f0",
    "d97a20b5bea52c16936d6a99dc0b23d7"
   ]
@@ -269,7 +273,10 @@
    "b9c0be034d4c3ce025545d8ae2db8c32"
   ],
   "toolsInstructions": [
+   "079122e4ed21c34f174cc2e0fce8ebf7",
    "592518d12a1c52c6239f9fb9b496d055",
+   "7a331d84fbfbdcd3da536442278b5d10",
+   "89fcca8b2e664aee2410e426cf8ecfcb",
    "bc81d484466809ead4609f15dce7dc99",
    "e04d3a71c5dfb7fd5c6914d07cbbf1cf"
   ]
@@ -408,6 +415,7 @@
   "toolsInstructions": [
    "006469409e8a92745179e80484435fd8",
    "029c752fbfc9076d7a4dc78eaef4e2d7",
+   "136f9976cf0a24e0d07ed3390d702950",
    "15580307cc1aadd6b178d6ddaa07eace",
    "1f65cbe857f755f22f32f84b9d5594c1",
    "367ce43414607405e14657427000e5d6",
@@ -491,16 +499,22 @@
  },
  "hotel-agent": {
   "agentInstructions": [
-   "202fa66d1b0dfb5d0512656f7fefc422"
+   "202fa66d1b0dfb5d0512656f7fefc422",
+   "6db576f4de3af0a1519538ca8dd3760c",
+   "f6c6aacdab0ecd715886e268154cf2b2"
   ],
   "personaInstructions": [
    "4ce04d67f637e2dfb2898701cd5e31c5"
   ],
   "soulInstructions": [
-   "6ec725a08496c72bbea68dccdbc65f49"
+   "6b381130c31affa8c1102d3ec9d2edc1",
+   "6ec725a08496c72bbea68dccdbc65f49",
+   "fe43d77351fea6dc221f6bbb5b8a34e7"
   ],
   "toolsInstructions": [
-   "10e71beca73b0e98339b7741d1f75400"
+   "10e71beca73b0e98339b7741d1f75400",
+   "1d60b78340bd15d28661bbd9681cf39b",
+   "ee034a18221ff8d1309f425e86fda84f"
   ]
  },
  "hr-assistant-agent": {
@@ -569,6 +583,7 @@
   "soulInstructions": [
    "0c56508701378cc289f27d53751356fd",
    "37b5b7451894c2b082a0f0402e4a40b5",
+   "5dda1c14f555775ebea7962846321044",
    "632597feede24446e9ee05eea41a080d",
    "63c444f7e5bb0de2d96c3f6edcf6913e",
    "a2630cb7187d5dedd050d69854b64428",
@@ -577,6 +592,7 @@
    "f15fa0f5b6ccb97c2fc066789a53924e"
   ],
   "toolsInstructions": [
+   "2bc1e927654548d52a938d9a1fab6e9a",
    "376996285890e215d3d77fefe0d5a351",
    "3bc47ee69e4c44f80dfec09fc92e4372",
    "409efbfd996c79364234cfeb446c7054",
@@ -587,6 +603,8 @@
    "6dbcba80afa6c76e3e2cc324b3550ffb",
    "7b6cdd1c72954de27d68a0788dfb2b30",
    "93209a3a4af7a92af9f9c538a6531cdd",
+   "95348d5efa45a4fd76e23586550f0149",
+   "d5446654821b5f20165d91da5c9104de",
    "ddfda659a40e12b7547b339e49e3ac44",
    "fee7aa573ddb05ceaa3bccbc974b6b7e"
   ]
@@ -621,7 +639,10 @@
    "b42785c4d0d2bd4d9adb5e31a25ee141"
   ],
   "toolsInstructions": [
+   "4d7767fe76601ccb9724879a174e6172",
    "6a9a06fb68c303200e06199fd002c605",
+   "6cd3e30ceaf0797e2affd59e66160fb7",
+   "b1f43bf22ef4310ba8573e608908ad67",
    "e0b6a4b17f08985143824d1a56557e63"
   ]
  },
@@ -639,8 +660,11 @@
   ],
   "toolsInstructions": [
    "1190dd664400fe4c546f4896f0c83fc8",
+   "a0616d1314901225e2326b852d78af60",
    "aad1cf667a23fb98b4262b5ee7ffc293",
-   "c8d526c7081656ae179746dbda744843"
+   "c8d526c7081656ae179746dbda744843",
+   "e6e6c2406b18185950992a23fe0c0d21",
+   "fffa8ad1cfba68f753acd834b2a64fc5"
   ]
  },
  "onboarding-guide-agent": {
@@ -688,16 +712,25 @@
    "6daf9e4c4160f8d75e88ebc5892f4f3a"
   ],
   "personaInstructions": [
-   "47b6de6b61a0a43e23ec4b5758724b0b"
+   "47b6de6b61a0a43e23ec4b5758724b0b",
+   "8109ed7991d923e3473bdd892b93de72",
+   "fc0eea00e114538c00a6ee72d5a44f52"
   ],
   "soulInstructions": [
    "36625f6eeecb8829314d609f5e640383",
-   "4fd5217dfe4c5c62c0a6c3427584b27a"
+   "4fd5217dfe4c5c62c0a6c3427584b27a",
+   "914aad2440e7871d5f3eb032ef987763",
+   "da47afb3a473c1d96e2db880a48b7554"
   ],
   "toolsInstructions": [
    "0581575f04d076ed05b0fca85f515054",
    "271aae6b9b0cfcbf23426736a762a997",
-   "761a5c75cf20d15ceacc0b89ea53d99b"
+   "365e658c47929b77672957439cebbee0",
+   "6f136e1e9c90752b2309e73dae579403",
+   "746945133f6dd13043e04b1bae1d4d18",
+   "761a5c75cf20d15ceacc0b89ea53d99b",
+   "a1ef84245799631950ea0f7c6924de08",
+   "ef8697b3027da440fa717886f4f71c03"
   ]
  },
  "product-creator-agent": {

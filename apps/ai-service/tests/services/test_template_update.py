@@ -4,9 +4,10 @@ from unittest.mock import AsyncMock
 
 import pytest
 
-from src.services import template_update
+from src.services import agent_texts
+from src.services.agent_texts import text_fingerprint
 from src.services.agent_registry import runtime_tool_names
-from src.services.template_update import apply_update, pending_update, text_fingerprint
+from src.services.template_update import apply_update, pending_update
 from src.tools.runtime_inventory import agent_tools
 from src.workflows.orchestration_flow import _build_runtime_agent_from_db
 
@@ -36,8 +37,8 @@ def _agent(**over):
 
 @pytest.fixture(autouse=True)
 def past_texts(monkeypatch):
-    past = {"sales-rep-v2-agent": {key: [text_fingerprint(OLD)] for key in template_update._TEXTS}}
-    monkeypatch.setattr(template_update, "_past_texts", lambda: past)
+    past = {"sales-rep-v2-agent": {key: [text_fingerprint(OLD)] for key in agent_texts.TEXTS}}
+    monkeypatch.setattr(agent_texts, "_past_texts", lambda: past)
 
 
 def test_the_notice_names_only_what_the_update_changes():
@@ -91,8 +92,8 @@ def test_an_agent_built_from_scratch_never_has_an_update():
 
 
 def test_the_shipped_list_knows_the_old_texts_of_the_removed_templates():
-    template_update_file = template_update._PAST_TEXTS_FILE.read_text(encoding="utf-8")
-    assert '"sales-rep-v2-agent"' in template_update_file and '"sales-rep-agent"' not in template_update_file
+    shipped = agent_texts._PAST_TEXTS_FILE.read_text(encoding="utf-8")
+    assert '"sales-rep-v2-agent"' in shipped and '"sales-rep-agent"' not in shipped
 
 
 def test_a_customer_channel_agent_holds_its_saved_tools_and_its_role_tools():
@@ -112,7 +113,7 @@ def test_a_tool_the_template_forbids_stays_forbidden_on_customer_channels():
 
 
 def test_the_live_template_comes_before_the_copy_saved_at_hiring():
-    agent, _ = _build_runtime_agent_from_db(_agent(persona={}), template_instructions={"soul": NEW})
+    agent, _ = _build_runtime_agent_from_db(_agent(persona={}), template=_template())
     assert agent._instructions["soul"] == NEW
 
 

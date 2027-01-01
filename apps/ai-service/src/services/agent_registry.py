@@ -218,7 +218,8 @@ class AgentRegistry:
                 "skills": json.dumps(tool_names),
                 "channels": list(allowed_channels or []),
                 "allowed_skills": resolved_skills,
-                "persona": resolved_persona,
+                # Not the template's texts: the saved agent reads those live.
+                "persona": {key: value for key, value in resolved_persona.items() if not key.endswith("Instructions")},
                 "guardrails": resolved_guardrails,
                 "created_by": "agent_registry",
             })

@@ -7,6 +7,7 @@ from agent_framework import FunctionTool
 from pydantic import BaseModel, Field
 
 from src.pipeline.agent_scope import current_agent_id, current_agent_role
+from src.services.agent_texts import TEXTS, texts_in_use, without_copies
 from src.tools.runtime_inventory import agent_tools, barred_tools, change_tools, effective_chat_tools
 from src.tools.tool_requests import LENT_HOURS, approval_note, lend, request_refusal
 from src.tools.facts import ToolFacts
@@ -880,14 +881,10 @@ async def _run_conflict_warnings(
         return []
 
 
-def _get_instruction_text(agent: Any, target: str) -> str:
-    persona = dict(agent.persona or {})
-    persona_key = INSTRUCTION_TARGETS[target]
-    return str(
-        persona.get(persona_key)
-        or (agent.soul if target == "SOUL" else "")
-        or ""
-    )
+def _get_instruction_text(agent: Any, target: str, template: Any) -> str:
+    """The text the agent really runs on: its own, or its template's."""
+    texts = texts_in_use(agent.persona, template, agent.channels, agent.soul)
+    return texts[TEXTS[INSTRUCTION_TARGETS[target]][0]]
 
 
 def _compute_instruction_next_text(
@@ -1013,10 +1010,11 @@ async def read_agent_instructions(input_data: ReadAgentInstructionsInput) -> dic
             return {"success": False, "error": f"Agent not found: {agent_ref}"}
 
         persona = dict(agent.persona or {})
+        template = await _agent_template(agent, session)
         history_map = dict(persona.get("instruction_history") or {})
 
         if target:
-            text_val = _get_instruction_text(agent, target)
+            text_val = _get_instruction_text(agent, target, template)
             revisions = list(history_map.get(target) or [])
             warnings = await _run_conflict_warnings(company_id, text_val, session)
             return {
@@ -1032,7 +1030,7 @@ async def read_agent_instructions(input_data: ReadAgentInstructionsInput) -> dic
         files: dict[str, dict[str, Any]] = {}
         combined_for_scan: list[str] = []
         for key in INSTRUCTION_TARGETS:
-            val = _get_instruction_text(agent, key)
+            val = _get_instruction_text(agent, key, template)
             revs = list(history_map.get(key) or [])
             files[key] = {
                 "content": val,
@@ -1151,7 +1149,8 @@ async def update_agent_instructions(input_data: UpdateAgentInstructionsInput) ->
             return {"success": False, "error": f"Agent not found: {agent_ref}"}
 
         persona = dict(agent.persona or {})
-        previous = _get_instruction_text(agent, target)
+        template = await _agent_template(agent, session)
+        previous = _get_instruction_text(agent, target, template)
         history_map = dict(persona.get("instruction_history") or {})
         target_history = list(history_map.get(target) or [])
 
@@ -1248,10 +1247,12 @@ async def update_agent_instructions(input_data: UpdateAgentInstructionsInput) ->
         persona["instruction_history"] = history_map
 
         persona[persona_key] = next_text
+        # Undoing the only edit brings the template's text back: the agent follows it again.
+        persona = without_copies(persona, template, agent.channels)
         agent.persona = persona
         if target == "SOUL":
             # Keep the legacy snapshot aligned; the runtime still prefers persona.
-            agent.soul = next_text
+            agent.soul = persona[persona_key]
         session.add(agent)
         if mode != "revert" and target in ("SOUL", "AGENTS"):
             try:
