@@ -25,9 +25,6 @@ jest.mock('../../services/sharedDatabase', () => ({
     company: { findUnique: jest.fn(async () => ({ name: 'متجر تجريبي' })) },
   }),
 }));
-jest.mock('../../services/whatsapp/WhatsAppNotificationService', () => ({
-  sendViaLocalWhatsApp: jest.fn(async () => ({ success: true })),
-}));
 jest.mock('../../services/agentTrustPolicyService', () => ({
   NEVER_AUTO_APPROVE_TOOLS: new Set(['order_refund']),
   evaluatePolicy: jest.fn(async () => ({ allowed: false, policy: null })),
@@ -88,7 +85,6 @@ jest.mock('../../services/teamRoomOrchestratorService', () => ({
 
 const aiSdkClient = require('../../services/aiSdkClient');
 const agentTrustPolicyService = require('../../services/agentTrustPolicyService');
-const whatsappNotificationService = require('../../services/whatsapp/WhatsAppNotificationService');
 const teamRoomEventBus = require('../../services/teamRoomEventBus');
 const teamRoomSessionService = require('../../services/teamRoomSessionService');
 const teamRoomOrchestratorService = require('../../services/teamRoomOrchestratorService');
@@ -492,9 +488,8 @@ describe('Team Room routes — RBAC & API contract', () => {
     expect(batchRes.body.results.find((r) => r.id === 'd_batch_cg').ok).toBe(false);
 
     // 3. /internal/notify: Trust policy allows auto-approve, but draft is in a conflictGroup -> MUST skip auto-approve,
-    // NEVER return 409, and fall through to human notification (WhatsApp)
+    // NEVER return 409, and stay waiting for a person
     aiSdkClient.resumeWorkflow.mockClear();
-    whatsappNotificationService.sendViaLocalWhatsApp.mockClear();
     mockUser = { id: 'ai-service', role: 'AI_SERVICE', service: true, companyId: 'c1' };
     agentTrustPolicyService.evaluatePolicy.mockResolvedValueOnce({
       allowed: true,
@@ -522,9 +517,8 @@ describe('Team Room routes — RBAC & API contract', () => {
 
     expect(notifyRes.status).toBe(200);
     expect(notifyRes.body.autoApproved).toBeUndefined();
-    expect(notifyRes.body.notified).toBe(1);
+    expect(notifyRes.body.success).toBe(true);
     expect(aiSdkClient.resumeWorkflow).not.toHaveBeenCalled();
-    expect(whatsappNotificationService.sendViaLocalWhatsApp).toHaveBeenCalledTimes(1);
   });
 
   test('R2-H7, R2-H9, M4, M6 & LOW: compound lastEventId string, replayGap DB snapshot, non-destructive fresh orphan guard, global clientRunId 409, atomic max-3 burst cap, and whitespace base64 rejection', async () => {

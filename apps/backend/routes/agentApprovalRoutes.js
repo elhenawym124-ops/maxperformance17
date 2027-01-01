@@ -11,7 +11,7 @@ const aiSdkClient = require('../services/aiSdkClient');
 const aiSessionService = require('../services/aiSessionService');
 const agentStudioSessionService = require('../services/agentStudioSessionService');
 const { getSharedPrismaClient } = require('../services/sharedDatabase');
-const { inCompany } = require('../utils/companyLink');
+const { APPROVAL_ACTION_LABELS, summarizeApprovalArgs } = require('../utils/agentApprovalText');
 const agentRealtimeBus = require('../services/agentRealtimeBus');
 const agentTrustPolicyService = require('../services/agentTrustPolicyService');
 const agentDesktopBridgeService = require('../services/agentDesktopBridgeService');
@@ -704,115 +704,6 @@ router.post('/batch-approve', async (req, res) => {
   }
 });
 
-// ── Internal: draft-created notification (called by the AI service) ──────────
-// The Python pipeline fires this fire-and-forget right after persisting a NEW
-// pending draft; we push a WhatsApp heads-up to the merchant's owners/admins so
-// drafts stop dying unseen in a queue (the Sep-2026 incident: 13 stale drafts).
-
-const APPROVAL_ACTION_LABELS = {
-  conversion_tool_toggle: 'تشغيل/إيقاف أداة تحويل',
-  conversion_tool_set_threshold: 'ضبط عتبة أداة تحويل',
-  product_configure_conversion: 'إعداد أداة تحويل لمنتج',
-  product_create: 'إنشاء منتج جديد',
-  product_update: 'تعديل منتج في الكتالوج',
-  product_update_price: 'تعديل سعر منتج',
-  competitor_save: 'حفظ بيانات منافس',
-  competitor_generate_report: 'تقرير المنافسين',
-  competitor_schedule_tracking: 'جدولة متابعة المنافسين الدورية',
-  inventory_adjust: 'تعديل مخزون',
-  record_learned_rule: 'تثبيت قاعدة تشغيلية',
-  agent_spawn: 'تعيين وكيل جديد',
-  manage_agent_skill: 'تعديل مهارة الوكيل',
-  update_agent_identity: 'تعديل هوية الوكيل',
-  update_agent_instructions: 'تعديل ملفات تعليمات الوكيل',
-  update_agent_capabilities: 'تعديل قدرات الوكيل',
-  unlock_advanced_tools: 'فتح أدوات متقدمة',
-  report_platform_request: 'رفع طلب أو مشكلة لفريق منصة MaxP',
-  growth_automation_manage: 'أتمتة واتساب وقوالب ميتا',
-  store_design_publish: 'نشر التصميم على المتجر',
-  store_design_restore: 'الرجوع لتصميم سابق',
-  channel_listing_publish: 'نشر المنتج على منصة البيع',
-  facebook_ad_create_full_draft: 'تجهيز مسودات إعلان',
-  facebook_ad_publish_draft: 'نشر إعلان على فيسبوك',
-  facebook_ad_delete_draft: 'حذف أو أرشفة مسودة إعلان',
-  facebook_ad_update_status: 'تشغيل أو إيقاف حملة',
-  facebook_ad_update_budget: 'تعديل ميزانية حملة',
-  facebook_ad_bulk_action: 'إجراء جماعي على الإعلانات',
-  facebook_ad_account_connect: 'ربط حساب إعلاني',
-  facebook_ad_schedule_review: 'جدولة مراجعة الحملات',
-  facebook_ad_record_learned_rule: 'تثبيت قاعدة تشغيلية',
-  storefront_pixel_configure: 'تركيب وتفعيل بيكسل ميتا على المتجر',
-  desktop_browser_act: 'التحكم في المتصفح المكتبي',
-  desktop_local_mcp_call: 'تشغيل أداة MCP محلية',
-  desktop_workspace_write: 'حفظ ملف في مجلد العمل المحلي',
-  browser_fill_and_click: 'تعبئة نموذج المتصفح والضغط',
-  browser_submit_form: 'إرسال نموذج المتصفح',
-};
-
-function normalizeOwnerPhone(raw) {
-  const digits = String(raw || '').replace(/\D/g, '');
-  if (digits.length < 8) return null;
-  if (digits.length === 11 && digits.startsWith('0')) return `20${digits.slice(1)}`;
-  if (digits.length === 10 && digits.startsWith('1')) return `2${digits}`;
-  return digits;
-}
-
-function summarizeApprovalArgs(actionType, args = {}) {
-  if (actionType === 'conversion_tool_toggle') {
-    return `${args.enable ? 'تفعيل' : 'إيقاف'} «${args.tool_key || args.toolKey || ''}»`;
-  }
-  if (actionType === 'store_design_publish' || actionType === 'store_design_restore') {
-    return String(args.summary || '').trim().slice(0, 300);
-  }
-  if (actionType === 'channel_listing_publish' || actionType === 'agent_spawn') {
-    return String(args.summary || '').trim().slice(0, 300);
-  }
-  if (actionType === 'product_create') return args.name ? `«${args.name}»` : '';
-  if (actionType === 'product_update') return args.name || args.product_id || '';
-  if (actionType === 'storefront_pixel_configure') {
-    const pid = args.pixel_id || args.pixelId || '';
-    return pid ? `Pixel ${pid}` : '';
-  }
-  if (actionType === 'competitor_save') {
-    const products = Array.isArray(args.products) ? args.products.length : 0;
-    const ads = Array.isArray(args.ads) ? args.ads.length : 0;
-    return [args.name ? `«${args.name}»` : '', products ? `${products} منتج` : '', ads ? `${ads} إعلان` : '']
-      .filter(Boolean)
-      .join(' · ');
-  }
-  if (actionType === 'record_learned_rule') return args.rule_title ? `«${args.rule_title}»` : '';
-  if (actionType === 'report_platform_request') return args.title ? `«${args.title}»` : '';
-  if (actionType === 'update_agent_instructions') {
-    const mode = String(args.mode || 'append').toLowerCase();
-    const modeLabel =
-      mode === 'patch'
-        ? (args.new_snippet === '' ? 'حذف سطور من' : 'تعديل جزئي في')
-        : mode === 'revert'
-          ? 'استرجاع النسخة السابقة من'
-          : mode === 'replace'
-            ? 'استبدال'
-            : 'إضافة إلى';
-    return args.target ? `${modeLabel} ملف «${args.target}»` : modeLabel;
-  }
-  if (actionType === 'update_agent_capabilities') {
-    const tools = Array.isArray(args.tools) ? args.tools.length : 0;
-    const skills = Array.isArray(args.skills) ? args.skills.length : 0;
-    return [tools ? `${tools} أداة` : '', skills ? `${skills} مهارة` : ''].filter(Boolean).join(' · ');
-  }
-  if (actionType === 'inventory_adjust' || actionType === 'product_configure_conversion') {
-    return args.product_id || args.productId || '';
-  }
-  if (actionType === 'desktop_browser_act') {
-    const act = String(args.action || '').toLowerCase();
-    const profile = String(args.profile_id || args.profileId || 'default');
-    if (act === 'batch' && Array.isArray(args.steps)) {
-      return `تنفيذ ${args.steps.length} خطوات (${profile})`;
-    }
-    return act ? `${act} (${profile})` : profile;
-  }
-  return '';
-}
-
 /**
  * Asked by the AI service before it parks a gated action: does an owner's trust policy let it run now?
  * Any doubt answers no, and the action waits for a person as before.
@@ -903,6 +794,11 @@ router.post('/internal/evaluate', async (req, res) => {
   }
 });
 
+/**
+ * Called by the AI service right after it parks an action: a trust policy for that tool may still run it,
+ * otherwise the open apps hear about it at once. Owners get a WhatsApp only if it keeps waiting
+ * (cron/agentApprovalNoticeCron.js).
+ */
 router.post('/internal/notify', async (req, res) => {
   try {
     if (!req.user?.service) {
@@ -1033,7 +929,7 @@ router.post('/internal/notify', async (req, res) => {
       console.warn('[AgentApprovals] Trust policy evaluation failed, falling back to manual approval:', policyErr.message);
     }
 
-    // Always push realtime event to Desktop & Web clients even if no WhatsApp owner phone is configured.
+    // The open Desktop & Web clients show it at once.
     agentRealtimeBus.emitApprovalCreated(companyId, {
       id: draftId,
       actionType,
@@ -1042,43 +938,7 @@ router.post('/internal/notify', async (req, res) => {
       agentId: agentId || null,
     });
 
-    const prisma = getSharedPrismaClient();
-    const staff = await prisma.userCompany.findMany({
-      where: { companyId, role: { in: ['OWNER', 'COMPANY_ADMIN'] } },
-      select: { role: true, user: { select: { phone: true, firstName: true } } },
-    });
-    const phones = [...new Set(staff.map((s) => normalizeOwnerPhone(s.user?.phone)).filter(Boolean))];
-    if (phones.length === 0) {
-      return res.json({ success: true, notified: 0, reason: 'no owner/admin phone on file' });
-    }
-
-    const company = await prisma.company.findUnique({ where: { id: companyId }, select: { name: true } });
-    const message = [
-      '🔔 *طلب اعتماد جديد من مساعدك الذكي*',
-      ...(company?.name ? [`الشركة: ${company.name}`] : []),
-      `الإجراء: ${label}${detail ? ` — ${detail}` : ''}`,
-      '',
-      'اعتماده أو رفضه من مركز الموافقات في الداشبورد:',
-      `https://maxp.online${inCompany('/admin/agent-approvals', companyId)}`,
-    ].join('\n');
-
-    const whatsappNotificationService = require('../services/whatsapp/WhatsAppNotificationService');
-    let notified = 0;
-    for (const phone of phones) {
-      try {
-        const sendResult = await whatsappNotificationService.sendViaLocalWhatsApp({
-          companyId,
-          phone,
-          message,
-          eventType: 'AGENT_APPROVAL_REQUEST',
-        });
-        if (sendResult?.success) notified++;
-      } catch (sendErr) {
-        console.warn('[AgentApprovals] WhatsApp notify failed for', phone, sendErr.message);
-      }
-    }
-
-    return res.json({ success: true, notified, recipients: phones.length });
+    return res.json({ success: true });
   } catch (error) {
     console.error('[AgentApprovals] Error notifying draft created:', error.message);
     res.status(500).json({ error: 'Failed to notify draft created' });

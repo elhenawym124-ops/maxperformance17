@@ -1881,6 +1881,14 @@ try {
   console.error("❌ [HANDOVER-SLA-CRON] Failed to start handover SLA scheduler:", error);
 }
 
+// Tell owners on WhatsApp about agent requests that keep waiting for a decision (every 5 mins, daytime)
+try {
+  const { startApprovalNoticeScheduler } = require("./cron/agentApprovalNoticeCron");
+  startApprovalNoticeScheduler();
+} catch (error) {
+  console.error("❌ [APPROVAL-NOTICE-CRON] Failed to start:", error);
+}
+
 // Start Recurring Tasks Cron Service
 try {
   const { startRecurringTaskScheduler } = require("./cron/recurringTaskCron");

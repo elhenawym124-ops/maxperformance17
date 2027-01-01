@@ -5,7 +5,6 @@ let mockCurrentUser;
 const mockResumeWorkflow = jest.fn();
 const mockListApprovals = jest.fn();
 const mockFindMany = jest.fn();
-const mockSendWhatsApp = jest.fn();
 
 jest.mock('../../utils/verifyToken', () => ({
   authenticateToken: (req, res, next) => {
@@ -20,14 +19,8 @@ jest.mock('../../services/aiSdkClient', () => ({
   listApprovals: (...args) => mockListApprovals(...args),
 }));
 
-jest.mock('../../services/whatsapp/WhatsAppNotificationService', () => ({
-  sendViaLocalWhatsApp: (...args) => mockSendWhatsApp(...args),
-}));
-
 jest.mock('../../services/sharedDatabase', () => ({
   getSharedPrismaClient: () => ({
-    company: { findUnique: async () => ({ name: 'فلورا' }) },
-    userCompany: { findMany: async () => [{ role: 'OWNER', user: { phone: '01000000000' } }] },
     aiToolApprovalRequest: { findMany: mockFindMany },
     activityLog: { create: jest.fn() },
   }),
@@ -91,15 +84,15 @@ describe('agentApprovalRoutes AI service resume integration', () => {
     expect(response.body.note).toContain(`«${label}» بنجاح — نون: المنتجات 4`);
   });
 
-  test('names the company in the request sent to its owner, and links into it', async () => {
+  test('a new request reaches the open apps at once under its Arabic name', async () => {
+    const created = jest.spyOn(require('../../services/agentRealtimeBus'), 'emitApprovalCreated').mockImplementation(() => {});
     mockCurrentUser = { id: 'ai-service', role: 'AI_SERVICE', service: true, companyId: 'company-1' };
-    mockSendWhatsApp.mockResolvedValue({ success: true });
 
-    await request(app).post('/api/v1/agent/approvals/internal/notify').send({ draftId: 'd', actionType: 'inventory_adjust' });
+    const response = await request(app).post('/api/v1/agent/approvals/internal/notify').send({ draftId: 'd', actionType: 'inventory_adjust' });
 
-    const { message } = mockSendWhatsApp.mock.calls[0][0];
-    expect(message).toContain('الشركة: فلورا');
-    expect(message).toContain('https://maxp.online/admin/agent-approvals?switchCompany=company-1');
+    expect(response.body).toEqual({ success: true });
+    expect(created).toHaveBeenCalledWith('company-1', expect.objectContaining({ id: 'd', label: 'تعديل مخزون' }));
+    created.mockRestore();
   });
 
   test('notifies maxp-ai-service resume after rejection', async () => {

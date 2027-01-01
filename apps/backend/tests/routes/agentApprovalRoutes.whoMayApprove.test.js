@@ -13,7 +13,6 @@ jest.mock('../../services/aiSdkClient', () => ({
   listApprovals: async () => ({ approvals: mockPending }),
   healthCheck: async () => true,
 }));
-jest.mock('../../services/whatsapp/WhatsAppNotificationService', () => ({ sendViaLocalWhatsApp: async () => ({ success: true }) }));
 jest.mock('../../services/sharedDatabase', () => ({
   getSharedPrismaClient: () => ({
     $executeRawUnsafe: async () => 1,
