@@ -1,4 +1,5 @@
 const axios = require('axios');
+const { DateTime } = require('luxon');
 const { getSharedPrismaClient } = require('../sharedDatabase');
 const MetaCloudProvider = require('./providers/MetaCloudProvider');
 const redisCacheService = require('../redisCacheService');
@@ -18,6 +19,13 @@ const META_CACHE_TTL_SECONDS = 86400;
 const DATE_ONLY = /^\d{4}-\d{2}-\d{2}$/;
 const META_CACHE_PREFIX = 'wa_template_costs:meta:';
 const RESULT_CACHE_PREFIX = 'wa_template_costs:result:';
+const TEMPLATE_PRICING_CATEGORIES = new Set([
+  'AUTHENTICATION',
+  'AUTHENTICATION_INTERNATIONAL',
+  'MARKETING',
+  'MARKETING_LITE',
+  'UTILITY',
+]);
 
 function requestError(message, statusCode, code) {
   const error = new Error(message);
@@ -206,6 +214,50 @@ async function fetchCurrency({ apiVersion, accessToken, wabaId }) {
   } catch {
     return null;
   }
+}
+
+async function fetchPricingReconciliation({ apiVersion, accessToken, wabaId, startDate, endDate, timezone }) {
+  if (!timezone) return null;
+  const start = DateTime.fromISO(startDate, { zone: timezone }).startOf('day');
+  const end = DateTime.fromISO(addDays(endDate, 1), { zone: timezone }).startOf('day');
+  if (!start.isValid || !end.isValid) return null;
+
+  const fields = `pricing_analytics.start(${Math.floor(start.toSeconds())}).end(${Math.floor(end.toSeconds())}).granularity(DAILY).metric_types(COST,VOLUME).dimensions(PRICING_CATEGORY)`;
+  const points = [];
+  let after = null;
+  const seenCursors = new Set();
+  do {
+    const url = `${GRAPH_BASE}/${apiVersion}/${encodeURIComponent(wabaId)}?fields=${encodeURIComponent(fields)}${after ? `&after=${encodeURIComponent(after)}` : ''}`;
+    const response = await axios.get(url, {
+      headers: { Authorization: `Bearer ${accessToken}` },
+      timeout: 10000,
+    });
+    const analytics = response.data?.pricing_analytics;
+    for (const block of analytics?.data || []) {
+      if (Array.isArray(block?.data_points)) points.push(...block.data_points);
+    }
+    const nextAfter = analytics?.paging?.next ? analytics.paging?.cursors?.after : null;
+    after = nextAfter && !seenCursors.has(nextAfter) ? nextAfter : null;
+    if (after) seenCursors.add(after);
+  } while (after);
+  if (points.length === 0) return null;
+
+  let pricingTemplateCost = 0;
+  let pricingTemplateVolume = 0;
+  let pricingTotalCost = 0;
+  for (const point of points) {
+    const cost = Number(point.cost) || 0;
+    pricingTotalCost += cost;
+    if (TEMPLATE_PRICING_CATEGORIES.has(String(point.pricing_category || '').toUpperCase())) {
+      pricingTemplateCost += cost;
+      pricingTemplateVolume += Number(point.volume) || 0;
+    }
+  }
+  return {
+    pricingTemplateCost: roundAmount(pricingTemplateCost),
+    pricingTemplateVolume,
+    pricingTotalCost: roundAmount(pricingTotalCost),
+  };
 }
 
 async function fetchTemplateAnalytics({ apiVersion, accessToken, wabaId, templateIds, startDate, endDate }) {
@@ -603,6 +655,14 @@ async function getTemplateCosts(companyId, { sessionId, startDate, endDate, days
       selectedAccountName: accountName(session),
     };
   }
+  const reconciliationPromise = fetchPricingReconciliation({
+    apiVersion: baseConfig.apiVersion,
+    accessToken: baseConfig.accessToken,
+    wabaId,
+    startDate: range.startDate,
+    endDate: range.endDate,
+    timezone,
+  }).catch(() => null);
 
   const historicalEnd = addDays(liveStart, -1);
   const snapshotStart = range.startDate;
@@ -697,22 +757,31 @@ async function getTemplateCosts(companyId, { sessionId, startDate, endDate, days
     || a.name.localeCompare(b.name)
   ));
 
+  const summary = {
+    totalCost: roundAmount(templatesResult.reduce((sum, item) => sum + item.cost, 0)),
+    totalDelivered: templatesResult.reduce((sum, item) => sum + item.delivered, 0),
+    totalSent: templatesResult.reduce((sum, item) => sum + item.sent, 0),
+    templateCount: templatesResult.length,
+  };
+  const pricingReconciliation = await reconciliationPromise;
+  const reconciliation = pricingReconciliation
+    ? {
+        ...pricingReconciliation,
+        difference: roundAmount(pricingReconciliation.pricingTemplateCost - summary.totalCost),
+      }
+    : null;
   const core = {
     range,
     timezone: live?.effectiveTimezone || timezone,
     currency: meta.currency || historical.currency || null,
-    summary: {
-      totalCost: roundAmount(templatesResult.reduce((sum, item) => sum + item.cost, 0)),
-      totalDelivered: templatesResult.reduce((sum, item) => sum + item.delivered, 0),
-      totalSent: templatesResult.reduce((sum, item) => sum + item.sent, 0),
-      templateCount: templatesResult.length,
-    },
+    summary,
     templates: templatesResult,
     warnings,
     limits: {
       earliestDate,
       latestDate: today,
     },
+    reconciliation,
   };
   await cacheSet(cacheKey, core, RESULT_CACHE_TTL_SECONDS);
   return {

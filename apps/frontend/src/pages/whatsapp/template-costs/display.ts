@@ -35,6 +35,12 @@ export interface TemplateCostsResponse {
   templates: TemplateCostRow[];
   warnings: string[];
   limits: { earliestDate: string; latestDate: string };
+  reconciliation: {
+    pricingTemplateCost: number;
+    pricingTemplateVolume: number;
+    pricingTotalCost: number;
+    difference: number;
+  } | null;
 }
 
 export const CATEGORY_LABELS: Record<string, string> = {
