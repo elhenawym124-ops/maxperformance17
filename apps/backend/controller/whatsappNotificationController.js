@@ -10,6 +10,7 @@ const { mapVariablesByOrder, extractLocalVariableOrder } = require('../utils/met
 const { buildMetaTemplatePayload } = require('../utils/metaTemplatePayload');
 const { isOrderCategory, VALID_WHATSAPP_EVENT_TYPES } = require('../services/whatsapp/notificationTypes');
 const { getSessionChannelPolicy, isSessionNotificationEligible } = require('../services/whatsapp/sessionChannelPolicy');
+const WhatsAppTemplateAnalyticsService = require('../services/whatsapp/WhatsAppTemplateAnalyticsService');
 
 function buildQueuedSuccessMessage(result) {
   if (!result?.queueId) {
@@ -841,6 +842,29 @@ async function getTemplateStats(req, res) {
   } catch (error) {
     console.error('❌ Error getting template stats:', error);
     res.status(500).json({ error: 'حدث خطأ أثناء جلب إحصائيات القوالب' });
+  }
+}
+
+async function getTemplateCosts(req, res) {
+  try {
+    const data = await WhatsAppTemplateAnalyticsService.getTemplateCosts(req.user.companyId, {
+      startDate: req.query.startDate,
+      endDate: req.query.endDate,
+    });
+    res.json({ success: true, ...data });
+  } catch (error) {
+    const statusCode = Number.isInteger(error?.statusCode) ? error.statusCode : 500;
+    console.error(
+      '[TEMPLATE-COSTS]',
+      error?.code || 'ERROR',
+      error?.metaCode || '',
+      error?.message || ''
+    );
+    res.status(statusCode).json({
+      success: false,
+      code: error?.code || 'TEMPLATE_COSTS_FAILED',
+      error: error?.message || 'تعذر جلب تكلفة القوالب',
+    });
   }
 }
 
@@ -2342,6 +2366,7 @@ module.exports = {
   getStatusReport,
   getNotificationStats,
   getTemplateStats,
+  getTemplateCosts,
   getNotificationQueueStats,
   sendManualNotification,
   sendTestNotification,

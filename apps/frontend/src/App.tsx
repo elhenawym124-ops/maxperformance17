@@ -1976,6 +1976,9 @@ const WhatsAppConversationAnalytics = React.lazy(() =>
 const WhatsAppNotificationLogs = React.lazy(() =>
   import("./pages/whatsapp/WhatsAppNotificationLogs"),
 );
+const WhatsAppTemplateCosts = React.lazy(() =>
+  import("./pages/whatsapp/WhatsAppTemplateCosts"),
+);
 
 // HR Module
 const HRDashboard = React.lazy(() =>
@@ -9074,6 +9077,16 @@ const AppContent = () => {
                     <Layout>
                       <AppAccessRoute requiredAppSlugs={['whatsapp-business', 'whatsapp-cloud-api']} redirectMode="overlay-blur">
                         <WhatsAppNotificationLogs />
+                      </AppAccessRoute>
+                    </Layout>
+                  }
+                />
+                <Route
+                  path="/whatsapp/template-costs"
+                  element={
+                    <Layout>
+                      <AppAccessRoute requiredAppSlugs={['whatsapp-business', 'whatsapp-cloud-api']} redirectMode="overlay-blur">
+                        <WhatsAppTemplateCosts />
                       </AppAccessRoute>
                     </Layout>
                   }

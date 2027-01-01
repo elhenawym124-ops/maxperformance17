@@ -74,6 +74,7 @@ router.get('/template-health', verifyToken.authenticateToken, whatsappNotificati
 
 // جلب إحصائيات الإشعارات
 router.get('/template-stats', verifyToken.authenticateToken, whatsappNotificationController.getTemplateStats);
+router.get('/template-costs', verifyToken.authenticateToken, whatsappNotificationController.getTemplateCosts);
 router.get('/stats', verifyToken.authenticateToken, whatsappNotificationController.getNotificationStats);
 
 // 🚨 PRODUCTION-FIX (notifications-fix-plan §5.3): إحصائيات طابور الإشعارات
