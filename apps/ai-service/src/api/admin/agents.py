@@ -1160,6 +1160,7 @@ async def chat_with_agent(body: AgentChatRequest, session: SessionDep) -> AgentC
         raw_attachments = [item.model_dump(exclude_none=True) for item in body.attachments]
         effective_message = body.message
         if raw_attachments:
+            sent_attachments = raw_attachments
             try:
                 from src.context.multimodal import ingest_audio_and_pdf_attachments
                 effective_message, raw_attachments = await ingest_audio_and_pdf_attachments(
@@ -1167,6 +1168,12 @@ async def chat_with_agent(body: AgentChatRequest, session: SessionDep) -> AgentC
                 )
             except Exception as mm_err:
                 logger.warning("agent_chat_multimodal_ingest_skipped", error=str(mm_err))
+            try:
+                from src.context.assembler import keep_file_texts
+                async with fresh_session(fallback=session) as file_session:
+                    await keep_file_texts(file_session, body.company_id, thread_id, sent_attachments)
+            except Exception as keep_err:
+                logger.warning("agent_chat_file_text_not_kept", error=str(keep_err))
 
         # Release any read-only transaction opened during agent loading before
         # running multi-turn LLM/tool calls so idle-in-transaction timeouts

@@ -7,6 +7,7 @@ from agent_framework import FunctionTool
 from pydantic import BaseModel, Field
 
 import src.db.session as _db_mod
+from src.services.company_knowledge import save_company_knowledge
 from src.tools.definitions._helpers import _write_result
 from src.tools.facebook_client import FacebookGraphClient
 from src.tools.repositories.facebook_page_repository import FacebookPageRepository
@@ -26,6 +27,7 @@ class KnowledgeCreateFaqInput(BaseModel):
     answer: str = Field(description="FAQ answer")
     category: str | None = Field(default=None, description="Optional category")
     company_id: str | None = Field(default=None, description="Tenant ID (auto-injected)")
+    approved: bool = Field(default=False, description="Whether merchant approval was granted")
 
 
 class KnowledgeCreatePolicyInput(BaseModel):
@@ -33,6 +35,7 @@ class KnowledgeCreatePolicyInput(BaseModel):
     content: str = Field(description="Policy content")
     category: str | None = Field(default=None, description="Optional category")
     company_id: str | None = Field(default=None, description="Tenant ID (auto-injected)")
+    approved: bool = Field(default=False, description="Whether merchant approval was granted")
 
 
 class FacebookAdCreateDraftInput(BaseModel):
@@ -121,6 +124,10 @@ async def scheduler_create_job(input_data: SchedulerCreateJobInput) -> dict[str,
 
 
 async def knowledge_create_faq(input_data: KnowledgeCreateFaqInput) -> dict[str, Any]:
+    if input_data.approved:
+        return await save_company_knowledge(
+            "faq", input_data.company_id or "", input_data.question, input_data.answer, input_data.category
+        )
     return _write_result("knowledge.create_faq", {
         "question": input_data.question,
         "answer": input_data.answer,
@@ -129,6 +136,10 @@ async def knowledge_create_faq(input_data: KnowledgeCreateFaqInput) -> dict[str,
 
 
 async def knowledge_create_policy(input_data: KnowledgeCreatePolicyInput) -> dict[str, Any]:
+    if input_data.approved:
+        return await save_company_knowledge(
+            "policy", input_data.company_id or "", input_data.title, input_data.content, input_data.category
+        )
     return _write_result("knowledge.create_policy", {
         "title": input_data.title,
         "content": input_data.content,
@@ -209,7 +220,7 @@ scheduler_create_job_tool = FunctionTool(
 
 knowledge_create_faq_tool = FunctionTool(
     name="knowledge_create_faq",
-    description="Create an approved FAQ entry from a reviewed Agentic RAG learning proposal. REQUIRES MERCHANT APPROVAL.",
+    description="Add a question and its answer to the company's FAQ, which every agent reads, also when answering customers. REQUIRES MERCHANT APPROVAL.",
     func=knowledge_create_faq,
     input_model=KnowledgeCreateFaqInput,
     facts=ToolFacts("إضافة سؤال شائع", "approval"),
@@ -217,7 +228,7 @@ knowledge_create_faq_tool = FunctionTool(
 
 knowledge_create_policy_tool = FunctionTool(
     name="knowledge_create_policy",
-    description="Create an approved policy entry from a reviewed Agentic RAG learning proposal. REQUIRES MERCHANT APPROVAL.",
+    description="Add an entry to the company's policies and information, which every agent reads, also when answering customers. REQUIRES MERCHANT APPROVAL.",
     func=knowledge_create_policy,
     input_model=KnowledgeCreatePolicyInput,
     facts=ToolFacts("إضافة سياسة", "approval"),

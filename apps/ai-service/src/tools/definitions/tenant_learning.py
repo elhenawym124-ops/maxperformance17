@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import re
 from datetime import datetime, timezone
 from typing import Any, Literal
 import structlog
@@ -25,6 +26,30 @@ def _verified_agent_ref(explicit: str | None = None) -> str:
     return str(explicit or current_agent_id() or "").strip()
 
 
+# Stands as the category on the approval card, so the owner reads who will see the fact.
+COMPANY_FACT = "معلومة لكل الوكلاء، وبتظهر كمان في الرد على العملاء"
+MAX_COMPANY_FACT_CHARS = 700
+# A customer can talk an agent into repeating what it knows, so these never become a shared fact.
+_INTERNAL_ONLY_RE = re.compile(
+    r"act_\d+|ميزاني|هامش|صافي الربح|تكلفة (?:المنتج|الشراء|المحادثة|النتيجة)|استهداف|(?:ال)?حساب (?:ال)?إعلاني"
+    r"|بكسل|بيكسل|توكن|كلمة (?:السر|المرور)|باسورد|\b(?:roas|cpa|cpc|cpm|pixel|token|password|budget)\b",
+    re.IGNORECASE,
+)
+
+
+def company_fact_refusal(title: str, fact: str) -> str | None:
+    """Why this may not be shared with every agent, or None."""
+    if len(fact) > MAX_COMPANY_FACT_CHARS:
+        return f"A shared fact holds up to {MAX_COMPANY_FACT_CHARS} characters. Save one fact per call."
+    internal = _INTERNAL_ONLY_RE.search(f"{title} {fact}")
+    if internal:
+        return (
+            f"«{internal.group(0)}» is internal, and agents answering customers would see it. "
+            "Take that part out, or save it with company_wide=false."
+        )
+    return None
+
+
 class RecordLearnedRuleInput(BaseModel):
     company_id: str | None = Field(default=None, description="Tenant ID (auto-injected)")
     rule_category: str = Field(
@@ -33,6 +58,16 @@ class RecordLearnedRuleInput(BaseModel):
     )
     rule_title: str = Field(description="Brief headline/summary of the learned rule (e.g. 'معالجة اعتراض مصاريف الشحن', 'تنبيه نقص مقاسات الأحذية', 'إعادة طلب عاجل للمخزون')")
     rule_instructions: str = Field(description="Actionable operational instruction to remember and apply in future turns or tasks")
+    company_wide: bool = Field(
+        default=False,
+        description=(
+            "True when this is a fact about the company itself that the other agents need too: what it does, official prices, "
+            "the current offer and its end date, official links, branches, working hours. All agents then see it, also the ones "
+            f"answering customers. One short fact per call (up to {MAX_COMPANY_FACT_CHARS} characters). The title names the topic "
+            "without the value (سعر الاشتراك السنوي): saving the same title again corrects the fact. Keep it False for how you do your own job, and for anything internal: budgets, costs, "
+            "profit, targeting, ad account or payment details."
+        ),
+    )
     supporting_evidence: dict[str, Any] | None = Field(default=None, description="Optional metrics, customer dialogue snippet, or context that proved this rule works")
     trigger_keywords: str | None = Field(default=None, description="Optional comma-separated keywords that should trigger this rule")
     approved: bool = Field(default=False, description="Whether merchant approval was granted")
@@ -81,6 +116,12 @@ async def record_learned_rule(input_data: RecordLearnedRuleInput) -> dict[str, A
             "error": "rule_title and rule_instructions are required",
         }
 
+    # After the approval only the category says it: that is the text the owner agreed to.
+    company_wide = input_data.company_wide or input_data.rule_category == COMPANY_FACT
+    refusal = company_fact_refusal(rule_title, rule_instructions) if company_wide else None
+    if refusal:
+        return {"success": False, "error": refusal}
+
     from src.tools.repositories.audit_repository import log_agent_audit_event
 
     # The playbook a rule lands in must be a domain the *learning* agent can read
@@ -92,8 +133,8 @@ async def record_learned_rule(input_data: RecordLearnedRuleInput) -> dict[str, A
     ).strip()
     if not agent_role and agent_ref:
         agent_role = await _role_from_agent_id(agent_ref, company_id)
-    effective_category = agent_role or input_data.rule_category
-    if agent_role and str(input_data.rule_category or "").strip() not in {"", agent_role}:
+    effective_category = COMPANY_FACT if company_wide else agent_role or input_data.rule_category
+    if agent_role and not company_wide and str(input_data.rule_category or "").strip() not in {"", agent_role}:
         logger.info(
             "learned_rule_category_overridden",
             agent_id=agent_ref or None,
@@ -140,14 +181,22 @@ async def record_learned_rule(input_data: RecordLearnedRuleInput) -> dict[str, A
 
     from src.skills.learner import autonomous_skill_learner
 
-    res = await autonomous_skill_learner.record_universal_rule(
-        company_id=company_id,
-        rule_category=effective_category,
-        rule_title=rule_title,
-        rule_instructions=rule_instructions,
-        supporting_evidence=input_data.supporting_evidence,
-        trigger_keywords=input_data.trigger_keywords,
-    )
+    if company_wide:
+        from src.services.company_knowledge import COMPANY_FACTS_CATEGORY, save_company_knowledge
+
+        saved = await save_company_knowledge(
+            "policy", company_id, rule_title, rule_instructions, COMPANY_FACTS_CATEGORY, correct=True
+        )
+        res = {**saved, "rule_title": rule_title, "skill_name": COMPANY_FACTS_CATEGORY}
+    else:
+        res = await autonomous_skill_learner.record_universal_rule(
+            company_id=company_id,
+            rule_category=effective_category,
+            rule_title=rule_title,
+            rule_instructions=rule_instructions,
+            supporting_evidence=input_data.supporting_evidence,
+            trigger_keywords=input_data.trigger_keywords,
+        )
 
     if res.get("success"):
         await log_agent_audit_event(
@@ -178,7 +227,7 @@ def _format_record_learned_rule(result: dict) -> str:
 
 record_learned_rule_tool = FunctionTool(
     name="record_learned_rule",
-    description="Record a newly learned operational rule or insight into the merchant's persistent playbook (Hermes self-learning for all agents: Sales, Support, Inventory, Ads, Operations).",
+    description="Record a newly learned operational rule or insight into the merchant's persistent playbook (Hermes self-learning for all agents: Sales, Support, Inventory, Ads, Operations). With company_wide=true it saves a fact about the company for all agents.",
     func=record_learned_rule,
     input_model=RecordLearnedRuleInput,
     format_result=_format_record_learned_rule,

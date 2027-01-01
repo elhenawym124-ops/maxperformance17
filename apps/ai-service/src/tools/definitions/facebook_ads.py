@@ -3218,7 +3218,7 @@ facebook_ad_daily_insights_tool = FunctionTool(
 
 facebook_ad_record_learned_rule_tool = FunctionTool(
     name="facebook_ad_record_learned_rule",
-    description="Record a newly learned operational rule or insight into the merchant's persistent playbook (Hermes self-learning).",
+    description="Record a newly learned operational rule or insight into the merchant's persistent playbook (Hermes self-learning). Only you see it: a fact about the company itself (what it does, price, current offer) goes to record_learned_rule with company_wide=true.",
     func=facebook_ad_record_learned_rule,
     input_model=FacebookAdRecordLearnedRuleInput,
     format_result=_format_facebook_ad_record_learned_rule,

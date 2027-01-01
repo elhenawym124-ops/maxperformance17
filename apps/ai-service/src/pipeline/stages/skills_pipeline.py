@@ -601,12 +601,15 @@ async def _execute_one_tool(ctx: PipelineContext, registry: Any, tc: dict) -> di
         if agent_ref_val:
             arguments = {**arguments, "agent_id": agent_ref_val}
         if agent_role_val and _canonical_name(func_name) in ("record_learned_rule", "save_owner_knowledge"):
+            from src.tools.definitions.tenant_learning import COMPANY_FACT
+
             # Both keys, so the approval card and the executed write agree: the
             # role decides the playbook, the model's guessed category does not.
+            # For a fact shared with every agent the category says so, in words the owner reads on the card.
             arguments = {
-                **arguments,
+                **{k: v for k, v in arguments.items() if k != "company_wide"},
                 "agent_role": agent_role_val,
-                "rule_category": agent_role_val,
+                "rule_category": COMPANY_FACT if arguments.get("company_wide") is True else agent_role_val,
             }
         if _canonical_name(func_name) == "report_platform_request":
             agent_name_val = str(getattr(agent_obj, "name", "") or "").strip()
@@ -853,6 +856,16 @@ async def _execute_one_tool(ctx: PipelineContext, registry: Any, tc: dict) -> di
                 + _past_approval(ctx),
             }
             return {"tool": func_name, **awaiting, "result": awaiting}
+
+        if _canonical_name(func_name) == "record_learned_rule":
+            from src.tools.definitions.tenant_learning import COMPANY_FACT, company_fact_refusal
+
+            if arguments.get("rule_category") == COMPANY_FACT:
+                refusal = company_fact_refusal(
+                    str(arguments.get("rule_title") or ""), str(arguments.get("rule_instructions") or "")
+                )
+                if refusal:
+                    return {"tool": func_name, "status": "failed", "error": refusal, "result": {"success": False, "error": refusal}}
 
         if func_name in ("product_update_price", "product.updatePrice"):
             pid = arguments.get("product_id") or arguments.get("productId")

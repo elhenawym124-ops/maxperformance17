@@ -13,7 +13,7 @@ from src.context.conversation_identity import (
     fetch_customer_channels as _fetch_customer_channels,
 )
 from src.context.compressor import compress_history, count_tokens
-from src.context.multimodal import build_user_content
+from src.context.multimodal import OFFICE_TEXT_LIMIT, build_user_content
 from src.context.public_comment import public_comment_block
 from src.memory.working_memory import working_memory_service
 from src.pipeline.context import PipelineContext
@@ -75,6 +75,67 @@ def _stored_chat_images(raw: Any) -> list[dict[str, Any]]:
             "url": url,
         })
     return images
+
+
+def _with_file_texts(content: str, raw: Any, room: int) -> tuple[str, int]:
+    """Put the text read from a message's files back under it, within `room` characters.
+
+    The text was kept by `keep_file_texts` when the message arrived. Returns what is left of the room.
+    """
+    if isinstance(raw, str):
+        try:
+            raw = json.loads(raw)
+        except Exception:
+            return content, room
+    for item in raw if isinstance(raw, list) else []:
+        file_text = str(item.get("text") or "") if isinstance(item, dict) else ""
+        if not file_text:
+            continue
+        name = item.get("name") or "ملف"
+        if len(file_text) <= room:
+            room -= len(file_text)
+            content += f"\n\n[محتوى ملف ({name})]:\n{file_text}"
+        else:
+            content += f"\n\n[ملف ({name}) اتبعت هنا قبل كده ونصه مش معروض. لو محتاجه اطلبه تاني.]"
+    return content.strip(), room
+
+
+async def keep_file_texts(session: Any, company_id: str, thread_id: str, attachments: list[dict[str, Any]]) -> None:
+    """Keep the text read from the files of the message just sent, for the next turns of the same chat.
+
+    The chat stores only the name of a file, so the agent forgot its content right after the first answer.
+    """
+    texts = [(str(a.get("name") or "ملف"), str(a["extracted_text"])) for a in attachments if a.get("extracted_text")]
+    if not texts:
+        return
+    row = (
+        await session.execute(
+            text(
+                'SELECT m.id, m.images FROM public.agent_studio_messages m '
+                'JOIN public.agent_studio_sessions s ON s.id = m."sessionId" '
+                'WHERE m."sessionId" = :thread_id AND s."companyId" = :company_id AND m.role = \'user\' '
+                'ORDER BY m."createdAt" DESC LIMIT 1'
+            ),
+            {"thread_id": thread_id, "company_id": company_id},
+        )
+    ).fetchone()
+    stored = row[1] if row else None
+    if isinstance(stored, str):
+        stored = json.loads(stored)
+    if not isinstance(stored, list):
+        return
+    for name, file_text in texts:
+        entry = next(
+            (i for i in stored if isinstance(i, dict) and i.get("type") != "image" and not i.get("text") and i.get("name") == name),
+            None,
+        )
+        if entry is not None:
+            entry["text"] = file_text.replace("\0", "")
+    await session.execute(
+        text("UPDATE public.agent_studio_messages SET images = CAST(:images AS jsonb) WHERE id = :id"),
+        {"images": json.dumps(stored, ensure_ascii=False), "id": row[0]},
+    )
+    await session.commit()
 
 
 async def resolve_company_timezone(ctx: PipelineContext) -> str:
@@ -260,10 +321,26 @@ class ContextAssembler:
                     studio_query,
                     {"clean_id": clean_session_id, "raw_id": str(lookup_id), "limit": limit}
                 )
-                studio_rows = studio_result.fetchall()
+                studio_rows = list(studio_result.fetchall())
                 if studio_rows:
-                    for row in reversed(studio_rows):
+                    # The message being answered is stored already, without the text of its files that
+                    # `ctx.message` carries: one copy is enough.
+                    newest = studio_rows[0]
+                    if str(newest[1]).lower() == "user" and (ctx.message or "").strip().startswith(
+                        f"{str(newest[0] or '').strip()}\n\n["
+                    ):
+                        studio_rows.pop(0)
+                        if not studio_rows:
+                            return []
+                    file_room = OFFICE_TEXT_LIMIT + 200  # one whole file with its cut note
+                    contents: list[str] = []
+                    # Newest first: the latest file is the one the chat is about.
+                    for row in studio_rows:
                         content = row[0] or ""
+                        if len(row) > 2 and row[2] and str(row[1]).lower() == "user":
+                            content, file_room = _with_file_texts(content, row[2], file_room)
+                        contents.append(content)
+                    for row, content in zip(reversed(studio_rows), reversed(contents), strict=True):
                         r = str(row[1] or "assistant").lower()
                         role = "user" if r == "user" else "assistant"
                         stored_images = row[2] if len(row) > 2 else None

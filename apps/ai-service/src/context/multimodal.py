@@ -338,7 +338,30 @@ def _extract_raw_media(attachment: dict[str, Any], default_mime: str) -> tuple[s
     return None
 
 
-async def _transcribe_or_parse_via_gemini(mime_type: str, b64_data: str, instruction: str) -> str | None:
+def _cut_note() -> str:
+    return f"[تم اقتطاع بقية المحتوى عند الحد الأقصى ({OFFICE_TEXT_LIMIT} حرف)]"
+
+
+def _within_text_limit(text: str) -> str:
+    note = _cut_note()
+    if text.endswith(note):
+        body = text[: -len(note)].rstrip("\n")
+        if len(body) <= OFFICE_TEXT_LIMIT:
+            return text
+        return f"{body[:OFFICE_TEXT_LIMIT]}\n{note}"
+    if len(text) <= OFFICE_TEXT_LIMIT:
+        return text
+    return f"{text[:OFFICE_TEXT_LIMIT]}\n{note}"
+
+
+async def _transcribe_or_parse_via_gemini(
+    mime_type: str,
+    b64_data: str,
+    instruction: str,
+    *,
+    max_output_tokens: int = 1024,
+    timeout: float = 30.0,
+) -> str | None:
     """Use Gemini 2.5 Flash via public.ai_keys to transcribe audio or extract PDF text."""
     from src.llm.key_resolver import get_active_key
     import httpx
@@ -346,8 +369,12 @@ async def _transcribe_or_parse_via_gemini(mime_type: str, b64_data: str, instruc
     api_key = await get_active_key("GOOGLE")
     if not api_key:
         return None
+    generation_config: dict[str, Any] = {"temperature": 0.1, "maxOutputTokens": max_output_tokens}
+    if max_output_tokens > 1024:
+        # Disable thinking on long extractions so it does not consume the output budget.
+        generation_config["thinkingConfig"] = {"thinkingBudget": 0}
     try:
-        async with httpx.AsyncClient(timeout=30.0) as client:
+        async with httpx.AsyncClient(timeout=timeout) as client:
             resp = await client.post(
                 "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent",
                 headers={"x-goog-api-key": api_key, "Content-Type": "application/json"},
@@ -359,14 +386,17 @@ async def _transcribe_or_parse_via_gemini(mime_type: str, b64_data: str, instruc
                             {"text": instruction},
                         ],
                     }],
-                    "generationConfig": {"temperature": 0.1, "maxOutputTokens": 1024},
+                    "generationConfig": generation_config,
                 },
             )
             if not resp.is_success:
                 return None
             data = resp.json()
-            parts = (data.get("candidates") or [{}])[0].get("content", {}).get("parts") or []
+            candidate = (data.get("candidates") or [{}])[0]
+            parts = candidate.get("content", {}).get("parts") or []
             text = "".join(str(p.get("text") or "") for p in parts).strip()
+            if text and max_output_tokens > 1024 and candidate.get("finishReason") == "MAX_TOKENS":
+                text = f"{text}\n{_cut_note()}"
             return text or None
     except Exception:
         return None
@@ -417,7 +447,9 @@ async def ingest_audio_and_pdf_attachments(
             filename = str(att.get("filename") or att.get("name") or f"document{default_ext}")
             pre_text = str(att.get("extracted_text") or att.get("text") or "").strip()
             if pre_text:
-                enriched_blocks.append(f"[محتوى ملف {label} ({filename})]:\n{pre_text[:OFFICE_TEXT_LIMIT]}")
+                limited = _within_text_limit(pre_text)
+                att["extracted_text"] = limited
+                enriched_blocks.append(f"[محتوى ملف {label} ({filename})]:\n{limited}")
                 continue
             default_mime = (
                 "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
@@ -476,12 +508,16 @@ async def ingest_audio_and_pdf_attachments(
                     "اعتذر للمستخدم بلطف ووضّح ذلك.]"
                 )
                 continue
-            enriched_blocks.append(f"[محتوى ملف {label} ({filename})]:\n{extracted[:OFFICE_TEXT_LIMIT]}")
+            limited = _within_text_limit(extracted)
+            att["extracted_text"] = limited
+            enriched_blocks.append(f"[محتوى ملف {label} ({filename})]:\n{limited}")
         elif _is_pdf_attachment(att):
             filename = str(att.get("filename") or att.get("name") or "document.pdf")
             pre_text = str(att.get("extracted_text") or att.get("text") or "").strip()
             if pre_text:
-                enriched_blocks.append(f"[محتوى ملف PDF ({filename})]:\n{pre_text[:3000]}")
+                limited = _within_text_limit(pre_text)
+                att["extracted_text"] = limited
+                enriched_blocks.append(f"[محتوى ملف PDF ({filename})]:\n{limited}")
                 continue
             media = _extract_raw_media(att, "application/pdf")
             if media:
@@ -489,12 +525,19 @@ async def ingest_audio_and_pdf_attachments(
                 extracted = await _transcribe_or_parse_via_gemini(
                     mime,
                     b64,
-                    "استخرج النصوص والأرقام والبنود الأساسية من ملف الـ PDF هذا بدقة وإيجاز (أسماء، أرقام طلبات، أسعار، كميات، تواريخ).",
+                    "استخرج كل النصوص من ملف الـ PDF هذا كاملةً وبنفس ترتيبها، حرفياً كلمة بكلمة بدون اختصار أو تلخيص (أسماء، أرقام طلبات، أسعار، كميات، تواريخ)، واكتب الجداول كسطور. لا تضف أي شيء من عندك ولا أي مقدمات أو تعليقات.",
+                    max_output_tokens=12288,
+                    timeout=90.0,
                 )
                 if extracted:
-                    enriched_blocks.append(f"[محتوى ملف PDF ({filename})]:\n{extracted[:3000]}")
+                    limited = _within_text_limit(extracted)
+                    att["extracted_text"] = limited
+                    enriched_blocks.append(f"[محتوى ملف PDF ({filename})]:\n{limited}")
                     continue
-            remaining.append(att)
+            # Nothing else reads a PDF, so without this line the agent never learns that a file came.
+            enriched_blocks.append(
+                f"[تعذر قراءة الملف المرفق ({filename}). اعتذر للمستخدم بلطف واطلب إعادة إرسال الملف أو نسخ النص في الرسالة.]"
+            )
         else:
             remaining.append(att)
 
