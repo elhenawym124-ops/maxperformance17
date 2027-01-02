@@ -20,8 +20,9 @@ const RUN_TIMEOUT_MS = 50000;
 const LOCK_STALE_MS = 2 * 60 * 1000;
 const MIN_FREE_BYTES = 2.5 * 1024 ** 3;
 const MIN_SOLID = 0.02;
-// Measured on 43 product photos: every badly cut one was above 0.1.
-const MAX_FADED = 0.1;
+// Measured on 46 product photos in two sizes: cuts that lost part of the product fail one of these two.
+const MAX_FADED = 0.08;
+const MIN_AGREEMENT = 0.9;
 const SOME_FADED = 0.03;
 
 let modelDownload = null;
@@ -132,8 +133,8 @@ async function isolateProductImage(buffer) {
     if (quality.solid < MIN_SOLID) {
       throw notSuitable('لم نتمكن من تمييز المنتج في الصورة. استخدم صورة للمنتج وحده وأقرب للكاميرا');
     }
-    if (quality.faded > MAX_FADED) {
-      throw notSuitable('أجزاء من المنتج اختفت مع الخلفية. استخدم صورة للمنتج وحده على خلفية لونها مختلف عنه');
+    if (quality.faded > MAX_FADED || quality.agreement < MIN_AGREEMENT) {
+      throw notSuitable('لم نتمكن من فصل المنتج كاملًا عن الخلفية. استخدم صورة للمنتج وحده على خلفية لونها مختلف عنه');
     }
     const notes = [];
     if (quality.cropped) notes.push('المنتج مقصوص عند حافة الصورة الأصلية، فقد لا يظهر كاملًا');

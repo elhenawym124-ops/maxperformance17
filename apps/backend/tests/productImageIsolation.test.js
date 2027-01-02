@@ -1,4 +1,4 @@
-const { dropLeftovers, measure } = require('../services/productImageIsolationWorker');
+const { agreement, dropLeftovers, measure } = require('../services/productImageIsolationWorker');
 
 const SIZE = 200;
 
@@ -35,4 +35,11 @@ test('faint and tiny pieces apart from the product are erased, a second product 
   expect(mask[50 * SIZE + 150]).toBe(255);
   expect(mask[150 * SIZE + 50]).toBe(0);
   expect(mask[122 * SIZE + 122]).toBe(0);
+});
+
+test('two different answers for the same photo do not agree', () => {
+  const whole = maskWith([50, 50, 150, 150, 255]);
+  expect(agreement(whole, whole)).toBe(1);
+  expect(agreement(whole, maskWith([50, 50, 150, 100, 255]))).toBeCloseTo(0.5);
+  expect(agreement(maskWith(), maskWith())).toBe(0);
 });
