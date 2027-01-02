@@ -301,6 +301,9 @@ channel_listing_status_refresh_tool = _registry.resolve("channel_listing_status_
 channel_listing_draft_delete_tool = _registry.resolve("channel_listing_draft_delete")
 channel_listing_publish_tool = _registry.resolve("channel_listing_publish")
 channel_listing_offer_update_tool = _registry.resolve("channel_listing_offer_update")
+channel_template_save_tool = _registry.resolve("channel_template_save")
+channel_template_read_tool = _registry.resolve("channel_template_read")
+channel_template_export_tool = _registry.resolve("channel_template_export")
 channel_listing_image_isolate_tool = _registry.resolve("channel_listing_image_isolate")
 channel_listing_image_use_tool = _registry.resolve("channel_listing_image_use")
 

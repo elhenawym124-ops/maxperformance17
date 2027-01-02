@@ -37,37 +37,81 @@ const BANNER_HOST_ID = '__maxp_agent_hud_host__';
 let abortedCommands = new Set<string>();
 let globalAborted = false;
 
+function getShadowHosts(el: Element): Element[] {
+  const hosts: Element[] = [];
+  let root = el.getRootNode();
+  while (root instanceof ShadowRoot) {
+    const host = root.host;
+    hosts.push(host);
+    root = host.getRootNode();
+  }
+  return hosts;
+}
+
+function getComposedParent(node: Node): Node | null {
+  if (node.parentElement) return node.parentElement;
+  const root = node.getRootNode();
+  if (root instanceof ShadowRoot) return root.host;
+  return null;
+}
+
+function collectOpenShadowRoots(root: Document | ShadowRoot): ShadowRoot[] {
+  const found: ShadowRoot[] = [];
+  const walk = (scope: Document | ShadowRoot) => {
+    for (const el of Array.from(scope.querySelectorAll('*'))) {
+      if (el.id === BANNER_HOST_ID) continue;
+      const shadow = el.shadowRoot;
+      if (!shadow) continue;
+      found.push(shadow);
+      walk(shadow);
+    }
+  };
+  walk(root);
+  return found;
+}
+
 function isSensitiveInput(el: Element): boolean {
   const tag = el.tagName;
   if (tag !== 'INPUT' && tag !== 'TEXTAREA') return false;
   const input = el as HTMLInputElement;
   if (input.type && input.type.toLowerCase() === 'password') return true;
-  const fingerprint = [
+  const parts: string[] = [
     input.name,
     input.id,
     input.autocomplete,
     input.placeholder,
     input.getAttribute('aria-label'),
     input.getAttribute('data-testid'),
-  ]
-    .filter(Boolean)
-    .join(' ');
-  return SENSITIVE_FIELD_REGEX.test(fingerprint);
+    input.getAttribute('label'),
+  ].filter(Boolean) as string[];
+  for (const host of getShadowHosts(el)) {
+    // Naming attributes only: class names like "shopping" would match the "pin" pattern.
+    for (const name of ['name', 'id', 'type', 'autocomplete', 'placeholder', 'label', 'aria-label', 'data-testid']) {
+      const value = host.getAttribute(name);
+      if (value) parts.push(value);
+    }
+  }
+  return SENSITIVE_FIELD_REGEX.test(parts.join(' '));
 }
 
-function isElementVisible(el: Element): boolean {
-  if (!(el instanceof HTMLElement)) return false;
-  if (el.id === BANNER_HOST_ID || el.closest(`#${BANNER_HOST_ID}`)) return false;
-  if (el.hidden || el.getAttribute('aria-hidden') === 'true') return false;
+function isStyleHidden(el: HTMLElement): boolean {
+  if (el.hidden || el.getAttribute('aria-hidden') === 'true') return true;
   const style = window.getComputedStyle(el);
-  if (
+  return (
     style.display === 'none' ||
     style.visibility === 'hidden' ||
     style.visibility === 'collapse' ||
     parseFloat(style.opacity || '1') <= 0.01 ||
     parseFloat(style.fontSize || '12') <= 0.5
-  ) {
-    return false;
+  );
+}
+
+function isElementVisible(el: Element): boolean {
+  if (!(el instanceof HTMLElement)) return false;
+  if (el.id === BANNER_HOST_ID || el.closest(`#${BANNER_HOST_ID}`)) return false;
+  if (isStyleHidden(el)) return false;
+  for (const host of getShadowHosts(el)) {
+    if (host.id === BANNER_HOST_ID || isStyleHidden(host as HTMLElement)) return false;
   }
   const rect = el.getBoundingClientRect();
   if (rect.width <= 0.5 && rect.height <= 0.5) return false;
@@ -76,20 +120,13 @@ function isElementVisible(el: Element): boolean {
 
 function isHiddenAncestor(node: Node): boolean {
   let cur: Node | null = node.nodeType === Node.ELEMENT_NODE ? node : node.parentElement;
-  while (cur && cur instanceof HTMLElement) {
-    if (SKIP_TAGS.has(cur.tagName)) return true;
-    if (cur.id === BANNER_HOST_ID) return true;
-    if (cur.hidden || cur.getAttribute('aria-hidden') === 'true') return true;
-    const style = window.getComputedStyle(cur);
-    if (
-      style.display === 'none' ||
-      style.visibility === 'hidden' ||
-      parseFloat(style.opacity || '1') <= 0.01 ||
-      parseFloat(style.fontSize || '12') <= 0.5
-    ) {
-      return true;
+  while (cur) {
+    if (cur instanceof HTMLElement) {
+      if (SKIP_TAGS.has(cur.tagName)) return true;
+      if (cur.id === BANNER_HOST_ID) return true;
+      if (isStyleHidden(cur)) return true;
     }
-    cur = cur.parentElement;
+    cur = getComposedParent(cur);
   }
   return false;
 }
@@ -120,6 +157,64 @@ function buildStableSelector(el: Element): string {
     depth += 1;
   }
   return parts.join(' > ');
+}
+
+function buildElementSelector(el: Element): string {
+  const root = el.getRootNode();
+  if (root instanceof ShadowRoot) {
+    return `${buildElementSelector(root.host)} >>> ${buildStableSelector(el)}`;
+  }
+  return buildStableSelector(el);
+}
+
+function querySelectorDeep(selector: string): Element | null {
+  const trimmed = String(selector || '').trim();
+  if (!trimmed) return null;
+  if (!trimmed.includes('>>>')) return document.querySelector(trimmed);
+  const parts = trimmed.split(/\s*>>>\s*/);
+  let scope: Document | ShadowRoot = document;
+  let current: Element | null = null;
+  for (let index = 0; index < parts.length; index += 1) {
+    const part = parts[index];
+    if (!part) return null;
+    try {
+      current = scope.querySelector(part);
+    } catch {
+      return null;
+    }
+    if (!current) return null;
+    if (index < parts.length - 1) {
+      if (!current.shadowRoot) return null;
+      scope = current.shadowRoot;
+    }
+  }
+  return current;
+}
+
+function readElementLabel(el: Element): string | undefined {
+  const id = el.getAttribute('id');
+  if (id) {
+    const root = el.getRootNode();
+    const scope: Document | ShadowRoot = root instanceof ShadowRoot ? root : document;
+    try {
+      const label = scope.querySelector(`label[for="${CSS.escape(id)}"]`);
+      const text = (label?.textContent || '').replace(/\s+/g, ' ').trim();
+      if (text) return text.slice(0, 100);
+    } catch {
+      // ignore malformed ids in selectors
+    }
+  }
+  const ownAria = el.getAttribute('aria-label');
+  if (ownAria && ownAria.trim()) return ownAria.replace(/\s+/g, ' ').trim().slice(0, 100);
+  const ownLabel = el.getAttribute('label');
+  if (ownLabel && ownLabel.trim()) return ownLabel.replace(/\s+/g, ' ').trim().slice(0, 100);
+  for (const host of getShadowHosts(el)) {
+    const hostAria = host.getAttribute('aria-label');
+    if (hostAria && hostAria.trim()) return hostAria.replace(/\s+/g, ' ').trim().slice(0, 100);
+    const hostLabel = host.getAttribute('label');
+    if (hostLabel && hostLabel.trim()) return hostLabel.replace(/\s+/g, ' ').trim().slice(0, 100);
+  }
+  return undefined;
 }
 
 function showActiveBanner(actionType: string, commandId: string) {
@@ -174,42 +269,64 @@ function hideActiveBanner() {
   if (host) host.remove();
 }
 
-function readSemanticPageSnapshot(maxChars = 12000) {
+function readSemanticPageSnapshot(maxChars = 12000, offset = 0) {
   let strippedHiddenCount = 0;
   let redactedFieldCount = 0;
 
-  // Count hidden elements explicitly to prove prompt-injection stripping
-  document.querySelectorAll('body *').forEach((el) => {
-    if (SKIP_TAGS.has(el.tagName) || el.id === BANNER_HOST_ID) return;
-    if (!isElementVisible(el) && (el.textContent || '').trim().length > 0) {
-      strippedHiddenCount += 1;
-    }
-  });
+  const shadowRoots = collectOpenShadowRoots(document);
+  const roots: Array<Document | ShadowRoot> = [document, ...shadowRoots];
 
-  // Walk visible text nodes only
-  const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
-  const chunks: string[] = [];
-  let totalLen = 0;
-  let node: Node | null;
-  while ((node = walker.nextNode())) {
-    const raw = (node.textContent || '').replace(/\s+/g, ' ').trim();
-    if (!raw) continue;
-    if (isHiddenAncestor(node)) continue;
-    if (totalLen + raw.length > maxChars) {
-      chunks.push(raw.slice(0, Math.max(0, maxChars - totalLen)));
-      break;
-    }
-    chunks.push(raw);
-    totalLen += raw.length + 1;
+  // Count hidden elements explicitly to prove prompt-injection stripping
+  for (const root of roots) {
+    const scope = root instanceof Document ? root.body : root;
+    if (!scope) continue;
+    scope.querySelectorAll('*').forEach((el) => {
+      if (SKIP_TAGS.has(el.tagName) || el.id === BANNER_HOST_ID) return;
+      if (!isElementVisible(el) && (el.textContent || '').trim().length > 0) {
+        strippedHiddenCount += 1;
+      }
+    });
   }
 
-  // Interactive elements snapshot with strict redaction
+  // Walk visible text nodes only, including open shadow roots
+  const chunks: string[] = [];
+  let totalLen = 0;
+  const appendTextFrom = (scope: Node) => {
+    if (totalLen >= maxChars) return;
+    const walker = document.createTreeWalker(scope, NodeFilter.SHOW_TEXT);
+    let node: Node | null;
+    while ((node = walker.nextNode())) {
+      if (totalLen >= maxChars) return;
+      const raw = (node.textContent || '').replace(/\s+/g, ' ').trim();
+      if (!raw) continue;
+      if (isHiddenAncestor(node)) continue;
+      if (totalLen + raw.length > maxChars) {
+        chunks.push(raw.slice(0, Math.max(0, maxChars - totalLen)));
+        totalLen = maxChars;
+        return;
+      }
+      chunks.push(raw);
+      totalLen += raw.length + 1;
+    }
+  };
+  if (document.body) appendTextFrom(document.body);
+  for (const shadowRoot of shadowRoots) appendTextFrom(shadowRoot);
+
+  // Interactive elements snapshot with strict redaction, including open shadow roots
   const interactiveElements: Array<Record<string, any>> = [];
-  const candidates = document.querySelectorAll('a, button, input, select, textarea, [role="button"]');
-  let refIndex = 1;
-  for (const el of Array.from(candidates)) {
-    if (interactiveElements.length >= 60) break;
-    if (!isElementVisible(el)) continue;
+  const interactiveSelector = 'a, button, input, select, textarea, [role="button"]';
+  const visibleCandidates: Element[] = [];
+  for (const root of roots) {
+    for (const el of Array.from(root.querySelectorAll(interactiveSelector))) {
+      if (el.id === BANNER_HOST_ID || el.closest(`#${BANNER_HOST_ID}`)) continue;
+      if (!isElementVisible(el)) continue;
+      visibleCandidates.push(el);
+    }
+  }
+  const safeOffset = Math.max(0, Math.floor(Number(offset) || 0));
+  const totalInteractive = visibleCandidates.length;
+  const pageCandidates = visibleCandidates.slice(safeOffset, safeOffset + 60);
+  pageCandidates.forEach((el, pageIndex) => {
 
     const sensitive = isSensitiveInput(el);
     if (sensitive) redactedFieldCount += 1;
@@ -223,25 +340,27 @@ function readSemanticPageSnapshot(maxChars = 12000) {
         : undefined;
 
     interactiveElements.push({
-      ref: `ref_${refIndex++}`,
+      ref: `ref_${safeOffset + pageIndex + 1}`,
       tag: el.tagName.toLowerCase(),
       type: el.getAttribute('type') || undefined,
-      selector: buildStableSelector(el),
+      selector: buildElementSelector(el),
       text: (el.textContent || el.getAttribute('aria-label') || el.getAttribute('placeholder') || '')
         .replace(/\s+/g, ' ')
         .trim()
         .slice(0, 100),
+      label: readElementLabel(el),
       value: rawVal,
       redacted: sensitive || undefined,
       href: el.tagName === 'A' ? (el as HTMLAnchorElement).href : undefined,
     });
-  }
+  });
 
   return {
     title: document.title,
     url: window.location.href,
     text: chunks.join('\n'),
     interactiveElements,
+    totalInteractive,
     redactedFieldCount,
     strippedHiddenCount,
     untrustedEnvelope: true,
@@ -291,29 +410,34 @@ function extractVisibleTables(maxRows = 100) {
 }
 
 function setInputValueSafely(el: HTMLElement, value: string) {
-  if (isSensitiveInput(el)) {
+  let target: HTMLElement = el;
+  if (!['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName)) {
+    const inner = target.shadowRoot?.querySelector('input, textarea, select') as HTMLElement | null;
+    if (inner) target = inner;
+  }
+  if (isSensitiveInput(target)) {
     throw new Error('SENSITIVE_FIELD_BLOCKED: Refusing to automate password/OTP/card inputs');
   }
   const proto =
-    el.tagName === 'TEXTAREA'
+    target.tagName === 'TEXTAREA'
       ? window.HTMLTextAreaElement.prototype
-      : el.tagName === 'SELECT'
+      : target.tagName === 'SELECT'
         ? window.HTMLSelectElement.prototype
         : window.HTMLInputElement.prototype;
   const nativeSetter = Object.getOwnPropertyDescriptor(proto, 'value')?.set;
   if (nativeSetter) {
-    nativeSetter.call(el, value);
+    nativeSetter.call(target, value);
   } else {
-    (el as HTMLInputElement).value = value;
+    (target as HTMLInputElement).value = value;
   }
-  el.dispatchEvent(new Event('input', { bubbles: true }));
-  el.dispatchEvent(new Event('change', { bubbles: true }));
+  target.dispatchEvent(new Event('input', { bubbles: true, composed: true }));
+  target.dispatchEvent(new Event('change', { bubbles: true, composed: true }));
 }
 
 async function waitForSelector(selector: string, timeoutMs = 8000): Promise<Element> {
   const deadline = Date.now() + Math.min(Math.max(timeoutMs, 500), 15000);
   while (Date.now() < deadline) {
-    const el = document.querySelector(selector);
+    const el = querySelectorDeep(selector);
     if (el && isElementVisible(el)) return el;
     await new Promise((r) => setTimeout(r, 150));
   }
@@ -338,7 +462,8 @@ async function executeDomCommand(cmd: DomCommand): Promise<Record<string, any>> 
     switch (actionType) {
       case 'read_page': {
         const maxChars = Math.min(Math.max(Number(params.maxChars) || 12000, 1000), 25000);
-        const snapshot = readSemanticPageSnapshot(maxChars);
+        const offset = Math.max(0, Math.floor(Number(params.offset) || 0));
+        const snapshot = readSemanticPageSnapshot(maxChars, offset);
         return {
           ok: true,
           targetUrl: window.location.href,
@@ -346,6 +471,7 @@ async function executeDomCommand(cmd: DomCommand): Promise<Record<string, any>> 
           summary: {
             textLength: snapshot.text.length,
             interactiveCount: snapshot.interactiveElements.length,
+            totalInteractive: snapshot.totalInteractive,
             redactedFieldCount: snapshot.redactedFieldCount,
             strippedHiddenCount: snapshot.strippedHiddenCount,
           },
@@ -436,7 +562,7 @@ async function executeDomCommand(cmd: DomCommand): Promise<Record<string, any>> 
       }
 
       case 'submit_form': {
-        const form = document.querySelector(String(params.selector || 'form')) as HTMLFormElement | null;
+        const form = querySelectorDeep(String(params.selector || 'form')) as HTMLFormElement | null;
         if (!form) throw new Error(`Form not found: ${params.selector || 'form'}`);
         if (typeof form.requestSubmit === 'function') {
           form.requestSubmit();

@@ -76,7 +76,19 @@ def _error_from_payload(payload: dict[str, Any], default_message: str) -> dict[s
         "message": message,
         "error": message,
     }
-    for key in ("errors", "listingId", "id", "updatedAt", "status", "draftUpdatedAt"):
+    for key in (
+        "errors",
+        "listingId",
+        "id",
+        "updatedAt",
+        "status",
+        "draftUpdatedAt",
+        "skipped",
+        "warnings",
+        "exported",
+        "fileName",
+        "url",
+    ):
         if payload.get(key) is not None:
             result[key] = payload[key]
     return result
@@ -90,7 +102,18 @@ def _error_result(exc: Exception, default_message: str) -> dict[str, Any]:
             "message": details.get("message") or exc.message,
             "errors": details.get("errors"),
         }
-        for key in ("listingId", "id", "updatedAt", "status", "draftUpdatedAt"):
+        for key in (
+            "listingId",
+            "id",
+            "updatedAt",
+            "status",
+            "draftUpdatedAt",
+            "skipped",
+            "warnings",
+            "exported",
+            "fileName",
+            "url",
+        ):
             if details.get(key) is not None:
                 payload[key] = details.get(key)
         return _error_from_payload(payload, default_message)

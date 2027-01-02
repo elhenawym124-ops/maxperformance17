@@ -30,6 +30,9 @@ CHANNEL_TOOLS = (
     "channel_listing_draft_delete",
     "channel_listing_publish",
     "channel_listing_offer_update",
+    "channel_template_save",
+    "channel_template_read",
+    "channel_template_export",
     "channel_listing_image_isolate",
     "channel_listing_image_use",
 )
@@ -38,12 +41,15 @@ READ_TOOLS = (
     "channel_category_search",
     "channel_category_fields",
     "channel_listing_read",
+    "channel_template_read",
 )
 DIRECT_WRITE_TOOLS = (
     "channel_listing_draft_save",
     "channel_listing_draft_delete",
     "channel_listing_validate",
     "channel_listing_status_refresh",
+    "channel_template_save",
+    "channel_template_export",
     "channel_listing_image_isolate",
 )
 APPROVAL_WRITE_TOOLS = ("channel_listing_publish", "channel_listing_offer_update", "channel_listing_image_use")
@@ -167,12 +173,13 @@ def test_budget_model_policy_and_skill_wiring():
     assert set(skill["allowedTools"]) == {*CHANNEL_TOOLS, "read_skill_resource"}
     assert skill["requiresHumanApproval"] is True
     assert skill["version"] == "1.3.0"
-    assert skill["maxToolCount"] == 13
-    assert manifest["version"] == "1.1.0"
+    assert skill["maxToolCount"] == 16
+    assert manifest["version"] == "1.2.0"
     assert "appSlug" not in skill
     skill_md = (SKILLS_DIR / "channel-listing" / "SKILL.md").read_text(encoding="utf-8")
     assert len(skill_md.splitlines()) < 200
     assert "channel_listing_read" in skill_md and "channel_listing_publish" in skill_md
+    assert "channel_template_save" in skill_md and "amazon-template.md" in skill_md
 
 
 def test_evals_scenarios_are_valid():
