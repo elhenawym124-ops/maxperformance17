@@ -2178,6 +2178,7 @@ async def hr_attendance_adjust(input_data: HrAttendanceAdjustInput) -> dict[str,
         return {"error": "هذا الموظف غير مربوط بحساب مستخدم نشط لتسجيل حضوره"}
 
     payload: dict[str, Any] = {
+        "companyId": company_id,
         "employeeId": target_uid,
         "date": date_str,
         "status": status,

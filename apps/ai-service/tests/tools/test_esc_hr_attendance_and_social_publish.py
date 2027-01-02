@@ -179,10 +179,86 @@ async def test_hr_attendance_adjust_validates_and_calls_manual_endpoint(monkeypa
     assert ok["success"] is True
     assert captured["method"] == "POST"
     assert captured["path"] == "/api/v1/hr/attendance/manual"
+    assert captured["body"]["companyId"] == "c_1"
     assert captured["body"]["employeeId"] == "u_target"
     assert captured["body"]["lateMinutes"] == 0
     assert captured["body"]["changeReason"] == "تصحيح بصمة مقلوبة وإلغاء التأخير بقرار المدير"
+    assert captured["as_user"] == "admin_1"
     assert hr_def.hr_attendance_adjust_tool.facts.always_ask is True
+
+
+@pytest.mark.asyncio
+async def test_hr_attendance_adjust_mints_as_user_bridge_session(monkeypatch):
+    """Regression for esc_96c28bd8b70d / esc_493252fb20f1: hr_attendance_adjust must pass
+    companyId so BackendClient.request_capability mints an ai-asker JWT instead of falling
+    back to the shared service token without companyId."""
+    import src.db.session as db_mod
+    from src.pipeline import agent_scope
+    from src.tools.backend_client import BackendAPIError, BackendClient
+
+    minted: list[tuple[str, str | None]] = []
+    sent: dict[str, Any] = {}
+
+    class _FakeRepo:
+        def __init__(self, _sess):
+            pass
+
+        async def is_company_attendance_admin(self, cid, uid):
+            return uid == "admin_1"
+
+        async def find_employee_candidates(self, cid, ident):
+            return [{"id": "emp_1", "userId": "u_target", "firstName": "Habiba", "lastName": "Sobhy", "employeeNumber": "EMP00002"}]
+
+    class _FakeSession:
+        async def __aenter__(self):
+            return self
+
+        async def __aexit__(self, *args):
+            return False
+
+    real_client = object.__new__(BackendClient)
+    real_client._bridge_sessions = {}
+
+    async def _fake_bridge(company_id, user_id=None):
+        minted.append((company_id, user_id))
+        return "asker_jwt_token"
+
+    async def _fake_request(method, path, params=None, json_body=None, headers=None, **kwargs):
+        sent["method"] = method
+        sent["path"] = path
+        sent["body"] = json_body
+        sent["headers"] = headers
+        return {"success": True, "attendance": {"id": "att_100", "status": "PRESENT", "lateMinutes": 0, "workHours": 8.0}}
+
+    monkeypatch.setattr(real_client, "_get_bridge_session", _fake_bridge)
+    monkeypatch.setattr(real_client, "_request", _fake_request)
+    monkeypatch.setattr(db_mod, "async_session", lambda: _FakeSession())
+    monkeypatch.setattr(hr_def, "HrRepository", _FakeRepo)
+    monkeypatch.setattr(hr_def, "get_backend_client", lambda: real_client)
+    monkeypatch.setattr(agent_scope, "asking_user", lambda: ("admin_1", "c_h2m"))
+
+    res = await hr_def.hr_attendance_adjust(
+        hr_def.HrAttendanceAdjustInput(
+            company_id="c_h2m",
+            employee_identifier="EMP00002",
+            date="2026-12-01",
+            status="PRESENT",
+            check_in="10:00",
+            check_out="18:00",
+            late_minutes=0,
+            early_leave_minutes=0,
+            reason="10 محاولات بصمة مرفوضة بسبب LOCATION_MISSING",
+        )
+    )
+    assert res["success"] is True
+    assert minted == [("c_h2m", "admin_1")]
+    assert sent["body"]["companyId"] == "c_h2m"
+    assert sent["headers"]["Authorization"] == "Bearer asker_jwt_token"
+
+    # Guard in request_capability: as_user without companyId must never fall back to service token
+    with pytest.raises(BackendAPIError) as exc:
+        await real_client.request_capability("POST", "/api/v1/hr/attendance/manual", json_body={"employeeId": "u_target"}, as_user="admin_1")
+    assert exc.value.error_code == "CAPABILITY_COMPANY_REQUIRED"
 
 
 @pytest.mark.asyncio

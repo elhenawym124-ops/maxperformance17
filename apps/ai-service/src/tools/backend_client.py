@@ -170,6 +170,12 @@ class BackendClient:
                     status_code=503,
                     error_code="CAPABILITY_IDENTITY_UNAVAILABLE",
                 )
+        elif as_user or _strict_capability_identity.get():
+            raise BackendAPIError(
+                "companyId is required when running a permissioned capability",
+                status_code=400,
+                error_code="CAPABILITY_COMPANY_REQUIRED",
+            )
         return await self._request(
             method.upper(),
             path,
