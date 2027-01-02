@@ -832,12 +832,16 @@ describe('template service', () => {
       }, prisma);
       createdUploadDirs.push(path.resolve(__dirname, '..', 'uploads', 'channel-files', 'co-a'));
       // A value outside a list that Excel does not enforce is a warning, not a refusal.
-      const listing = await makeListing(prisma, { draft: { attributes: { size: 'XL', color: 'red' } } });
+      const listing = await makeListing(prisma, {
+        draft: { attributes: { size: 'XL', color: 'red' } },
+        listing: { isolatedImage: { url: 'https://cdn.example.com/white.jpg', sourceUrl: 'https://cdn.example.com/p1.jpg', status: 'APPROVED' } },
+      });
       const result = await service.exportListings('co-a', meta.id, { listingIds: [listing.id] }, prisma);
       expect(result.warnings.some((w) => /XL/.test(w.message))).toBe(true);
       const wb = new ExcelJS.Workbook();
       await wb.xlsx.load(fs.readFileSync(path.resolve(__dirname, '..', 'uploads', 'channel-files', 'co-a', path.basename(result.url))));
       const ws = wb.getWorksheet('Template');
+      expect(ws.getCell('J7').value).toBe('https://cdn.example.com/white.jpg'); // the white-background photo the merchant approved
       expect(ws.getCell('H7').value).toBe(500);
       ['V7', 'W7', 'X7'].forEach((ref) => expect(ws.getCell(ref).value).toBeNull());
       expect(ws.getCell('Y7').value).toBe('DEFAULT');

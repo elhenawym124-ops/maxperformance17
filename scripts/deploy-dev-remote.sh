@@ -64,7 +64,7 @@ ENV
 LOCK_HASH="$(sha256sum package-lock.json | cut -d' ' -f1)"
 if [ ! -d node_modules/.bin ] || [ "$(cat .last_lock_hash 2>/dev/null || true)" != "$LOCK_HASH" ]; then
   echo "Installing backend packages..."
-  export PUPPETEER_SKIP_DOWNLOAD=1 PUPPETEER_SKIP_CHROMIUM_DOWNLOAD=1
+  export ONNXRUNTIME_NODE_INSTALL=skip PUPPETEER_SKIP_DOWNLOAD=1 PUPPETEER_SKIP_CHROMIUM_DOWNLOAD=1
   nice -n 15 npm ci --omit=dev --no-audit --no-fund
   nice -n 15 npm install --os=linux --cpu=x64 sharp --no-save --no-audit --no-fund
   echo "$LOCK_HASH" > .last_lock_hash

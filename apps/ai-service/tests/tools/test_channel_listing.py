@@ -18,6 +18,8 @@ from src.tools.definitions.channel_listing import (
     ChannelCategorySearchInput,
     ChannelListingDraftDeleteInput,
     ChannelListingDraftSaveInput,
+    ChannelListingImageIsolateInput,
+    ChannelListingImageUseInput,
     ChannelListingOfferUpdateInput,
     ChannelListingPublishInput,
     ChannelListingReadInput,
@@ -32,6 +34,10 @@ from src.tools.definitions.channel_listing import (
     channel_listing_draft_delete_tool,
     channel_listing_draft_save,
     channel_listing_draft_save_tool,
+    channel_listing_image_isolate,
+    channel_listing_image_isolate_tool,
+    channel_listing_image_use,
+    channel_listing_image_use_tool,
     channel_listing_offer_update,
     channel_listing_offer_update_tool,
     channel_listing_publish,
@@ -530,6 +536,124 @@ def test_offer_update_rejects_empty_update():
             raise AssertionError("empty offer update must be rejected")
 
 
+def test_image_isolate_and_use_post_right_paths_and_show_both_images():
+    isolated_listing = {
+        **_LISTING,
+        "isolatedImage": {
+            "status": "PENDING",
+            "sourceUrl": "https://cdn.example.com/original.jpg",
+            "url": "https://cdn.example.com/isolated.png",
+            "notes": ["الصورة فيها ظل واضح"],
+            "createdAt": "2026-12-28T12:05:00Z",
+        },
+    }
+    isolate_client = _RecordingClient(responses=[{"success": True, "data": isolated_listing}])
+    with _patched(isolate_client):
+        isolated = _run(
+            channel_listing_image_isolate(
+                ChannelListingImageIsolateInput(listing_id="lst/1", company_id="comp_1")
+            )
+        )
+    assert isolated["success"] is True
+    assert isolate_client.calls[0] == {
+        "method": "POST",
+        "path": "/api/v1/marketplace-hub/listings/lst%2F1/image-isolation",
+        "params": None,
+        "json_body": {"companyId": "comp_1"},
+    }
+    formatted = channel_listing_image_isolate_tool.format_result(isolated)
+    assert "معاينة" in formatted
+    assert "![الصورة الأصلية](https://cdn.example.com/original.jpg)" in formatted
+    assert "![بعد العزل](https://cdn.example.com/isolated.png)" in formatted
+    assert "https://cdn.example.com/isolated.png" in formatted
+    assert "الصورة فيها ظل واضح" in formatted
+
+    approved_listing = {
+        **_LISTING,
+        "isolatedImage": {
+            "status": "APPROVED",
+            "sourceUrl": "https://cdn.example.com/original.jpg",
+            "url": "https://cdn.example.com/isolated.png",
+            "notes": [],
+            "createdAt": "2026-12-28T12:05:00Z",
+        },
+    }
+    use_client = _RecordingClient(responses=[{"success": True, "data": approved_listing}])
+    with _patched(use_client):
+        used = _run(
+            channel_listing_image_use(
+                ChannelListingImageUseInput(
+                    listing_id="lst_1",
+                    url="https://cdn.example.com/isolated.png",
+                    summary="استخدام الصورة المعزولة لحذاء رياضي على أمازون مصر",
+                    company_id="comp_1",
+                )
+            )
+        )
+    assert used["success"] is True
+    assert use_client.calls[0] == {
+        "method": "POST",
+        "path": "/api/v1/marketplace-hub/listings/lst_1/image-isolation/decision",
+        "params": None,
+        "json_body": {
+            "companyId": "comp_1",
+            "use": True,
+            "url": "https://cdn.example.com/isolated.png",
+        },
+    }
+    used_formatted = channel_listing_image_use_tool.format_result(used)
+    assert "مستخدمة كصورة رئيسية" in used_formatted
+    assert "https://cdn.example.com/isolated.png" in used_formatted
+
+
+def test_image_tools_reject_blank_listing_id_before_calling_backend():
+    class _NeverClient:
+        async def request_capability(self, *args, **kwargs):
+            raise AssertionError("backend must not be called without listing_id")
+
+    with _patched(_NeverClient()):
+        isolated = _run(
+            channel_listing_image_isolate(
+                ChannelListingImageIsolateInput(listing_id="  ", company_id="comp_1")
+            )
+        )
+        used = _run(
+            channel_listing_image_use(
+                ChannelListingImageUseInput(
+                    listing_id=" ",
+                    url="https://cdn.example.com/isolated.png",
+                    summary="استخدام الصورة المعزولة في الإعلان",
+                    company_id="comp_1",
+                )
+            )
+        )
+    assert isolated["success"] is False and isolated["code"] == "LISTING_ID_REQUIRED"
+    assert used["success"] is False and used["code"] == "LISTING_ID_REQUIRED"
+
+
+def test_listing_format_shows_isolated_image_state():
+    pending = {
+        **_LISTING,
+        "isolatedImage": {
+            "status": "PENDING",
+            "sourceUrl": "https://cdn.example.com/original.jpg",
+            "url": "https://cdn.example.com/isolated.png",
+            "notes": [],
+            "createdAt": "2026-12-28T12:05:00Z",
+        },
+    }
+    pending_formatted = channel_listing_read_tool.format_result({"success": True, "listing": pending})
+    assert "- الصورة المعزولة: مستنية موافقة التاجر ومش مستخدمة" in pending_formatted
+
+    approved = {**pending, "isolatedImage": {**pending["isolatedImage"], "status": "APPROVED"}}
+    approved_formatted = channel_listing_read_tool.format_result({"success": True, "listing": approved})
+    assert "- الصورة المعزولة: مستخدمة كصورة رئيسية" in approved_formatted
+    assert "https://cdn.example.com/isolated.png" in approved_formatted
+
+    plain_formatted = channel_listing_read_tool.format_result({"success": True, "listing": _LISTING})
+    assert "الصورة المعزولة" not in plain_formatted
+
+
 def test_publish_rejects_blank_draft_updated_at_before_calling_backend():
     class _NeverClient:
         async def request_capability(self, *args, **kwargs):
@@ -728,6 +852,15 @@ def test_all_tools_require_company_id_and_do_not_call_backend():
         (channel_listing_validate, ChannelListingValidateInput(listing_id="lst_1")),
         (channel_listing_status_refresh, ChannelListingStatusRefreshInput(listing_id="lst_1")),
         (channel_listing_draft_delete, ChannelListingDraftDeleteInput(listing_id="lst_1")),
+        (channel_listing_image_isolate, ChannelListingImageIsolateInput(listing_id="lst_1")),
+        (
+            channel_listing_image_use,
+            ChannelListingImageUseInput(
+                listing_id="lst_1",
+                url="https://cdn.example.com/isolated.png",
+                summary="استخدام الصورة المعزولة في الإعلان",
+            ),
+        ),
         (
             channel_listing_publish,
             ChannelListingPublishInput(
@@ -759,6 +892,7 @@ def test_tool_classification_and_input_models():
 
     assert get_tool("channel_listing_publish").approval_mode == "always_require"
     assert get_tool("channel_listing_offer_update").approval_mode == "always_require"
+    assert get_tool("channel_listing_image_use").approval_mode == "always_require"
     for name in (
         "channel_products_check",
         "channel_category_search",
@@ -768,6 +902,7 @@ def test_tool_classification_and_input_models():
         "channel_listing_validate",
         "channel_listing_status_refresh",
         "channel_listing_draft_delete",
+        "channel_listing_image_isolate",
     ):
         assert get_tool(name).approval_mode == "never_require", name
     for name in (
@@ -781,6 +916,8 @@ def test_tool_classification_and_input_models():
         "channel_listing_draft_delete",
         "channel_listing_publish",
         "channel_listing_offer_update",
+        "channel_listing_image_isolate",
+        "channel_listing_image_use",
     ):
         tool = get_tool(name)
         assert tool is not None, name
@@ -814,6 +951,12 @@ _CHAT_CALLS = {
         "draft_updated_at": "2026-12-28T12:00:00Z",
         "price": 550,
         "summary": "تعديل سعر حذاء رياضي على أمازون مصر لـ 550 جنيه",
+    },
+    "channel_listing_image_isolate": {"listing_id": "lst_1"},
+    "channel_listing_image_use": {
+        "listing_id": "lst_1",
+        "url": "https://cdn.example.com/isolated.png",
+        "summary": "استخدام الصورة المعزولة كصورة رئيسية لحذاء رياضي على أمازون مصر",
     },
 }
 

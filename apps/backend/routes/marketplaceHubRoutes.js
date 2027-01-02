@@ -87,6 +87,8 @@ router.get('/listings/templates/:id/fields', listingController.getTemplateFields
 router.post('/listings/templates/:id/export', canManageConnections, listingController.exportTemplate);
 router.get('/listings/:id', listingController.getListing);
 router.post('/listings/:id/validate', canManageConnections, listingController.validateListing);
+router.post('/listings/:id/image-isolation', canManageConnections, listingController.isolateImage);
+router.post('/listings/:id/image-isolation/decision', canManageConnections, listingController.decideImage);
 router.post('/listings/:id/publish', canManageConnections, listingController.publishListing);
 router.post('/listings/:id/offer', canManageConnections, listingController.updateOffer);
 router.post('/listings/:id/refresh', canManageConnections, listingController.refreshListing);

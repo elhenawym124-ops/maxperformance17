@@ -14,11 +14,13 @@
     "channel_listing_draft_delete",
     "channel_listing_publish",
     "channel_listing_offer_update",
+    "channel_listing_image_isolate",
+    "channel_listing_image_use",
     "channel_template_save",
     "channel_template_read",
     "channel_template_export",
     "read_skill_resource"
   ],
   "requiresHumanApproval": true,
-  "maxToolCount": 14
+  "maxToolCount": 16
 }

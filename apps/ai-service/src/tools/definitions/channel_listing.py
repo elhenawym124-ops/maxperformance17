@@ -280,6 +280,16 @@ def _format_listing(listing: dict[str, Any]) -> list[str]:
         lines.append("- المخزون: محجوز على 0 لحد ما مراجعة المنصة تخلص")
     if listing.get("readyToOpen"):
         lines.append("- المراجعة خلصت: اعرض على التاجر فتح البيع بالكمية والسعر")
+    isolated = listing.get("isolatedImage")
+    if isinstance(isolated, dict) and isolated:
+        isolated_status = str(isolated.get("status") or "").upper()
+        if isolated_status == "APPROVED":
+            line = "- الصورة المعزولة: مستخدمة كصورة رئيسية"
+            if isolated.get("url"):
+                line += f" — {isolated['url']}"
+            lines.append(line)
+        elif isolated_status == "PENDING":
+            lines.append("- الصورة المعزولة: مستنية موافقة التاجر ومش مستخدمة")
     draft = listing.get("draft")
     if isinstance(draft, dict) and draft:
         for key, label in (
@@ -1009,6 +1019,115 @@ def _format_offer_update(result: dict[str, Any]) -> str:
     return "\n".join(["### تحديث السعر والمخزون على منصة البيع"] + _format_listing(listing))
 
 
+# ── 11. Isolate product image ─────────────────────────────────────────────────
+class ChannelListingImageIsolateInput(BaseModel):
+    listing_id: str = Field(description="معرف الإعلان.")
+    company_id: str | None = Field(default=None, description="Tenant ID (auto-injected)")
+
+
+async def channel_listing_image_isolate(
+    input_data: ChannelListingImageIsolateInput,
+) -> dict[str, Any]:
+    """Isolate the main product photo's background on white (preview only, not used yet)."""
+    company_id = _require_company(input_data.company_id)
+    if not company_id:
+        return _missing_company()
+    listing_id, error = _require_listing_id(input_data.listing_id)
+    if error:
+        return error
+    assert listing_id is not None
+    try:
+        res = await _call(
+            "POST",
+            _listing_path(listing_id, "/image-isolation"),
+            company_id=company_id,
+            json_body={},
+        )
+    except Exception as exc:
+        return _error_result(exc, "عزل خلفية صورة المنتج")
+    data, err = _unwrap(res, "تعذر عزل خلفية صورة المنتج.")
+    if err:
+        return err
+    return {"success": True, "listing": data if isinstance(data, dict) else {}}
+
+
+def _format_image_isolate(result: dict[str, Any]) -> str:
+    if not result.get("success"):
+        return _format_error(result, "عزل خلفية صورة المنتج")
+    listing = result.get("listing") if isinstance(result.get("listing"), dict) else result
+    isolated = listing.get("isolatedImage") if isinstance(listing.get("isolatedImage"), dict) else {}
+    source_url = str(isolated.get("sourceUrl") or "")
+    url = str(isolated.get("url") or "")
+    lines = [
+        "### عزل خلفية صورة المنتج",
+        "- دي معاينة بس، الصورة المعزولة مش مستخدمة في الإعلان لحد ما التاجر يوافق عليها.",
+    ]
+    if source_url:
+        lines.append(f"![الصورة الأصلية]({source_url})")
+    if url:
+        lines.append(f"![بعد العزل]({url})")
+        lines.append(f"- رابط الصورة بعد العزل: {url}")
+    notes = isolated.get("notes")
+    if isinstance(notes, list) and notes:
+        lines.append("- ملاحظات:")
+        for note in notes:
+            lines.append(f"  - {note}")
+    return "\n".join(lines)
+
+
+class ChannelListingImageUseInput(BaseModel):
+    listing_id: str = Field(description="معرف الإعلان.")
+    url: str = Field(min_length=1, description="رابط الصورة المعزولة اللي التاجر شافها ووافق عليها.")
+    summary: str = Field(
+        min_length=5,
+        max_length=300,
+        description=(
+            "سطر أو سطرين بالعربي للتاجر: المنتج والمنصة والصورة المعزولة اللي هتبقى الصورة الرئيسية. "
+            "بيظهر له في طلب الموافقة."
+        ),
+    )
+    company_id: str | None = Field(default=None, description="Tenant ID (auto-injected)")
+
+
+async def channel_listing_image_use(
+    input_data: ChannelListingImageUseInput,
+) -> dict[str, Any]:
+    """Use the isolated photo as the listing's main image after merchant approval."""
+    company_id = _require_company(input_data.company_id)
+    if not company_id:
+        return _missing_company()
+    listing_id, error = _require_listing_id(input_data.listing_id)
+    if error:
+        return error
+    assert listing_id is not None
+    url = (input_data.url or "").strip()
+    if not url:
+        return _error_from_payload(
+            {"code": "IMAGE_URL_REQUIRED"},
+            "رابط الصورة المعزولة مطلوب.",
+        )
+    try:
+        res = await _call(
+            "POST",
+            _listing_path(listing_id, "/image-isolation/decision"),
+            company_id=company_id,
+            json_body={"use": True, "url": url},
+        )
+    except Exception as exc:
+        return _error_result(exc, "استخدام الصورة المعزولة في الإعلان")
+    data, err = _unwrap(res, "تعذر استخدام الصورة المعزولة في الإعلان.")
+    if err:
+        return err
+    return {"success": True, "listing": data if isinstance(data, dict) else {}}
+
+
+def _format_image_use(result: dict[str, Any]) -> str:
+    if not result.get("success"):
+        return _format_error(result, "استخدام الصورة المعزولة في الإعلان")
+    listing = result.get("listing") if isinstance(result.get("listing"), dict) else result
+    return "\n".join(["### استخدام الصورة المعزولة في الإعلان"] + _format_listing(listing))
+
+
 # ── FunctionTool instances ────────────────────────────────────────────────────
 channel_products_check_tool = FunctionTool(
     name="channel_products_check",
@@ -1126,6 +1245,30 @@ channel_listing_offer_update_tool = FunctionTool(
     facts=ToolFacts("تحديث السعر والمخزون على منصة البيع", "approval"),
 )
 
+channel_listing_image_isolate_tool = FunctionTool(
+    name="channel_listing_image_isolate",
+    description=(
+        "اعزل خلفية صورة المنتج الرئيسية على أبيض للإعلان (معاينة بس، مش مستخدمة لحد ما التاجر يوافق). "
+        "لازم المسودة تكون محفوظة. الصورة الأصلية ما بتتغيرش."
+    ),
+    func=channel_listing_image_isolate,
+    input_model=ChannelListingImageIsolateInput,
+    format_result=_format_image_isolate,
+    facts=ToolFacts("عزل خلفية صورة المنتج", "direct"),
+)
+
+channel_listing_image_use_tool = FunctionTool(
+    name="channel_listing_image_use",
+    description=(
+        "استخدم الصورة المعزولة كصورة رئيسية في الإعلان بعد ما التاجر يشوفها ويوافق عليها. "
+        "محتاج موافقة التاجر دايماً."
+    ),
+    func=channel_listing_image_use,
+    input_model=ChannelListingImageUseInput,
+    format_result=_format_image_use,
+    facts=ToolFacts("استخدام الصورة المعزولة في الإعلان", "approval"),
+)
+
 __all_tools__ = [
     channel_products_check_tool,
     channel_category_search_tool,
@@ -1137,4 +1280,6 @@ __all_tools__ = [
     channel_listing_draft_delete_tool,
     channel_listing_publish_tool,
     channel_listing_offer_update_tool,
+    channel_listing_image_isolate_tool,
+    channel_listing_image_use_tool,
 ]

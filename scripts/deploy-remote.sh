@@ -815,13 +815,13 @@ fi
 if [ "$NEED_NPM_INSTALL" = "true" ]; then
   echo "📦 Installing backend production dependencies on server..."
   if [ -f package-lock.json ]; then
-    PUPPETEER_SKIP_DOWNLOAD=1 PUPPETEER_SKIP_CHROMIUM_DOWNLOAD=1 npm ci --omit=dev
+    ONNXRUNTIME_NODE_INSTALL=skip PUPPETEER_SKIP_DOWNLOAD=1 PUPPETEER_SKIP_CHROMIUM_DOWNLOAD=1 npm ci --omit=dev
     echo "$LOCK_HASH" > .last_package_lock_hash
   else
-    PUPPETEER_SKIP_DOWNLOAD=1 PUPPETEER_SKIP_CHROMIUM_DOWNLOAD=1 npm install --omit=dev
+    ONNXRUNTIME_NODE_INSTALL=skip PUPPETEER_SKIP_DOWNLOAD=1 PUPPETEER_SKIP_CHROMIUM_DOWNLOAD=1 npm install --omit=dev
   fi
   echo "🖼️ Ensuring sharp dependency for Linux..."
-  npm install --os=linux --cpu=x64 sharp --no-save || echo "⚠️ Sharp fix failed, continuing..."
+  ONNXRUNTIME_NODE_INSTALL=skip npm install --os=linux --cpu=x64 sharp --no-save || echo "⚠️ Sharp fix failed, continuing..."
 else
   echo "⚡ Backend dependencies unchanged — skipping npm ci (saved ~3 minutes)"
 fi
