@@ -237,7 +237,9 @@ exports.deleteListing = async (req, res) => {
 exports.isolateImage = async (req, res) => {
   try {
     const companyId = requireCompanyId(req);
-    const listing = await isolationService.isolateListingImage(companyId, req.params?.id);
+    const listing = await isolationService.isolateListingImage(companyId, req.params?.id, {
+      imageNumber: req.body?.imageNumber,
+    });
     return res.json({ success: true, data: listing });
   } catch (error) {
     return handleError(res, error, 'image-isolation');
@@ -250,6 +252,7 @@ exports.decideImage = async (req, res) => {
     const listing = await isolationService.decideIsolatedImage(companyId, req.params?.id, {
       use: req.body?.use,
       url: req.body?.url,
+      urls: req.body?.urls,
     });
     return res.json({ success: true, data: listing });
   } catch (error) {

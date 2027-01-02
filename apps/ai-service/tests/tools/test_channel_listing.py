@@ -111,6 +111,17 @@ _LISTING = {
 }
 
 
+def _isolation(number: int, image_count: int = 4, status: str = "PENDING") -> dict:
+    return {
+        "imageNumber": number,
+        "imageCount": image_count,
+        "status": status,
+        "sourceUrl": f"https://cdn.example.com/{number}.jpg",
+        "url": f"https://cdn.example.com/{number}.png",
+        "notes": [],
+    }
+
+
 def test_products_check_sends_get_params_and_formats_missing_and_listing():
     client = _RecordingClient(
         responses=[
@@ -537,17 +548,17 @@ def test_offer_update_rejects_empty_update():
 
 
 def test_image_isolate_and_use_post_right_paths_and_show_both_images():
-    isolated_listing = {
-        **_LISTING,
-        "isolatedImage": {
-            "status": "PENDING",
-            "sourceUrl": "https://cdn.example.com/original.jpg",
-            "url": "https://cdn.example.com/isolated.png",
-            "notes": ["الصورة فيها ظل واضح"],
-            "createdAt": "2026-12-28T12:05:00Z",
-        },
+    isolation = {
+        "imageNumber": 1,
+        "imageCount": 3,
+        "status": "PENDING",
+        "sourceUrl": "https://cdn.example.com/original.jpg",
+        "url": "https://cdn.example.com/isolated.png",
+        "notes": ["الصورة فيها ظل واضح"],
     }
-    isolate_client = _RecordingClient(responses=[{"success": True, "data": isolated_listing}])
+    isolate_client = _RecordingClient(
+        responses=[{"success": True, "data": {**_LISTING, "isolation": isolation}}]
+    )
     with _patched(isolate_client):
         isolated = _run(
             channel_listing_image_isolate(
@@ -559,24 +570,31 @@ def test_image_isolate_and_use_post_right_paths_and_show_both_images():
         "method": "POST",
         "path": "/api/v1/marketplace-hub/listings/lst%2F1/image-isolation",
         "params": None,
-        "json_body": {"companyId": "comp_1"},
+        "json_body": {"companyId": "comp_1", "imageNumber": 1},
     }
+    assert isolated["images"] == [isolation]
+    assert isolated["imageCount"] == 3
+    assert isolated["failed"] == [] and isolated["not_done"] == []
     formatted = channel_listing_image_isolate_tool.format_result(isolated)
     assert "معاينة" in formatted
+    assert "الصورة 1 من 3" in formatted
     assert "![الصورة الأصلية](https://cdn.example.com/original.jpg)" in formatted
     assert "![بعد العزل](https://cdn.example.com/isolated.png)" in formatted
-    assert "https://cdn.example.com/isolated.png" in formatted
+    assert "- رابط الصورة بعد العزل: https://cdn.example.com/isolated.png" in formatted
     assert "الصورة فيها ظل واضح" in formatted
+    assert "فيه صور تانية في الإعلان لسه ما اتعزلتش: 2، 3" in formatted
 
     approved_listing = {
         **_LISTING,
-        "isolatedImage": {
-            "status": "APPROVED",
-            "sourceUrl": "https://cdn.example.com/original.jpg",
-            "url": "https://cdn.example.com/isolated.png",
-            "notes": [],
-            "createdAt": "2026-12-28T12:05:00Z",
-        },
+        "isolatedImages": [
+            {
+                "status": "APPROVED",
+                "sourceUrl": "https://cdn.example.com/original.jpg",
+                "url": "https://cdn.example.com/isolated.png",
+                "notes": [],
+                "createdAt": "2026-12-28T12:05:00Z",
+            }
+        ],
     }
     use_client = _RecordingClient(responses=[{"success": True, "data": approved_listing}])
     with _patched(use_client):
@@ -584,7 +602,7 @@ def test_image_isolate_and_use_post_right_paths_and_show_both_images():
             channel_listing_image_use(
                 ChannelListingImageUseInput(
                     listing_id="lst_1",
-                    url="https://cdn.example.com/isolated.png",
+                    urls=["https://cdn.example.com/isolated.png"],
                     summary="استخدام الصورة المعزولة لحذاء رياضي على أمازون مصر",
                     company_id="comp_1",
                 )
@@ -598,11 +616,11 @@ def test_image_isolate_and_use_post_right_paths_and_show_both_images():
         "json_body": {
             "companyId": "comp_1",
             "use": True,
-            "url": "https://cdn.example.com/isolated.png",
+            "urls": ["https://cdn.example.com/isolated.png"],
         },
     }
     used_formatted = channel_listing_image_use_tool.format_result(used)
-    assert "مستخدمة كصورة رئيسية" in used_formatted
+    assert "- الصور المعزولة: 1 مستخدمة في الإعلان" in used_formatted
     assert "https://cdn.example.com/isolated.png" in used_formatted
 
 
@@ -621,7 +639,7 @@ def test_image_tools_reject_blank_listing_id_before_calling_backend():
             channel_listing_image_use(
                 ChannelListingImageUseInput(
                     listing_id=" ",
-                    url="https://cdn.example.com/isolated.png",
+                    urls=["https://cdn.example.com/isolated.png"],
                     summary="استخدام الصورة المعزولة في الإعلان",
                     company_id="comp_1",
                 )
@@ -632,26 +650,234 @@ def test_image_tools_reject_blank_listing_id_before_calling_backend():
 
 
 def test_listing_format_shows_isolated_image_state():
-    pending = {
-        **_LISTING,
-        "isolatedImage": {
-            "status": "PENDING",
-            "sourceUrl": "https://cdn.example.com/original.jpg",
-            "url": "https://cdn.example.com/isolated.png",
-            "notes": [],
-            "createdAt": "2026-12-28T12:05:00Z",
-        },
+    pending_item = {
+        "status": "PENDING",
+        "sourceUrl": "https://cdn.example.com/original.jpg",
+        "url": "https://cdn.example.com/isolated.png",
+        "notes": [],
+        "createdAt": "2026-12-28T12:05:00Z",
     }
+    pending = {**_LISTING, "isolatedImages": [pending_item]}
     pending_formatted = channel_listing_read_tool.format_result({"success": True, "listing": pending})
-    assert "- الصورة المعزولة: مستنية موافقة التاجر ومش مستخدمة" in pending_formatted
+    assert "- الصور المعزولة: 1 مستنية موافقة التاجر ومش مستخدمة" in pending_formatted
 
-    approved = {**pending, "isolatedImage": {**pending["isolatedImage"], "status": "APPROVED"}}
+    approved = {
+        **_LISTING,
+        "isolatedImages": [{**pending_item, "status": "APPROVED"}],
+    }
     approved_formatted = channel_listing_read_tool.format_result({"success": True, "listing": approved})
-    assert "- الصورة المعزولة: مستخدمة كصورة رئيسية" in approved_formatted
+    assert "- الصور المعزولة: 1 مستخدمة في الإعلان" in approved_formatted
     assert "https://cdn.example.com/isolated.png" in approved_formatted
+
+    mixed = {
+        **_LISTING,
+        "isolatedImages": [
+            {**pending_item, "status": "APPROVED", "url": "https://cdn.example.com/a.png"},
+            {**pending_item, "status": "APPROVED", "url": "https://cdn.example.com/b.png"},
+            {**pending_item, "status": "PENDING", "url": "https://cdn.example.com/c.png"},
+        ],
+    }
+    mixed_formatted = channel_listing_read_tool.format_result({"success": True, "listing": mixed})
+    assert "- الصور المعزولة: 2 مستخدمة في الإعلان" in mixed_formatted
+    assert "https://cdn.example.com/a.png" in mixed_formatted
+    assert "https://cdn.example.com/b.png" in mixed_formatted
+    assert "- الصور المعزولة: 1 مستنية موافقة التاجر ومش مستخدمة" in mixed_formatted
+
+    legacy = {
+        **_LISTING,
+        "isolatedImage": {**pending_item, "status": "APPROVED"},
+    }
+    legacy_formatted = channel_listing_read_tool.format_result({"success": True, "listing": legacy})
+    assert "- الصور المعزولة: 1 مستخدمة في الإعلان" in legacy_formatted
+    assert "https://cdn.example.com/isolated.png" in legacy_formatted
 
     plain_formatted = channel_listing_read_tool.format_result({"success": True, "listing": _LISTING})
     assert "الصورة المعزولة" not in plain_formatted
+
+
+def test_image_isolate_calls_numbers_in_order_and_continues_after_reject():
+    client = _RecordingClient(
+        responses=[
+            {"success": True, "data": {**_LISTING, "isolation": _isolation(1, 3)}},
+            {
+                "success": False,
+                "code": "IMAGE_NOT_SUITABLE",
+                "message": "الصورة مش مناسبة للعزل",
+            },
+            {"success": True, "data": {**_LISTING, "isolation": _isolation(3, 3)}},
+        ]
+    )
+    with _patched(client):
+        result = _run(
+            channel_listing_image_isolate(
+                ChannelListingImageIsolateInput(
+                    listing_id="lst_1", image_numbers=[1, 1, 2, 3], company_id="comp_1"
+                )
+            )
+        )
+    assert [call["json_body"]["imageNumber"] for call in client.calls] == [1, 2, 3]
+    assert [image["imageNumber"] for image in result["images"]] == [1, 3]
+    assert result["imageCount"] == 3
+    assert result["failed"] == [
+        {"imageNumber": 2, "code": "IMAGE_NOT_SUITABLE", "message": "الصورة مش مناسبة للعزل"}
+    ]
+    assert result["not_done"] == []
+    formatted = channel_listing_image_isolate_tool.format_result(result)
+    assert "الصورة 1 من 3" in formatted and "الصورة 3 من 3" in formatted
+    assert "الصورة 2" in formatted
+    assert "الصورة مش مناسبة للعزل" in formatted and "IMAGE_NOT_SUITABLE" in formatted
+
+
+def test_image_isolate_stops_on_busy_and_reports_not_done():
+    client = _RecordingClient(
+        responses=[
+            {"success": True, "data": {**_LISTING, "isolation": _isolation(1, 4)}},
+            {
+                "success": False,
+                "code": "IMAGE_BUSY",
+                "message": "الخدمة مشغولة، جرب بعد شوية",
+            },
+        ]
+    )
+    with _patched(client):
+        result = _run(
+            channel_listing_image_isolate(
+                ChannelListingImageIsolateInput(
+                    listing_id="lst_1", image_numbers=[1, 2, 3, 4], company_id="comp_1"
+                )
+            )
+        )
+    assert [call["json_body"]["imageNumber"] for call in client.calls] == [1, 2]
+    assert [image["imageNumber"] for image in result["images"]] == [1]
+    assert result["failed"] == [
+        {"imageNumber": 2, "code": "IMAGE_BUSY", "message": "الخدمة مشغولة، جرب بعد شوية"}
+    ]
+    assert result["not_done"] == [2, 3, 4]
+    formatted = channel_listing_image_isolate_tool.format_result(result)
+    assert "لسه ما اتعملتش: 2، 3، 4" in formatted
+
+
+def test_image_isolate_returns_first_error_when_nothing_succeeded():
+    client = _RecordingClient(
+        responses=[{"success": False, "code": "IMAGE_BUSY", "message": "الخدمة مشغولة"}]
+    )
+    with _patched(client):
+        result = _run(
+            channel_listing_image_isolate(
+                ChannelListingImageIsolateInput(
+                    listing_id="lst_1", image_numbers=[1, 2], company_id="comp_1"
+                )
+            )
+        )
+    assert len(client.calls) == 1
+    assert result["success"] is False and result["code"] == "IMAGE_BUSY"
+    assert "images" not in result
+
+
+def test_image_isolate_names_every_refused_photo_when_none_succeeded():
+    refused = {"success": False, "code": "IMAGE_NOT_SUITABLE", "message": "الصورة مش مناسبة للعزل"}
+    with _patched(_RecordingClient(responses=[refused, refused])):
+        result = _run(
+            channel_listing_image_isolate(
+                ChannelListingImageIsolateInput(
+                    listing_id="lst_1", image_numbers=[1, 2], company_id="comp_1"
+                )
+            )
+        )
+    assert result["success"] is False
+    assert "- الصورة 2: الصورة مش مناسبة للعزل" in channel_listing_image_isolate_tool.format_result(result)
+
+
+def test_image_isolate_skips_numbers_above_image_count():
+    client = _RecordingClient(
+        responses=[{"success": True, "data": {**_LISTING, "isolation": _isolation(1, 2)}}]
+    )
+    with _patched(client):
+        result = _run(
+            channel_listing_image_isolate(
+                ChannelListingImageIsolateInput(
+                    listing_id="lst_1", image_numbers=[1, 5], company_id="comp_1"
+                )
+            )
+        )
+    assert [call["json_body"]["imageNumber"] for call in client.calls] == [1]
+    assert result["imageCount"] == 2
+    assert result["failed"] == [] and result["not_done"] == []
+    formatted = channel_listing_image_isolate_tool.format_result(result)
+    assert "فيه صور تانية في الإعلان لسه ما اتعزلتش: 2" in formatted
+
+
+def test_image_isolate_rejects_invalid_image_numbers():
+    for numbers in ([], [0], [1, 2, 3, 4, 5]):
+        try:
+            ChannelListingImageIsolateInput(listing_id="lst_1", image_numbers=numbers)
+        except ValidationError:
+            pass
+        else:
+            raise AssertionError(f"image_numbers must be 1-4 items each >= 1: {numbers}")
+
+
+def test_image_use_sends_urls_together_and_shows_approved_in_isolate_format():
+    listing = {
+        **_LISTING,
+        "isolatedImages": [
+            {**_isolation(1, status="APPROVED"), "url": "https://cdn.example.com/a.png"},
+            {**_isolation(2, status="APPROVED"), "url": "https://cdn.example.com/b.png"},
+            {**_isolation(3, status="PENDING"), "url": "https://cdn.example.com/c.png"},
+        ],
+    }
+    client = _RecordingClient(responses=[{"success": True, "data": listing}])
+    with _patched(client):
+        result = _run(
+            channel_listing_image_use(
+                ChannelListingImageUseInput(
+                    listing_id="lst_1",
+                    urls=["https://cdn.example.com/a.png", "https://cdn.example.com/b.png"],
+                    summary="استخدام صورتين معزولتين لحذاء رياضي على أمازون مصر",
+                    company_id="comp_1",
+                )
+            )
+        )
+    assert client.calls[0]["json_body"] == {
+        "companyId": "comp_1",
+        "use": True,
+        "urls": ["https://cdn.example.com/a.png", "https://cdn.example.com/b.png"],
+    }
+    formatted = channel_listing_image_use_tool.format_result(result)
+    assert "2 مستخدمة في الإعلان" in formatted
+    assert "https://cdn.example.com/a.png" in formatted
+    assert "https://cdn.example.com/b.png" in formatted
+    assert "1 مستنية موافقة التاجر ومش مستخدمة" in formatted
+
+    isolate_formatted = channel_listing_image_isolate_tool.format_result(
+        {
+            "success": True,
+            "images": [_isolation(1, 1, status="APPROVED")],
+            "imageCount": 1,
+            "failed": [],
+            "not_done": [],
+        }
+    )
+    assert "الصورة دي مستخدمة بالفعل في الإعلان" in isolate_formatted
+
+
+def test_image_use_rejects_blank_urls_before_calling_backend():
+    class _NeverClient:
+        async def request_capability(self, *args, **kwargs):
+            raise AssertionError("backend must not be called with blank urls")
+
+    with _patched(_NeverClient()):
+        result = _run(
+            channel_listing_image_use(
+                ChannelListingImageUseInput(
+                    listing_id="lst_1",
+                    urls=["https://cdn.example.com/a.png", "  "],
+                    summary="استخدام الصور المعزولة في الإعلان",
+                    company_id="comp_1",
+                )
+            )
+        )
+    assert result["success"] is False and result["code"] == "IMAGE_URL_REQUIRED"
 
 
 def test_publish_rejects_blank_draft_updated_at_before_calling_backend():
@@ -857,7 +1083,7 @@ def test_all_tools_require_company_id_and_do_not_call_backend():
             channel_listing_image_use,
             ChannelListingImageUseInput(
                 listing_id="lst_1",
-                url="https://cdn.example.com/isolated.png",
+                urls=["https://cdn.example.com/isolated.png"],
                 summary="استخدام الصورة المعزولة في الإعلان",
             ),
         ),
@@ -955,8 +1181,8 @@ _CHAT_CALLS = {
     "channel_listing_image_isolate": {"listing_id": "lst_1"},
     "channel_listing_image_use": {
         "listing_id": "lst_1",
-        "url": "https://cdn.example.com/isolated.png",
-        "summary": "استخدام الصورة المعزولة كصورة رئيسية لحذاء رياضي على أمازون مصر",
+        "urls": ["https://cdn.example.com/isolated.png"],
+        "summary": "استخدام صورة معزولة لحذاء رياضي على أمازون مصر",
     },
 }
 
