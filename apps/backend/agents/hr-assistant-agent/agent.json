@@ -38,6 +38,7 @@
     "hr_team_attendance",
     "hr_monthly_attendance_report",
     "hr_attendance_attempts_report",
+    "hr_attendance_adjust",
     "hr_my_advances",
     "hr_advance_request_create",
     "hr_employee_status_update",
@@ -57,7 +58,8 @@
       "hr_leave_request_create",
       "hr_permission_request_create",
       "hr_advance_request_create",
-      "hr_employee_status_update"
+      "hr_employee_status_update",
+      "hr_attendance_adjust"
     ]
   },
   "budget": {

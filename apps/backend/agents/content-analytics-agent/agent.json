@@ -31,6 +31,8 @@
     "content_post_detail",
     "content_automation_performance",
     "content_publishing_readiness",
+    "content_publish_post",
+    "content_schedule_post",
     "facebook_pages_connected_list",
     "orders_campaign_attribution_report",
     "sales_revenue",

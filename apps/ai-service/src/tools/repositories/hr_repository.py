@@ -800,6 +800,7 @@ class HrRepository(BaseRepository):
         leave_rows: list[dict[str, Any]] = []
         permission_rows: list[dict[str, Any]] = []
         exception_rows: list[dict[str, Any]] = []
+        rejected_attempts: list[dict[str, Any]] = []
 
         if user_ids:
             att_res = await self._session.execute(
@@ -822,6 +823,29 @@ class HrRepository(BaseRepository):
                 },
             )
             att_rows = [dict(r) for r in att_res.mappings().all()]
+
+            try:
+                rej_res = await self._session.execute(
+                    text("""
+                        SELECT "userId", "attendanceDate" AS date,
+                               result::text AS result, reason
+                        FROM hr_attendance_attempts
+                        WHERE "companyId" = :cid
+                          AND "attendanceDate" >= :start_d
+                          AND "attendanceDate" <= :end_d
+                          AND "userId" = ANY(CAST(:uids AS text[]))
+                          AND result::text <> 'SUCCESS'
+                    """),
+                    {
+                        "cid": company_id,
+                        "start_d": start_date,
+                        "end_d": end_date,
+                        "uids": user_ids,
+                    },
+                )
+                rejected_attempts = [dict(r) for r in rej_res.mappings().all()]
+            except Exception:
+                rejected_attempts = []
 
             exc_res = await self._session.execute(
                 text("""
@@ -894,6 +918,7 @@ class HrRepository(BaseRepository):
             "leaves": leave_rows,
             "permissions": permission_rows,
             "exceptions": exception_rows,
+            "rejected_attempts": rejected_attempts,
         }
 
     async def get_my_advances(

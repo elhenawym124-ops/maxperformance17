@@ -1261,15 +1261,18 @@ class PayrollService {
       sum + (parseFloat(a.overtimeHours) || 0), 0
     );
 
-    // حساب دقائق التأخير والخروج المبكر (استبعاد أيام الراحة وحالة OVERTIME)
+    const isInvertedPunch = (a) =>
+      Boolean(a?.checkIn && a?.checkOut && new Date(a.checkOut).getTime() <= new Date(a.checkIn).getTime());
+
+    // حساب دقائق التأخير والخروج المبكر (استبعاد أيام الراحة وحالة OVERTIME والبصمة المقلوبة)
     const totalLateMinutes = attendance.reduce((sum, a) => {
-      if (a.status === 'OVERTIME') return sum;
+      if (a.status === 'OVERTIME' || isInvertedPunch(a)) return sum;
       const recordDate = new Date(a.date);
       if (!workingDaysConfig.includes(recordDate.getDay())) return sum;
       return sum + (a.lateMinutes || 0);
     }, 0);
     const totalEarlyMinutes = attendance.reduce((sum, a) => {
-      if (a.status === 'OVERTIME') return sum;
+      if (a.status === 'OVERTIME' || isInvertedPunch(a)) return sum;
       const recordDate = new Date(a.date);
       if (!workingDaysConfig.includes(recordDate.getDay())) return sum;
       return sum + (a.earlyLeaveMinutes || 0);
@@ -1559,10 +1562,10 @@ class PayrollService {
 
     const lateOccurrences = attendance
       .filter(a => {
-        if (a.status === 'OVERTIME') return false;
+        if (a.status === 'OVERTIME' || isInvertedPunch(a)) return false;
         const recordDate = new Date(a.date);
         if (!workingDaysConfig.includes(recordDate.getDay())) return false;
-        return (a.lateMinutes > 0 || a.status === 'LATE');
+        return (a.lateMinutes || 0) > 0;
       })
       .sort((a, b) => new Date(a.date) - new Date(b.date));
 

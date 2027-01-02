@@ -68,6 +68,8 @@ STARTING_TOOLS: dict[str, frozenset[str]] = {
         "facebook_ad_bulk_action",
         "facebook_ad_connection_health",
         "facebook_page_read_link",
+        "content_publish_post",
+        "content_schedule_post",
         "facebook_ad_record_learned_rule",
         "orders_campaign_attribution_report",
         "ads_cross_platform_summary",

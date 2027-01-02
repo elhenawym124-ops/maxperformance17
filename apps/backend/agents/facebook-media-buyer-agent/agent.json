@@ -91,6 +91,8 @@
     "content_post_detail",
     "content_automation_performance",
     "content_publishing_readiness",
+    "content_publish_post",
+    "content_schedule_post",
     "facebook_page_read_link",
     "web_search",
     "web_fetch",

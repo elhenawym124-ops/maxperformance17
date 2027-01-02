@@ -18,6 +18,14 @@ const parseList = (value, fallback) => {
 /** DATE columns come back as midnight UTC, so their calendar day is the UTC one. */
 const dayOf = (date) => new Date(date).toISOString().slice(0, 10);
 
+/** True when checkOut was recorded before or at checkIn (inverted/corrupted punch). */
+const isInvertedPunch = (record) => {
+  if (!record?.checkIn || !record?.checkOut) return false;
+  const ci = new Date(record.checkIn).getTime();
+  const co = new Date(record.checkOut).getTime();
+  return Number.isFinite(ci) && Number.isFinite(co) && co <= ci;
+};
+
 const hasAttendance = (record) => {
   if (!record) return false;
   if (ATTENDED_STATUSES.includes(record.status)) return true;
@@ -31,13 +39,15 @@ const hasAttendance = (record) => {
 };
 
 /** BEFORE_HIRE is the neutral cell: the day does not count for or against anyone. */
-function classifyDay(day, { record, onLeave, employed, today }) {
+function classifyDay(day, { record, onLeave, employed, today, hasRejectedAttempt = false }) {
   const attended = hasAttendance(record);
   if (!employed && !attended) return "BEFORE_HIRE";
   if (day.isHoliday) return "HOLIDAY";
   if (!day.isWorkingDay) return "WEEKEND";
   if (onLeave) return "LEAVE";
   if (attended) {
+    if (isInvertedPunch(record)) return "INCOMPLETE";
+    if (record.status === "LATE" && (record.lateMinutes || 0) <= 0) return "PRESENT";
     return ["LATE", "REMOTE", "HALF_DAY"].includes(record.status)
       ? record.status
       : "PRESENT";
@@ -45,6 +55,7 @@ function classifyDay(day, { record, onLeave, employed, today }) {
   if (record?.status === "ON_LEAVE") return "LEAVE";
   if (["HOLIDAY", "WEEKEND"].includes(record?.status)) return record.status;
   if (!record && day.date === today) return "BEFORE_HIRE"; // today is not over yet
+  if (!record && hasRejectedAttempt) return "PENDING_REVIEW";
   return "ABSENT";
 }
 
@@ -136,7 +147,7 @@ async function loadMonth(
   });
   const userIds = users.map((u) => u.id);
 
-  const [records, leaves] = await Promise.all([
+  const [records, leaves, rejectedAttempts] = await Promise.all([
     prisma.attendance.findMany({
       where: {
         companyId,
@@ -164,11 +175,30 @@ async function loadMonth(
       },
       select: { userId: true, startDate: true, endDate: true },
     }),
+    prisma.hrAttendanceAttempt?.findMany
+      ? prisma.hrAttendanceAttempt
+          .findMany({
+            where: {
+              companyId,
+              attendanceDate: { gte: firstDay, lte: lastDay },
+              userId: { in: userIds },
+              result: { not: "SUCCESS" },
+            },
+            select: { userId: true, attendanceDate: true, result: true, reason: true },
+          })
+          .catch(() => [])
+      : Promise.resolve([]),
   ]);
 
   const recordByUserDay = new Map(
     records.map((r) => [`${r.userId}_${dayOf(r.date)}`, r]),
   );
+  const rejectedByUserDay = new Map();
+  for (const att of rejectedAttempts || []) {
+    const key = `${att.userId}_${dayOf(att.attendanceDate)}`;
+    if (!rejectedByUserDay.has(key)) rejectedByUserDay.set(key, []);
+    rejectedByUserDay.get(key).push(att);
+  }
 
   const employees = users.map((user) => {
     const hrFile = hrFileByUser.get(user.id);
@@ -187,26 +217,38 @@ async function loadMonth(
       .filter((l) => l.userId === user.id)
       .map((l) => [dayOf(l.startDate), dayOf(l.endDate)]);
 
-    const totals = { present: 0, late: 0, absent: 0, leave: 0 };
+    const totals = { present: 0, late: 0, absent: 0, leave: 0, pendingReview: 0, incomplete: 0 };
     const absentDates = [];
+    const pendingReviewDates = [];
+    const incompleteDates = [];
     const halfDayDates = [];
     let daysWorked = 0;
     let workHours = 0;
     let lateMinutes = 0;
 
     const cells = days.map((day) => {
-      const record = recordByUserDay.get(`${user.id}_${day.date}`);
+      const key = `${user.id}_${day.date}`;
+      const record = recordByUserDay.get(key);
+      const dayRejected = rejectedByUserDay.get(key) || [];
+      const inverted = isInvertedPunch(record);
       const status = classifyDay(day, {
         record,
         today,
         onLeave: ownLeaves.some(([from, to]) => day.date >= from && day.date <= to),
         employed: day.date >= hiredOn && (!hasLeft || day.date <= leftOn),
+        hasRejectedAttempt: dayRejected.length > 0,
       });
 
       if (status === "PRESENT" || status === "REMOTE") totals.present++;
       else if (status === "LATE") totals.late++;
       else if (status === "LEAVE") totals.leave++;
-      else if (status === "ABSENT") {
+      else if (status === "PENDING_REVIEW") {
+        totals.pendingReview++;
+        pendingReviewDates.push(day.date);
+      } else if (status === "INCOMPLETE") {
+        totals.incomplete++;
+        incompleteDates.push(day.date);
+      } else if (status === "ABSENT") {
         totals.absent++;
         absentDates.push(day.date);
       } else if (status === "HALF_DAY") {
@@ -218,19 +260,27 @@ async function loadMonth(
       }
 
       // A leave or absence entered by hand still carries the form's default times
-      const worked = hasAttendance(record);
+      // An inverted punch (checkOut <= checkIn) must NOT add workHours or lateMinutes until adjusted.
+      const worked = hasAttendance(record) && !inverted;
       if (worked) {
         daysWorked++;
         workHours += parseFloat(record.workHours) || 0;
         lateMinutes += record.lateMinutes || 0;
       }
 
-      const showTimes = worked && status !== "LEAVE";
+      const showTimes = hasAttendance(record) && status !== "LEAVE";
       return {
         status,
         checkIn: showTimes ? record.checkIn : null,
         checkOut: showTimes ? record.checkOut : null,
-        lateMinutes: showTimes ? record.lateMinutes || 0 : 0,
+        lateMinutes: worked && status !== "LEAVE" ? record.lateMinutes || 0 : 0,
+        ...(inverted ? { invertedPunch: true } : {}),
+        ...(dayRejected.length > 0 && status === "PENDING_REVIEW"
+          ? {
+              rejectedAttemptsCount: dayRejected.length,
+              rejectedReasons: [...new Set(dayRejected.map((a) => a.result || a.reason).filter(Boolean))],
+            }
+          : {}),
       };
     });
 
@@ -245,6 +295,8 @@ async function loadMonth(
       totals,
       cells,
       absentDates,
+      pendingReviewDates,
+      incompleteDates,
       halfDayDates,
       daysWorked,
       workHours,
@@ -261,4 +313,4 @@ async function loadMonth(
   };
 }
 
-module.exports = { loadMonth, attendanceRate, sumTotals };
+module.exports = { loadMonth, attendanceRate, sumTotals, isInvertedPunch, classifyDay };

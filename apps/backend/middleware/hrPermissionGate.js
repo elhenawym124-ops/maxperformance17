@@ -72,6 +72,13 @@ module.exports = async function hrPermissionGate(req, res, next) {
     const companyId = user.companyId;
     if (!companyId) return next();
 
+    // Allow internal AI_BRIDGE identity (already RBAC-checked + manager-approval-gated in ai-service)
+    const isAiBridge = user.scope === 'ai-bridge' || String(user.role || '').toUpperCase() === 'AI_BRIDGE';
+    if (isAiBridge) {
+      req.hrGrantedPermission = rule.permission;
+      return next();
+    }
+
     const permissions =
       user.authType === 'USER_API_KEY' && user.permissionMode === 'SCOPED'
         ? (Array.isArray(user.userPermissions) ? user.userPermissions : [])

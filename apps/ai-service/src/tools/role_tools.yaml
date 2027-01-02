@@ -71,6 +71,7 @@ roles:
     - hr_attendance_list
     - hr_monthly_attendance_report
     - hr_attendance_attempts_report
+    - hr_attendance_adjust
     - hr_shifts_list
     - hr_leaves_list
     - team_monitor_overview
@@ -98,6 +99,8 @@ roles:
     - content_post_detail
     - content_automation_performance
     - content_publishing_readiness
+    - content_publish_post
+    - content_schedule_post
     - whatsapp_send
     - email_send
     - orders_campaign_attribution_report
@@ -456,6 +459,8 @@ roles:
     - content_post_detail
     - content_automation_performance
     - content_publishing_readiness
+    - content_publish_post
+    - content_schedule_post
     - facebook_page_read_link
     - facebook_pages_connected_list
     - export_report_visual
@@ -565,6 +570,8 @@ roles:
     - content_post_detail
     - content_automation_performance
     - content_publishing_readiness
+    - content_publish_post
+    - content_schedule_post
     - facebook_page_read_link
     - web_search
     - web_fetch
@@ -849,6 +856,8 @@ roles:
     - content_post_detail
     - content_automation_performance
     - content_publishing_readiness
+    - content_publish_post
+    - content_schedule_post
     - facebook_page_read_link
     - facebook_pages_connected_list
     - export_report_visual
@@ -878,6 +887,7 @@ roles:
     - hr_attendance_list
     - hr_monthly_attendance_report
     - hr_attendance_attempts_report
+    - hr_attendance_adjust
     - hr_shifts_list
     - hr_leaves_list
     - team_monitor_overview
@@ -900,6 +910,7 @@ roles:
     - hr_team_attendance
     - hr_monthly_attendance_report
     - hr_employee_status_update
+    - hr_attendance_adjust
     - hr_attendance_attempts_report
     - hr_my_advances
     - hr_advance_request_create
@@ -1154,6 +1165,8 @@ roles:
     - content_post_detail
     - content_automation_performance
     - content_publishing_readiness
+    - content_publish_post
+    - content_schedule_post
     - facebook_page_read_link
     - facebook_pages_connected_list
     - orders_campaign_attribution_report
@@ -1327,6 +1340,8 @@ roles:
     - content_post_detail
     - content_automation_performance
     - content_publishing_readiness
+    - content_publish_post
+    - content_schedule_post
     - facebook_page_read_link
     - competitor_search
     - competitor_get_products
@@ -1378,6 +1393,7 @@ roles:
     - hr_attendance_list
     - hr_monthly_attendance_report
     - hr_attendance_attempts_report
+    - hr_attendance_adjust
     - hr_shifts_list
     - hr_leaves_list
     - team_monitor_overview

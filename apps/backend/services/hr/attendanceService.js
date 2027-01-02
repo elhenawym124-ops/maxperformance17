@@ -2283,20 +2283,24 @@ class AttendanceService {
       // Handle checkIn/checkOut: frontend sends time-only (e.g. "09:00"), combine with date
       const attendanceDate = updateData.date || existing.date;
 
-      if (data.checkIn) {
-        const checkInDate = combineDateAndTime(
-          attendanceDate,
-          data.checkIn,
-          timezone,
-        );
-        if (checkInDate) {
-          updateData.checkIn = checkInDate;
-          updateData.checkInMethod = "manual";
+      if (data.checkIn !== undefined) {
+        if (!data.checkIn) {
+          updateData.checkIn = null;
+        } else {
+          const checkInDate = combineDateAndTime(
+            attendanceDate,
+            data.checkIn,
+            timezone,
+          );
+          if (checkInDate) {
+            updateData.checkIn = checkInDate;
+            updateData.checkInMethod = "manual";
+          }
         }
       }
 
-      if (data.checkOut !== undefined) {
-        if (!data.checkOut) {
+      if (data.checkOut !== undefined || data.clearCheckOut) {
+        if (!data.checkOut || data.clearCheckOut) {
           updateData.checkOut = null; // Clear checkout if empty string sent
         } else {
           const checkOutDate = combineDateAndTime(
@@ -2312,11 +2316,22 @@ class AttendanceService {
       }
 
       // Calculate work hours if both checkIn and checkOut are available
-      const finalCheckIn = updateData.checkIn || existing.checkIn;
+      const finalCheckIn =
+        updateData.checkIn !== undefined ? updateData.checkIn : existing.checkIn;
       const finalCheckOut =
         updateData.checkOut !== undefined
           ? updateData.checkOut
           : existing.checkOut;
+
+      if (
+        finalCheckIn &&
+        finalCheckOut &&
+        finalCheckOut.getTime() <= finalCheckIn.getTime()
+      ) {
+        const err = new Error("وقت الانصراف يجب أن يكون بعد وقت الحضور");
+        err.statusCode = 400;
+        throw err;
+      }
 
       if (finalCheckIn && finalCheckOut) {
         const workMs = finalCheckOut.getTime() - finalCheckIn.getTime();
@@ -2325,6 +2340,8 @@ class AttendanceService {
         } else {
           updateData.workHours = 0;
         }
+      } else {
+        updateData.workHours = 0;
       }
 
       const metrics = await this._calculateManualMetrics(
@@ -2334,15 +2351,22 @@ class AttendanceService {
         finalCheckIn,
         finalCheckOut,
         timezone,
-        data,
+        {
+          ...data,
+          status: data.status || existing.status,
+        },
         true, // isUpdate
       );
 
       updateData.status = metrics.status;
       updateData.lateMinutes = metrics.lateMinutes;
       updateData.earlyLeaveMinutes = metrics.earlyLeaveMinutes;
-      updateData.workHours = metrics.workHours;
-      updateData.overtimeHours = metrics.overtimeHours;
+      updateData.workHours = metrics.workHours ?? 0;
+      updateData.overtimeHours = metrics.overtimeHours ?? 0;
+      if (["ABSENT", "ON_LEAVE", "HOLIDAY"].includes(metrics.status) && !data.checkIn && !data.checkOut) {
+        updateData.checkIn = null;
+        updateData.checkOut = null;
+      }
       if (data.updatedById || data.actorId) {
         updateData.updatedById = data.updatedById || data.actorId;
       }
@@ -2350,12 +2374,21 @@ class AttendanceService {
         updateData.changeReason = data.changeReason || data.notes;
       }
 
+      const beforeSnapshot = {
+        status: existing.status,
+        checkIn: existing.checkIn,
+        checkOut: existing.checkOut,
+        lateMinutes: existing.lateMinutes ?? 0,
+        earlyLeaveMinutes: existing.earlyLeaveMinutes ?? 0,
+        workHours: existing.workHours ?? 0,
+      };
+
       const updated = await this.prisma.attendance.update({
         where: { id: attendanceId },
         data: updateData,
       });
 
-      // 📝 Audit Log
+      // 📝 Audit Log (with before & after values)
       try {
         const auditService = require("./auditService");
         const actorId = data.actorId || data.updatedById || existing.userId;
@@ -2371,6 +2404,15 @@ class AttendanceService {
             lateMinutes: updateData.lateMinutes !== undefined ? updateData.lateMinutes : updated.lateMinutes,
             workHours: updateData.workHours !== undefined ? updateData.workHours : updated.workHours,
             changeReason: data.changeReason || data.notes || "تعديل حضور يدوي",
+            before: beforeSnapshot,
+            after: {
+              status: updated.status,
+              checkIn: updated.checkIn,
+              checkOut: updated.checkOut,
+              lateMinutes: updated.lateMinutes ?? 0,
+              earlyLeaveMinutes: updated.earlyLeaveMinutes ?? 0,
+              workHours: updated.workHours ?? 0,
+            },
           },
           data.actorName || null,
         );
@@ -2379,57 +2421,7 @@ class AttendanceService {
       }
 
       // إلغاء الخصومات التلقائية المربوطة بالسجل في حالة تصفير التأخير أو الانصراف المبكر
-      try {
-        const autoDeductionService = require("./autoDeductionService");
-
-        // 1. إذا تم تصفير التأخير أو أصبحت الحالة حاضراً أو ساعات إضافية (يوم راحة)
-        if (metrics.lateMinutes === 0 || metrics.status === "PRESENT" || metrics.status === "OVERTIME") {
-          const lateDeductions = await this.prisma.manualDeduction.findMany({
-            where: {
-              companyId,
-              employeeId: existing.userId,
-              notes: { contains: attendanceId },
-              category: "AUTO_DEDUCTION",
-              type: "LATE",
-              status: { in: ["PENDING", "APPROVED"] },
-            },
-          });
-          for (const d of lateDeductions) {
-            console.log(`🔄 [AttendanceService] Cancelling late auto-deduction ${d.id} for attendance ${attendanceId}`);
-            await autoDeductionService.cancelAutoDeduction(
-              companyId,
-              d.id,
-              "ADMIN_MANUAL_EDIT",
-              "تم تصفير دقائق التأخير من سجل الحضور",
-            ).catch(e => console.warn(`Warn cancelling deduction ${d.id}:`, e.message));
-          }
-        }
-
-        // 2. إذا تم تصفير الانصراف المبكر أو أصبحت الحالة حاضراً
-        if (metrics.earlyLeaveMinutes === 0 || metrics.status === "PRESENT") {
-          const earlyDeductions = await this.prisma.manualDeduction.findMany({
-            where: {
-              companyId,
-              employeeId: existing.userId,
-              notes: { contains: attendanceId },
-              category: "AUTO_DEDUCTION",
-              type: "EARLY_LEAVE",
-              status: { in: ["PENDING", "APPROVED"] },
-            },
-          });
-          for (const d of earlyDeductions) {
-            console.log(`🔄 [AttendanceService] Cancelling early leave auto-deduction ${d.id} for attendance ${attendanceId}`);
-            await autoDeductionService.cancelAutoDeduction(
-              companyId,
-              d.id,
-              "ADMIN_MANUAL_EDIT",
-              "تم تصفير دقائق الانصراف المبكر من سجل الحضور",
-            ).catch(e => console.warn(`Warn cancelling early deduction ${d.id}:`, e.message));
-          }
-        }
-      } catch (err) {
-        console.error("⚠️ [AttendanceService] Error cancelling related auto-deductions:", err);
-      }
+      await this._cancelLinkedAutoDeductions(companyId, attendanceId, existing.userId, metrics);
 
       return updated;
     } catch (error) {
@@ -2555,16 +2547,51 @@ class AttendanceService {
         },
       });
 
-      // Build metric data
+      const isNonWorkingStatus = ["ABSENT", "ON_LEAVE", "HOLIDAY"].includes(
+        String(data.status || "").toUpperCase(),
+      );
+
+      let finalCheckIn = checkInDateTime;
+      let finalCheckOut = checkOutDateTime;
+      if (existing) {
+        if (data.checkIn === "" || data.checkIn === null) {
+          finalCheckIn = null;
+        } else if (data.checkIn === undefined) {
+          finalCheckIn = isNonWorkingStatus ? null : existing.checkIn;
+        }
+        if (data.clearCheckOut || data.checkOut === "" || data.checkOut === null) {
+          finalCheckOut = null;
+        } else if (data.checkOut === undefined) {
+          finalCheckOut = isNonWorkingStatus ? null : existing.checkOut;
+        }
+      } else if (isNonWorkingStatus && !checkInDateTime && !checkOutDateTime) {
+        finalCheckIn = null;
+        finalCheckOut = null;
+      }
+
+      if (
+        finalCheckIn &&
+        finalCheckOut &&
+        finalCheckOut.getTime() <= finalCheckIn.getTime()
+      ) {
+        const err = new Error("وقت الانصراف يجب أن يكون بعد وقت الحضور");
+        err.statusCode = 400;
+        throw err;
+      }
+
+      // Build metric data using the resolved final check-in/check-out
       const metrics = await this._calculateManualMetrics(
         companyId,
         data.employeeId,
         attendanceDate,
-        checkInDateTime,
-        checkOutDateTime,
+        finalCheckIn,
+        finalCheckOut,
         timezone,
-        data,
-        false,
+        {
+          ...data,
+          status: data.status || existing?.status || "PRESENT",
+        },
+        Boolean(existing),
       );
 
       if (existing) {
@@ -2573,22 +2600,30 @@ class AttendanceService {
           "📝 [SERVICE] Updating existing attendance record:",
           existing.id,
         );
+        const beforeSnapshot = {
+          status: existing.status,
+          checkIn: existing.checkIn,
+          checkOut: existing.checkOut,
+          lateMinutes: existing.lateMinutes ?? 0,
+          earlyLeaveMinutes: existing.earlyLeaveMinutes ?? 0,
+          workHours: existing.workHours ?? 0,
+        };
         const attendance = await this.prisma.attendance.update({
           where: {
             id: existing.id,
           },
           data: {
-            checkIn: checkInDateTime || existing.checkIn,
-            checkOut: checkOutDateTime || existing.checkOut,
+            checkIn: finalCheckIn,
+            checkOut: finalCheckOut,
             status: metrics.status,
-            notes: data.notes || existing.notes,
+            notes: data.notes !== undefined ? (data.notes || null) : existing.notes,
             workMode: data.workMode || existing.workMode,
             lateMinutes: metrics.lateMinutes,
             earlyLeaveMinutes: metrics.earlyLeaveMinutes,
-            workHours: metrics.workHours || existing.workHours,
-            overtimeHours: metrics.overtimeHours || existing.overtimeHours,
-            checkInMethod: checkInDateTime ? "manual" : existing.checkInMethod,
-            checkOutMethod: checkOutDateTime
+            workHours: metrics.workHours ?? 0,
+            overtimeHours: metrics.overtimeHours ?? 0,
+            checkInMethod: data.checkIn !== undefined ? "manual" : existing.checkInMethod,
+            checkOutMethod: (data.checkOut !== undefined || data.clearCheckOut)
               ? "manual"
               : existing.checkOutMethod,
             updatedById: data.updatedById || data.actorId || null,
@@ -2596,7 +2631,9 @@ class AttendanceService {
           },
         });
 
-        // 📝 Audit Log
+        await this._cancelLinkedAutoDeductions(companyId, existing.id, existing.userId, metrics);
+
+        // 📝 Audit Log (with before & after values)
         try {
           const auditService = require("./auditService");
           const actorId = data.actorId || data.updatedById || attendance.userId;
@@ -2611,8 +2648,19 @@ class AttendanceService {
               checkIn: data.checkIn || null,
               checkOut: data.checkOut || null,
               status: metrics.status,
+              lateMinutes: metrics.lateMinutes,
+              workHours: metrics.workHours ?? 0,
               method: "manual",
               changeReason: data.changeReason || data.notes || "تعديل حضور يدوي عبر شاشة التسجيل",
+              before: beforeSnapshot,
+              after: {
+                status: attendance.status,
+                checkIn: attendance.checkIn,
+                checkOut: attendance.checkOut,
+                lateMinutes: attendance.lateMinutes ?? 0,
+                earlyLeaveMinutes: attendance.earlyLeaveMinutes ?? 0,
+                workHours: attendance.workHours ?? 0,
+              },
             },
             data.actorName || null,
           );
@@ -2632,15 +2680,15 @@ class AttendanceService {
           companyId,
           userId: data.employeeId,
           date: attendanceDate,
-          checkIn: checkInDateTime,
-          checkOut: checkOutDateTime,
+          checkIn: finalCheckIn,
+          checkOut: finalCheckOut,
           status: metrics.status,
           notes: data.notes || null,
           workMode: data.workMode || "OFFICE",
           lateMinutes: metrics.lateMinutes,
           earlyLeaveMinutes: metrics.earlyLeaveMinutes,
-          workHours: metrics.workHours,
-          overtimeHours: metrics.overtimeHours,
+          workHours: metrics.workHours ?? 0,
+          overtimeHours: metrics.overtimeHours ?? 0,
           checkInMethod: "manual",
           checkOutMethod: "manual",
           createdById: data.createdById || data.actorId || null,
@@ -2664,8 +2712,19 @@ class AttendanceService {
             checkIn: data.checkIn || null,
             checkOut: data.checkOut || null,
             status: metrics.status,
+            lateMinutes: metrics.lateMinutes,
+            workHours: metrics.workHours ?? 0,
             method: "manual",
             changeReason: data.changeReason || data.notes || "تسجيل حضور يدوي",
+            before: null,
+            after: {
+              status: attendance.status,
+              checkIn: attendance.checkIn,
+              checkOut: attendance.checkOut,
+              lateMinutes: attendance.lateMinutes ?? 0,
+              earlyLeaveMinutes: attendance.earlyLeaveMinutes ?? 0,
+              workHours: attendance.workHours ?? 0,
+            },
           },
           data.actorName || null,
         );
@@ -2685,6 +2744,69 @@ class AttendanceService {
   }
 
   /**
+   * إلغاء الخصومات التلقائية المرتبطة بسجل الحضور بعد التسوية اليدوية
+   * @private
+   */
+  async _cancelLinkedAutoDeductions(companyId, attendanceId, employeeId, metrics) {
+    try {
+      const autoDeductionService = require("./autoDeductionService");
+      if (
+        metrics.lateMinutes === 0 ||
+        ["PRESENT", "OVERTIME", "ON_LEAVE", "ABSENT", "HOLIDAY", "WEEKEND"].includes(metrics.status)
+      ) {
+        const lateDeductions = await this.prisma.manualDeduction.findMany({
+          where: {
+            companyId,
+            employeeId,
+            notes: { contains: attendanceId },
+            category: "AUTO_DEDUCTION",
+            type: "LATE",
+            status: { in: ["PENDING", "APPROVED"] },
+          },
+        });
+        for (const d of lateDeductions) {
+          await autoDeductionService
+            .cancelAutoDeduction(
+              companyId,
+              d.id,
+              "ADMIN_MANUAL_EDIT",
+              "تم تصفير أو تسوية دقائق التأخير من سجل الحضور",
+            )
+            .catch((e) => console.warn(`Warn cancelling deduction ${d.id}:`, e.message));
+        }
+      }
+
+      if (
+        metrics.earlyLeaveMinutes === 0 ||
+        ["PRESENT", "ON_LEAVE", "ABSENT", "HOLIDAY", "WEEKEND"].includes(metrics.status)
+      ) {
+        const earlyDeductions = await this.prisma.manualDeduction.findMany({
+          where: {
+            companyId,
+            employeeId,
+            notes: { contains: attendanceId },
+            category: "AUTO_DEDUCTION",
+            type: "EARLY_LEAVE",
+            status: { in: ["PENDING", "APPROVED"] },
+          },
+        });
+        for (const d of earlyDeductions) {
+          await autoDeductionService
+            .cancelAutoDeduction(
+              companyId,
+              d.id,
+              "ADMIN_MANUAL_EDIT",
+              "تم تصفير أو تسوية دقائق الانصراف المبكر من سجل الحضور",
+            )
+            .catch((e) => console.warn(`Warn cancelling early deduction ${d.id}:`, e.message));
+        }
+      }
+    } catch (err) {
+      console.error("⚠️ [AttendanceService] Error cancelling related auto-deductions:", err);
+    }
+  }
+
+  /**
    * Helper to calculate metrics for manual attendance
    * @private
    */
@@ -2699,16 +2821,30 @@ class AttendanceService {
     isUpdate = false,
   ) {
     let lateMinutes =
-      originalData.lateMinutes !== undefined
-        ? parseInt(originalData.lateMinutes)
+      originalData.lateMinutes !== undefined &&
+      originalData.lateMinutes !== null &&
+      originalData.lateMinutes !== ""
+        ? Math.max(0, parseInt(originalData.lateMinutes, 10) || 0)
         : 0;
-    let status = originalData.status || "PRESENT";
+    let status = String(originalData.status || "PRESENT").toUpperCase();
     let earlyLeaveMinutes =
-      originalData.earlyLeaveMinutes !== undefined
-        ? parseInt(originalData.earlyLeaveMinutes)
+      originalData.earlyLeaveMinutes !== undefined &&
+      originalData.earlyLeaveMinutes !== null &&
+      originalData.earlyLeaveMinutes !== ""
+        ? Math.max(0, parseInt(originalData.earlyLeaveMinutes, 10) || 0)
         : 0;
     let workHours = null;
     let overtimeHours = 0;
+
+    if (["ABSENT", "ON_LEAVE", "HOLIDAY"].includes(status)) {
+      return {
+        status,
+        lateMinutes: 0,
+        earlyLeaveMinutes: 0,
+        workHours: 0,
+        overtimeHours: 0,
+      };
+    }
 
     const shift = await this.getEmployeeShiftForDate(
       companyId,
@@ -2839,6 +2975,9 @@ class AttendanceService {
           `✅ [METRICS] Final status forced to LATE because lateMinutes > 0`,
         );
       }
+    } else if (status === "LATE") {
+      // Never persist LATE with 0 late minutes (e.g. after HR waives delay to 0)
+      status = "PRESENT";
     } else if (earlyLeaveMinutes > 0 && status === "PRESENT") {
       if (originalData.status === "PRESENT") {
         console.log(

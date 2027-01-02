@@ -1,16 +1,19 @@
-"""Content & Publishing Results Analytics tools (/publishing).
+"""Content & Publishing tools (/publishing).
 
-Read-only tools for the Content Results Analysis Agent (`CONTENT_ANALYST`),
-`MARKETING`, `MEDIA_BUYER`, and `EXECUTIVE_ASSISTANT`:
+Read & approval-gated write tools for the Content Results Analysis Agent (`CONTENT_ANALYST`),
+`MARKETING`, `MEDIA_BUYER`, `SUPER_ORCHESTRATOR`, and `EXECUTIVE_ASSISTANT`:
   - `content_analytics_overview`: cross-platform organic summary, format & timing insights, publishing ops
   - `content_top_posts`: top & bottom performing posts ranked by engagement / views / reach / likes / comments
   - `content_post_detail`: deep metrics & recent comments for a specific post or external post ID
   - `content_automation_performance`: Comment-to-DM automation rules & delivery breakdown
   - `content_publishing_readiness`: connected channels, tokens & publishing readiness diagnostics
+  - `content_publish_post`: approval-gated immediate or draft multi-channel organic post/reel/video publish
+  - `content_schedule_post`: approval-gated scheduled multi-channel organic post/reel/video publish
 """
 
 from __future__ import annotations
 
+from datetime import datetime, timezone
 from typing import Any, Literal
 
 import structlog
@@ -344,10 +347,283 @@ content_publishing_readiness_tool = FunctionTool(
     facts=ToolFacts("جاهزية قنوات النشر", "read", unlockable=True),
 )
 
+# ── 6 & 7. Approval-Gated Organic Multi-Channel Publishing & Scheduling ───────
+_SUPPORTED_PUBLISH_PLATFORMS = {"FACEBOOK", "INSTAGRAM", "YOUTUBE", "TIKTOK", "TELEGRAM", "WHATSAPP"}
+
+
+class SocialPublishTargetItem(BaseModel):
+    platform: Literal["FACEBOOK", "INSTAGRAM", "YOUTUBE", "TIKTOK", "TELEGRAM", "WHATSAPP"] = Field(
+        description="Target platform (FACEBOOK, INSTAGRAM, YOUTUBE, TIKTOK, TELEGRAM, WHATSAPP)."
+    )
+    ref: str = Field(description="Connected target ID/ref from content_publishing_readiness (e.g. Facebook Page ID or IG Account ID).")
+    name: str | None = Field(default=None, description="Optional display name of the target page/account.")
+
+
+class ContentPublishPostInput(BaseModel):
+    body: str = Field(default="", description="Caption / post text to publish across selected channels.")
+    media_urls: list[str] = Field(
+        default_factory=list,
+        description="List of public image or video URLs (for photo posts, carousels, reels, or YouTube videos).",
+    )
+    link_url: str | None = Field(default=None, description="Optional link URL to attach (supported on Facebook/Telegram/WhatsApp).")
+    targets: list[SocialPublishTargetItem] = Field(
+        default_factory=list,
+        description="Explicit target accounts [{platform, ref, name}]. If omitted, pass platforms to auto-resolve connected targets.",
+    )
+    platforms: list[str] = Field(
+        default_factory=list,
+        description="Convenience list of platforms (e.g. ['FACEBOOK', 'INSTAGRAM']) to auto-resolve connected publishing targets when targets is omitted.",
+    )
+    as_draft: bool = Field(
+        default=False,
+        description="If true, saves as DRAFT in /publishing without dispatching immediately.",
+    )
+    company_id: str | None = Field(default=None, description="Tenant ID (auto-injected)")
+
+
+class ContentSchedulePostInput(BaseModel):
+    body: str = Field(default="", description="Caption / post text to schedule across selected channels.")
+    scheduled_at: str = Field(
+        ...,
+        description="Future publish timestamp in ISO-8601 format (e.g. '2027-01-05T18:00:00+02:00').",
+    )
+    media_urls: list[str] = Field(
+        default_factory=list,
+        description="List of public image or video URLs (for photo posts, carousels, reels, or YouTube videos).",
+    )
+    link_url: str | None = Field(default=None, description="Optional link URL to attach.")
+    targets: list[SocialPublishTargetItem] = Field(
+        default_factory=list,
+        description="Explicit target accounts [{platform, ref, name}]. If omitted, pass platforms to auto-resolve connected targets.",
+    )
+    platforms: list[str] = Field(
+        default_factory=list,
+        description="Convenience list of platforms (e.g. ['FACEBOOK', 'INSTAGRAM']) to auto-resolve connected publishing targets when targets is omitted.",
+    )
+    company_id: str | None = Field(default=None, description="Tenant ID (auto-injected)")
+
+
+async def _resolve_publish_targets(
+    client: Any,
+    company_id: str,
+    explicit_targets: list[SocialPublishTargetItem],
+    platforms: list[str],
+) -> tuple[list[dict[str, Any]], list[str]]:
+    """Build normalized target payload; auto-resolves connected targets when only platform names are given."""
+    resolved: list[dict[str, Any]] = []
+    missing_platforms: list[str] = []
+
+    if explicit_targets:
+        for t in explicit_targets:
+            plat = str(t.platform).strip().upper()
+            ref = str(t.ref).strip()
+            if plat in _SUPPORTED_PUBLISH_PLATFORMS and ref:
+                item: dict[str, Any] = {"platform": plat, "ref": ref}
+                if t.name:
+                    item["name"] = str(t.name).strip()
+                resolved.append(item)
+        return resolved, missing_platforms
+
+    requested_platforms = [
+        str(p).strip().upper()
+        for p in (platforms or [])
+        if str(p).strip().upper() in _SUPPORTED_PUBLISH_PLATFORMS
+    ]
+    if not requested_platforms:
+        return [], []
+
+    targets_res = await client._request(
+        "GET",
+        "/api/v1/social-publishing/targets",
+        params={"companyId": company_id},
+    )
+    blocks = targets_res.get("data") if isinstance(targets_res, dict) else targets_res
+    by_platform: dict[str, list[dict[str, Any]]] = {}
+    if isinstance(blocks, list):
+        for block in blocks:
+            if not isinstance(block, dict):
+                continue
+            plat = str(block.get("platform") or "").strip().upper()
+            items = block.get("targets") if isinstance(block.get("targets"), list) else []
+            if plat:
+                by_platform[plat] = [x for x in items if isinstance(x, dict)]
+
+    for plat in dict.fromkeys(requested_platforms):
+        plat_targets = by_platform.get(plat) or []
+        if not plat_targets:
+            missing_platforms.append(plat)
+            continue
+        first = plat_targets[0]
+        ref = str(first.get("ref") or first.get("id") or first.get("targetRef") or "").strip()
+        if not ref:
+            missing_platforms.append(plat)
+            continue
+        item = {"platform": plat, "ref": ref}
+        if first.get("name"):
+            item["name"] = str(first["name"]).strip()
+        resolved.append(item)
+
+    return resolved, missing_platforms
+
+
+async def _submit_social_post(
+    *,
+    company_id: str,
+    body: str,
+    media_urls: list[str],
+    link_url: str | None,
+    explicit_targets: list[SocialPublishTargetItem],
+    platforms: list[str],
+    scheduled_at: str | None = None,
+    as_draft: bool = False,
+) -> dict[str, Any]:
+    if not company_id:
+        return {"success": False, "error": "company_id is required"}
+
+    text_body = (body or "").strip()
+    clean_media = [str(u).strip() for u in (media_urls or []) if str(u).strip()]
+    if not text_body and not clean_media:
+        return {"success": False, "error": "اكتب نص المنشور أو أضف رابط صورة/فيديو واحدة على الأقل."}
+
+    if scheduled_at is not None:
+        raw_sched = str(scheduled_at).strip()
+        try:
+            parsed_dt = datetime.fromisoformat(raw_sched.replace("Z", "+00:00"))
+        except ValueError:
+            return {"success": False, "error": "صيغة موعد الجدولة غير صالحة — استخدم صيغة ISO-8601 مثل 2027-01-05T18:00:00+02:00"}
+        now_utc = datetime.now(timezone.utc)
+        if parsed_dt.tzinfo is None:
+            parsed_dt = parsed_dt.replace(tzinfo=timezone.utc)
+        if parsed_dt <= now_utc:
+            return {"success": False, "error": "موعد الجدولة يجب أن يكون في المستقبل."}
+
+    client = get_backend_client()
+    try:
+        resolved_targets, missing_platforms = await _resolve_publish_targets(
+            client, company_id, explicit_targets, platforms
+        )
+    except Exception as exc:
+        logger.error("social_publish_targets_resolve_failed", company_id=company_id, error=str(exc))
+        return {"success": False, "error": f"تعذر جلب قنوات النشر المتصلة: {exc}"}
+
+    if not resolved_targets:
+        if missing_platforms:
+            return {
+                "success": False,
+                "code": "MISSING_CONNECTED_TARGETS",
+                "missing_platforms": missing_platforms,
+                "error": (
+                    f"لا توجد قنوات نشر مربوطة حالياً للمنصات المطلوبة: {', '.join(missing_platforms)}. "
+                    "افحص الجاهزية عبر content_publishing_readiness أو اربط القناة أولاً من إعدادات النشر."
+                ),
+            }
+        return {"success": False, "error": "حدد وجهة نشر واحدة على الأقل عبر targets أو platforms (مثل ['FACEBOOK', 'INSTAGRAM'])."}
+
+    payload: dict[str, Any] = {
+        "body": text_body,
+        "mediaUrls": clean_media,
+        "targets": resolved_targets,
+    }
+    if link_url and str(link_url).strip():
+        payload["linkUrl"] = str(link_url).strip()
+    if scheduled_at:
+        payload["scheduledAt"] = str(scheduled_at).strip()
+    if as_draft:
+        payload["status"] = "DRAFT"
+
+    try:
+        res = await client._request(
+            "POST",
+            "/api/v1/social-publishing/posts",
+            json_body=payload,
+            params={"companyId": company_id},
+            headers={"x-company-id": company_id},
+        )
+        post = _unwrap_data(res)
+        return {
+            "success": True,
+            "post_id": post.get("id"),
+            "status": post.get("status"),
+            "scheduled_at": post.get("scheduledAt"),
+            "targets": post.get("targets") if isinstance(post.get("targets"), list) else resolved_targets,
+            "skipped_unconnected_platforms": missing_platforms,
+            "message": (
+                "تم حفظ المنشور كمسودة في وحدة النشر."
+                if as_draft
+                else (
+                    f"تمت جدولة المنشور بنجاح للموعد {post.get('scheduledAt') or scheduled_at}."
+                    if scheduled_at
+                    else "تم إرسال المنشور للنشر الفوري على القنوات المحددة."
+                )
+            ),
+        }
+    except Exception as exc:
+        logger.error("social_publish_post_failed", company_id=company_id, error=str(exc))
+        return {
+            "success": False,
+            "error": str(exc),
+            "message": f"تعذر إنشاء/نشر المنشور الاجتماعي: {exc}",
+        }
+
+
+async def content_publish_post(input_data: ContentPublishPostInput) -> dict[str, Any]:
+    """Publish (or save as draft) a single organic post/reel/video across one or more connected social channels (Facebook, Instagram, YouTube, TikTok, etc.). REQUIRES OWNER/MANAGER APPROVAL."""
+    return await _submit_social_post(
+        company_id=(input_data.company_id or "").strip(),
+        body=input_data.body,
+        media_urls=input_data.media_urls,
+        link_url=input_data.link_url,
+        explicit_targets=input_data.targets,
+        platforms=input_data.platforms,
+        scheduled_at=None,
+        as_draft=input_data.as_draft,
+    )
+
+
+async def content_schedule_post(input_data: ContentSchedulePostInput) -> dict[str, Any]:
+    """Schedule a single organic post/reel/video across one or more connected social channels for a future ISO timestamp. REQUIRES OWNER/MANAGER APPROVAL."""
+    return await _submit_social_post(
+        company_id=(input_data.company_id or "").strip(),
+        body=input_data.body,
+        media_urls=input_data.media_urls,
+        link_url=input_data.link_url,
+        explicit_targets=input_data.targets,
+        platforms=input_data.platforms,
+        scheduled_at=input_data.scheduled_at,
+        as_draft=False,
+    )
+
+
+content_publish_post_tool = FunctionTool(
+    name="content_publish_post",
+    description=(
+        "Publish (or save as draft) a single organic post, photo, reel, or video across one or more connected "
+        "social publishing channels (Facebook, Instagram, YouTube, TikTok, Telegram, WhatsApp) in one step. "
+        "REQUIRES MANDATORY OWNER/MANAGER APPROVAL for every publish."
+    ),
+    func=content_publish_post,
+    input_model=ContentPublishPostInput,
+    facts=ToolFacts("نشر منشور اجتماعي", "approval", always_ask=True),
+)
+
+content_schedule_post_tool = FunctionTool(
+    name="content_schedule_post",
+    description=(
+        "Schedule a single organic post, photo, reel, or video for a future ISO-8601 timestamp across one or "
+        "more connected social publishing channels (Facebook, Instagram, YouTube, TikTok, Telegram, WhatsApp). "
+        "REQUIRES MANDATORY OWNER/MANAGER APPROVAL."
+    ),
+    func=content_schedule_post,
+    input_model=ContentSchedulePostInput,
+    facts=ToolFacts("جدولة منشور اجتماعي", "approval", always_ask=True),
+)
+
 __all_tools__ = [
     content_analytics_overview_tool,
     content_top_posts_tool,
     content_post_detail_tool,
     content_automation_performance_tool,
     content_publishing_readiness_tool,
+    content_publish_post_tool,
+    content_schedule_post_tool,
 ]

@@ -2696,8 +2696,12 @@ async function getTodayAttendance(req, res) {
  */
 async function updateAttendance(req, res) {
   try {
-    const { companyId, id: actorId, firstName, lastName } = req.user;
-    const actorName = [firstName, lastName].filter(Boolean).join(" ") || req.user.name || "مستخدم النظام";
+    const { companyId, id: reqActorId, firstName, lastName, scope } = req.user;
+    const isAiBridge = scope === "ai-bridge" || String(req.user?.role || "").toUpperCase() === "AI_BRIDGE";
+    const actorId = (isAiBridge && req.body?.actorId) ? String(req.body.actorId) : reqActorId;
+    const actorName = (isAiBridge && req.body?.actorName)
+      ? String(req.body.actorName)
+      : ([firstName, lastName].filter(Boolean).join(" ") || req.user.name || "مستخدم النظام");
     const attendance = await attendanceService.updateAttendance(
       companyId,
       req.params.id,
@@ -2796,8 +2800,12 @@ async function createManualAttendance(req, res) {
     console.log(
       "✅ [CREATE-MANUAL-ATTENDANCE] Validation passed, calling service...",
     );
-    const { id: actorId, firstName, lastName } = req.user;
-    const actorName = [firstName, lastName].filter(Boolean).join(" ") || req.user.name || "مستخدم النظام";
+    const { id: reqActorId, firstName, lastName, scope } = req.user;
+    const isAiBridge = scope === "ai-bridge" || String(req.user?.role || "").toUpperCase() === "AI_BRIDGE";
+    const actorId = (isAiBridge && req.body?.actorId) ? String(req.body.actorId) : reqActorId;
+    const actorName = (isAiBridge && req.body?.actorName)
+      ? String(req.body.actorName)
+      : ([firstName, lastName].filter(Boolean).join(" ") || req.user.name || "مستخدم النظام");
 
     const attendance = await attendanceService.createManualAttendance(
       companyId,

@@ -894,6 +894,21 @@ def _to_local_date(value: Any, tz_name: str) -> date | None:
     return _to_db_date(value)
 
 
+def _is_inverted_punch(rec: dict[str, Any] | None) -> bool:
+    """True when checkOut was recorded at or before checkIn (corrupted/inverted punch)."""
+    if not rec:
+        return False
+    ci_raw = rec.get("checkIn")
+    co_raw = rec.get("checkOut")
+    if not ci_raw or not co_raw:
+        return False
+    ci_dt = parse_datetime(ci_raw)
+    co_dt = parse_datetime(co_raw)
+    if ci_dt is not None and co_dt is not None:
+        return co_dt <= ci_dt
+    return False
+
+
 def _has_attendance(rec: dict[str, Any] | None) -> bool:
     """True when an attendance record represents actual presence (mirrors attendanceReports.js)."""
     if not rec:
@@ -911,19 +926,29 @@ def _build_daily_record_entry(
     tz_name: str,
     today_iso: str,
 ) -> tuple[dict[str, Any], bool]:
-    """Serialize one hr_attendances row and report whether check-out is missing."""
+    """Serialize one hr_attendances row and report whether check-out is missing or inverted."""
     d_str = str(rec.get("date") or "")[:10]
     status = str(rec.get("status") or "PRESENT")
     late_min = int(rec.get("lateMinutes") or 0)
     work_hrs = float(rec.get("workHours") or 0.0)
     has_ci = rec.get("checkIn") is not None and rec.get("checkIn") != ""
     has_co = rec.get("checkOut") is not None and rec.get("checkOut") != ""
-    is_incomplete = _has_attendance(rec) and has_ci and not has_co
-    incomplete_reason = None
-    if is_incomplete:
-        incomplete_reason = (
-            "اليوم الجاري — لم ينصرف بعد" if d_str == today_iso else "بدون بصمة انصراف"
-        )
+    is_inverted = _is_inverted_punch(rec)
+    if is_inverted:
+        is_incomplete = True
+        incomplete_reason = "بصمة مقلوبة (انصراف قبل حضور — تحتاج تسوية)"
+        work_hrs = 0.0
+        late_min = 0
+        status = "INCOMPLETE_PUNCH_ERROR"
+    else:
+        if status == "LATE" and late_min <= 0:
+            status = "PRESENT"
+        is_incomplete = _has_attendance(rec) and has_ci and not has_co
+        incomplete_reason = None
+        if is_incomplete:
+            incomplete_reason = (
+                "اليوم الجاري — لم ينصرف بعد" if d_str == today_iso else "بدون بصمة انصراف"
+            )
     return (
         {
             "date": d_str,
@@ -933,6 +958,7 @@ def _build_daily_record_entry(
             "work_hours": round(work_hrs, 2),
             "late_minutes": late_min,
             "incomplete": is_incomplete,
+            "inverted_punch": is_inverted,
             "incomplete_reason": incomplete_reason,
         },
         is_incomplete,
@@ -946,6 +972,7 @@ def _evaluate_employee_attendance(
     emp_leaves: list[tuple[date, date]],
     emp_perm_dates: set[str],
     emp_exc_dates: set[str],
+    emp_rejected_attempts: dict[str, list[dict[str, Any]]] | None = None,
     d_start: date,
     effective_end: date,
     today_local: date,
@@ -954,10 +981,11 @@ def _evaluate_employee_attendance(
     public_holidays: set[str],
     include_daily: bool,
 ) -> dict[str, Any]:
-    """Compute monthly attendance, inferred absence, leaves, and incomplete days for one employee."""
+    """Compute monthly attendance, inferred absence, pending-review rejected attempts, leaves, and incomplete days."""
     eid = str(emp.get("id") or "")
     today_iso = today_local.isoformat()
     record_by_day = {str(r.get("date") or "")[:10]: r for r in rows if r.get("date")}
+    rejected_by_day = emp_rejected_attempts or {}
 
     hired_on = _to_local_date(emp.get("hireDate"), tz_name)
     emp_status = str(emp.get("status") or "ACTIVE").upper()
@@ -971,14 +999,17 @@ def _evaluate_employee_attendance(
     attended_days = 0
     completed_days = 0
     incomplete_days = 0
+    inverted_punch_days = 0
     late_days = 0
     recorded_absent_days = 0
     inferred_absent_days = 0
+    pending_review_days = 0
     half_day_absent = 0.0
     on_leave_days = 0
     excused_days = 0
     scheduled_work_days = 0
     absent_dates: list[str] = []
+    pending_review_dates: list[dict[str, Any]] = []
     incomplete_dates: list[str] = []
     emp_work_hours = 0.0
     emp_late_minutes = 0
@@ -1006,23 +1037,29 @@ def _evaluate_employee_attendance(
             on_leave_days += 1
         elif attended:
             scheduled_work_days += 1
-            attended_days += 1
-            late_min = int(rec.get("lateMinutes") or 0)
-            work_hrs = float(rec.get("workHours") or 0.0)
-            if rec_status == "LATE" or late_min > 0:
-                late_days += 1
-            if rec_status == "HALF_DAY":
-                half_day_absent += 0.5
-                absent_dates.append(d_iso)
-            has_ci = rec.get("checkIn") is not None and rec.get("checkIn") != ""
-            has_co = rec.get("checkOut") is not None and rec.get("checkOut") != ""
-            if has_ci and not has_co:
+            if _is_inverted_punch(rec):
+                # Corrupted punch (checkOut <= checkIn): do NOT count 8h work or lateMinutes until adjusted
                 incomplete_days += 1
+                inverted_punch_days += 1
                 incomplete_dates.append(d_iso)
             else:
-                completed_days += 1
-            emp_work_hours += work_hrs
-            emp_late_minutes += late_min
+                attended_days += 1
+                late_min = int(rec.get("lateMinutes") or 0)
+                work_hrs = float(rec.get("workHours") or 0.0)
+                if late_min > 0:
+                    late_days += 1
+                if rec_status == "HALF_DAY":
+                    half_day_absent += 0.5
+                    absent_dates.append(d_iso)
+                has_ci = rec.get("checkIn") is not None and rec.get("checkIn") != ""
+                has_co = rec.get("checkOut") is not None and rec.get("checkOut") != ""
+                if has_ci and not has_co:
+                    incomplete_days += 1
+                    incomplete_dates.append(d_iso)
+                else:
+                    completed_days += 1
+                emp_work_hours += work_hrs
+                emp_late_minutes += late_min
         elif rec_status == "ABSENT":
             scheduled_work_days += 1
             recorded_absent_days += 1
@@ -1034,8 +1071,24 @@ def _evaluate_employee_attendance(
             excused_days += 1
         elif cur != today_local:
             scheduled_work_days += 1
-            inferred_absent_days += 1
-            absent_dates.append(d_iso)
+            day_rejected = rejected_by_day.get(d_iso) or []
+            if day_rejected:
+                pending_review_days += 1
+                reasons = sorted({
+                    str(a.get("result") or a.get("reason") or "REJECTED")
+                    for a in day_rejected
+                    if a.get("result") or a.get("reason")
+                })
+                pending_review_dates.append({
+                    "date": d_iso,
+                    "status": "PENDING_REVIEW",
+                    "status_label": "قيد المراجعة — محاولة بصمة مرفوضة",
+                    "attempts_count": len(day_rejected),
+                    "reasons": reasons,
+                })
+            else:
+                inferred_absent_days += 1
+                absent_dates.append(d_iso)
 
         cur += timedelta(days=1)
 
@@ -1050,12 +1103,18 @@ def _evaluate_employee_attendance(
         int(total_absent) if float(total_absent).is_integer() else round(total_absent, 1)
     )
     has_records = len(rows) > 0
-    if not has_records:
+    if not has_records and pending_review_days == 0:
         record_status = "NO_RECORDS"
         record_status_label = "لا توجد سجلات بصمة"
+    elif inverted_punch_days > 0:
+        record_status = "HAS_INVERTED_PUNCH"
+        record_status_label = "يوجد خطأ بصمة مقلوبة يحتاج تسوية"
     elif incomplete_days > 0:
         record_status = "HAS_INCOMPLETE_DAY"
         record_status_label = "يوجد يوم غير مكتمل"
+    elif pending_review_days > 0:
+        record_status = "PENDING_REVIEW"
+        record_status_label = "أيام قيد المراجعة — محاولات بصمة مرفوضة"
     else:
         record_status = "COMPLETE"
         record_status_label = "مكتمل"
@@ -1073,12 +1132,15 @@ def _evaluate_employee_attendance(
         "attended_days": attended_days,
         "completed_days": completed_days,
         "incomplete_days": incomplete_days,
+        "inverted_punch_days": inverted_punch_days,
         "incomplete_dates": incomplete_dates,
         "late_days": late_days,
         "absent_days": absent_days,
         "recorded_absent_days": recorded_absent_days,
         "inferred_absent_days": inferred_absent_days,
         "absent_dates": absent_dates,
+        "pending_review_days": pending_review_days,
+        "pending_review_dates": pending_review_dates,
         "on_leave_days": on_leave_days,
         "excused_days": excused_days,
         "total_work_hours": round(emp_work_hours, 2),
@@ -1172,12 +1234,21 @@ async def hr_monthly_attendance_report(input_data: HrMonthlyAttendanceReportInpu
         if ex.get("userId") and ex_d:
             excs_by_user.setdefault(str(ex["userId"]), set()).add(ex_d.isoformat())
 
+    rejected_by_user: dict[str, dict[str, list[dict[str, Any]]]] = {}
+    for att in raw.get("rejected_attempts") or []:
+        att_d = _to_db_date(att.get("date"))
+        att_uid = str(att.get("userId") or "")
+        if att_uid and att_d:
+            rejected_by_user.setdefault(att_uid, {}).setdefault(att_d.isoformat(), []).append(att)
+
     employee_reports: list[dict[str, Any]] = []
     grand_work_hours = 0.0
     grand_late_minutes = 0
     grand_absent_days = 0.0
+    grand_pending_review_days = 0
     grand_on_leave_days = 0
     grand_incomplete_days = 0
+    grand_inverted_punch_days = 0
     no_records_count = 0
 
     for emp in employees:
@@ -1190,6 +1261,7 @@ async def hr_monthly_attendance_report(input_data: HrMonthlyAttendanceReportInpu
             emp_leaves=[*leaves_by_user.get(uid, []), *leaves_by_emp.get(eid, [])],
             emp_perm_dates=perms_by_emp.get(eid, set()),
             emp_exc_dates=excs_by_user.get(uid, set()),
+            emp_rejected_attempts=rejected_by_user.get(uid, {}),
             d_start=d_start,
             effective_end=effective_end,
             today_local=today_local,
@@ -1201,8 +1273,10 @@ async def hr_monthly_attendance_report(input_data: HrMonthlyAttendanceReportInpu
         grand_work_hours += report["total_work_hours"]
         grand_late_minutes += report["total_late_minutes"]
         grand_absent_days += float(report["absent_days"])
+        grand_pending_review_days += int(report.get("pending_review_days") or 0)
         grand_on_leave_days += report["on_leave_days"]
         grand_incomplete_days += report["incomplete_days"]
+        grand_inverted_punch_days += int(report.get("inverted_punch_days") or 0)
         if not report["has_attendance_records"]:
             no_records_count += 1
         employee_reports.append(report)
@@ -1224,8 +1298,10 @@ async def hr_monthly_attendance_report(input_data: HrMonthlyAttendanceReportInpu
         "total_work_hours": round(grand_work_hours, 2),
         "total_late_minutes": grand_late_minutes,
         "total_absent_days": grand_absent_out,
+        "total_pending_review_days": grand_pending_review_days,
         "total_on_leave_days": grand_on_leave_days,
         "total_incomplete_days": grand_incomplete_days,
+        "total_inverted_punch_days": grand_inverted_punch_days,
         "employees_without_records_count": no_records_count,
         "employees": employee_reports,
     }
@@ -1248,8 +1324,10 @@ def _format_hr_monthly_attendance_report(res: dict[str, Any]) -> str:
         f"إجمالي الغياب: {res.get('total_absent_days', 0)} يوم",
         f"إجازات معتمدة: {res.get('total_on_leave_days', 0)} يوم",
     ]
+    if res.get("total_pending_review_days", 0):
+        summary_parts.append(f"قيد المراجعة (محاولات بصمة مرفوضة): {res['total_pending_review_days']} يوم")
     if res.get("total_incomplete_days", 0):
-        summary_parts.append(f"أيام غير مكتملة (بدون انصراف): {res['total_incomplete_days']}")
+        summary_parts.append(f"أيام غير مكتملة/بصمة مقلوبة: {res['total_incomplete_days']}")
     if res.get("employees_without_records_count", 0):
         summary_parts.append(f"موظفون بلا سجلات: {res['employees_without_records_count']}")
 
@@ -1274,6 +1352,10 @@ def _format_hr_monthly_attendance_report(res: dict[str, Any]) -> str:
         extra_flags = []
         if emp.get("excused_days", 0):
             extra_flags.append(f"أذونات/استثناءات {emp['excused_days']}")
+        if emp.get("pending_review_days", 0):
+            extra_flags.append(f"قيد المراجعة (بصمة مرفوضة) {emp['pending_review_days']} يوم")
+        if emp.get("inverted_punch_days", 0):
+            extra_flags.append(f"بصمة مقلوبة {emp['inverted_punch_days']} يوم")
         if emp.get("incomplete_days", 0):
             extra_flags.append(f"غير مكتمل {emp['incomplete_days']} يوم")
         if emp.get("record_status") == "NO_RECORDS":
@@ -1294,6 +1376,14 @@ def _format_hr_monthly_attendance_report(res: dict[str, Any]) -> str:
             preview = ", ".join(absent_dates[:10])
             more = f" (+{len(absent_dates) - 10})" if len(absent_dates) > 10 else ""
             lines.append(f"  - أيام الغياب: {preview}{more}")
+        pending_dates = emp.get("pending_review_dates") or []
+        if pending_dates:
+            p_preview = ", ".join(
+                f"{p['date']} ({p.get('attempts_count', 1)} محاولة: {'/'.join(p.get('reasons') or [])})"
+                for p in pending_dates[:8]
+            )
+            p_more = f" (+{len(pending_dates) - 8})" if len(pending_dates) > 8 else ""
+            lines.append(f"  - قيد المراجعة (محاولات بصمة مرفوضة): {p_preview}{p_more}")
         for d in emp.get("daily_records") or []:
             if rendered_daily >= daily_budget:
                 truncated = True
@@ -1955,6 +2045,225 @@ hr_employee_status_update_tool = FunctionTool(
 )
 
 
+# ═══════════════════════════════════════════════════════════════════════════════
+# 11. Manual Attendance Adjustment Tool (HR / Company Admin — Approval-Gated)
+# ═══════════════════════════════════════════════════════════════════════════════
+
+_VALID_ATTENDANCE_ADJUST_STATUSES = {
+    "PRESENT",
+    "ABSENT",
+    "LATE",
+    "HALF_DAY",
+    "ON_LEAVE",
+    "HOLIDAY",
+    "WEEKEND",
+    "REMOTE",
+}
+
+_ATTENDANCE_STATUS_LABELS_AR = {
+    "PRESENT": "حضور معتمد",
+    "ABSENT": "غياب",
+    "LATE": "متأخر",
+    "HALF_DAY": "نصف يوم",
+    "ON_LEAVE": "إجازة معتمدة",
+    "HOLIDAY": "عطلة رسمية",
+    "WEEKEND": "راحة أسبوعية",
+    "REMOTE": "عمل عن بُعد",
+}
+
+
+class HrAttendanceAdjustInput(BaseModel):
+    company_id: str | None = Field(default=None, description="Tenant ID (auto-injected)")
+    user_id: str | None = Field(default=None, description="Actor user ID (auto-injected)")
+    employee_identifier: str | None = Field(
+        default=None,
+        description="معرف الموظف أو رقمه الوظيفي أو اسمه الكامل",
+    )
+    employee_id: str | None = Field(default=None, description="معرف الموظف أو المستخدم إن وُجد")
+    employee_name: str | None = Field(default=None, description="اسم الموظف عند البحث بالاسم")
+    date: str = Field(..., description="تاريخ اليوم المراد تسويته بصيغة YYYY-MM-DD")
+    status: str = Field(
+        default="PRESENT",
+        description="حالة اليوم المطلوبة: PRESENT, ABSENT, LATE, HALF_DAY, ON_LEAVE, REMOTE, HOLIDAY, WEEKEND",
+    )
+    check_in: str | None = Field(default=None, description="وقت الحضور بصيغة HH:mm (اختياري)")
+    check_out: str | None = Field(default=None, description="وقت الانصراف بصيغة HH:mm (اختياري)")
+    late_minutes: int | None = Field(
+        default=None,
+        description="دقائق التأخير المعدّلة صراحةً (مثلاً 0 لإلغاء التأخير نهائياً)",
+    )
+    early_leave_minutes: int | None = Field(
+        default=None,
+        description="دقائق الانصراف المبكر المعدّلة صراحةً (مثلاً 0 لإلغائها)",
+    )
+    clear_check_out: bool = Field(
+        default=False,
+        description="مسح وقت الانصراف المسجّل (مثلاً لتصحيح بصمة انصراف خاطئة)",
+    )
+    work_mode: str | None = Field(default=None, description="نمط العمل: OFFICE أو REMOTE")
+    reason: str = Field(..., description="سبب التسوية اليدوية (إلزامي لحفظ سجل التدقيق)")
+
+
+async def hr_attendance_adjust(input_data: HrAttendanceAdjustInput) -> dict[str, Any]:
+    company_id = (input_data.company_id or "").strip()
+    if not company_id:
+        return {"error": "معرف الشركة غير متوفر"}
+
+    from src.pipeline.agent_scope import asking_user
+
+    asker = asking_user()
+    actor_id = (
+        (asker[0] if asker and asker[1] == company_id else "")
+        or (input_data.user_id or "").strip()
+    )
+    if not actor_id:
+        return {"error": "غير مصرح — معرف المستخدم المسؤول غير متوفر"}
+
+    reason = (input_data.reason or "").strip()
+    if not reason:
+        return {"error": "سبب التسوية اليدوية إلزامي لحفظ سجل التدقيق"}
+
+    date_str = (input_data.date or "").strip()
+    try:
+        datetime.strptime(date_str, "%Y-%m-%d")
+    except ValueError:
+        return {"error": "صيغة التاريخ غير صحيحة — المطلوب YYYY-MM-DD"}
+
+    status = str(input_data.status or "PRESENT").strip().upper()
+    if status not in _VALID_ATTENDANCE_ADJUST_STATUSES:
+        return {
+            "error": (
+                "الحالة المطلوبة غير صالحة. القيم المسموحة: "
+                "PRESENT, ABSENT, LATE, HALF_DAY, ON_LEAVE, REMOTE, HOLIDAY, WEEKEND"
+            )
+        }
+
+    for label, hhmm in (("الحضور", input_data.check_in), ("الانصراف", input_data.check_out)):
+        if hhmm is not None and str(hhmm).strip() != "":
+            if not re.fullmatch(r"\d{2}:\d{2}", str(hhmm).strip()):
+                return {"error": f"صيغة وقت {label} غير صحيحة — المطلوب HH:mm (مثال 09:00)"}
+
+    if (
+        input_data.check_in
+        and input_data.check_out
+        and str(input_data.check_in).strip()
+        and str(input_data.check_out).strip()
+        and str(input_data.check_out).strip() <= str(input_data.check_in).strip()
+    ):
+        return {"error": "وقت الانصراف يجب أن يكون بعد وقت الحضور"}
+
+    identifier = _pick_employee_identifier(input_data.model_dump())
+    if not identifier:
+        return {"error": "يرجى تحديد معرف الموظف أو رقمه الوظيفي أو اسمه"}
+
+    sf = _db_mod.async_session
+    async with sf() as sess:
+        repo = HrRepository(sess)
+        if not await repo.is_company_attendance_admin(company_id, actor_id):
+            return {"error": "غير مصرح — التسوية اليدوية للحضور متاحة لإدارة الشركة ومسؤولي الموارد البشرية فقط"}
+        candidates = await repo.find_employee_candidates(company_id, identifier)
+
+    if not candidates:
+        return {"error": f"لم يتم العثور على موظف مطابق لـ '{identifier}'"}
+    if len(candidates) > 1:
+        names = "، ".join(
+            f"{c.get('firstName', '')} {c.get('lastName', '')} ({c.get('employeeNumber') or '-'})".strip()
+            for c in candidates[:6]
+        )
+        return {"error": f"تم العثور على أكثر من موظف مطابق، يرجى التحديد بالرقم الوظيفي: {names}"}
+
+    target = candidates[0]
+    target_uid = str(target.get("userId") or "").strip()
+    if not target_uid:
+        return {"error": "هذا الموظف غير مربوط بحساب مستخدم نشط لتسجيل حضوره"}
+
+    payload: dict[str, Any] = {
+        "employeeId": target_uid,
+        "date": date_str,
+        "status": status,
+        "changeReason": reason,
+        "notes": reason,
+        "actorId": actor_id,
+    }
+    if input_data.check_in is not None:
+        payload["checkIn"] = str(input_data.check_in).strip()
+    if input_data.check_out is not None:
+        payload["checkOut"] = str(input_data.check_out).strip()
+    if input_data.clear_check_out:
+        payload["clearCheckOut"] = True
+    if input_data.late_minutes is not None:
+        payload["lateMinutes"] = max(0, int(input_data.late_minutes))
+    if input_data.early_leave_minutes is not None:
+        payload["earlyLeaveMinutes"] = max(0, int(input_data.early_leave_minutes))
+    if input_data.work_mode:
+        payload["workMode"] = str(input_data.work_mode).strip().upper()
+
+    client = get_backend_client()
+    try:
+        res = await client.request_capability(
+            "POST",
+            "/api/v1/hr/attendance/manual",
+            json_body=payload,
+            as_user=actor_id,
+        )
+    except BackendAPIError as exc:
+        return {"error": exc.message, "code": exc.error_code}
+    except Exception as exc:
+        return {"error": str(exc)}
+
+    att_obj = res.get("attendance") or res.get("data") or {}
+    target_name = f"{target.get('firstName') or ''} {target.get('lastName') or ''}".strip() or identifier
+    emp_num = target.get("employeeNumber") or ""
+
+    return {
+        "success": True,
+        "attendance_id": str(att_obj.get("id") or ""),
+        "employee_id": str(target.get("id") or target_uid),
+        "user_id": target_uid,
+        "employee_number": emp_num,
+        "name": target_name,
+        "date": date_str,
+        "status": att_obj.get("status") or status,
+        "late_minutes": att_obj.get("lateMinutes") if att_obj.get("lateMinutes") is not None else input_data.late_minutes,
+        "early_leave_minutes": att_obj.get("earlyLeaveMinutes"),
+        "work_hours": att_obj.get("workHours"),
+        "reason": reason,
+    }
+
+
+def _format_hr_attendance_adjust(res: dict[str, Any]) -> str:
+    if res.get("error"):
+        return f"تعذر تنفيذ تسوية الحضور اليدوية: {res['error']}"
+    status = str(res.get("status") or "").upper()
+    label = _ATTENDANCE_STATUS_LABELS_AR.get(status, status)
+    num = f" ({res['employee_number']})" if res.get("employee_number") else ""
+    parts = [
+        f"تمت تسوية حضور الموظف {res.get('name', '')}{num} ليوم {res.get('date')} إلى «{label}».",
+    ]
+    if res.get("work_hours") is not None:
+        parts.append(f"ساعات العمل: {res['work_hours']} ساعة")
+    if res.get("late_minutes") is not None:
+        parts.append(f"دقائق التأخير: {res['late_minutes']} دقيقة")
+    if res.get("reason"):
+        parts.append(f"السبب المسجّل في سجل التدقيق: {res['reason']}")
+    parts.append("تم تحديث التقرير الشهري وإلغاء أي خصومات تأخير تلقائية مرتبطة تلقائياً.")
+    return " | ".join(parts)
+
+
+hr_attendance_adjust_tool = FunctionTool(
+    name="hr_attendance_adjust",
+    description=(
+        "تسوية وتعديل سجل حضور يومي لأي موظف يدوياً (تحويل غياب لحضور معتمد أو العكس، تعديل وقت الحضور والانصراف، "
+        "تصحيح البصمة المقلوبة، تعديل أو إلغاء دقائق التأخير إلى 0، أو اعتماد يوم بدون بصمة) مع سبب إلزامي وسجل تدقيق "
+        "وانعكاس تلقائي على التقرير الشهري والرواتب — مخصص لإدارة الشركة والـHR ويتطلب موافقة الإدارة."
+    ),
+    func=hr_attendance_adjust,
+    input_model=HrAttendanceAdjustInput,
+    format_result=_format_hr_attendance_adjust,
+    facts=ToolFacts("تسوية الحضور اليدوية", "approval", always_ask=True),
+)
+
+
 __all_tools__ = [
     hr_my_profile_tool,
     hr_my_attendance_tool,
@@ -1970,4 +2279,5 @@ __all_tools__ = [
     hr_my_advances_tool,
     hr_advance_request_create_tool,
     hr_employee_status_update_tool,
+    hr_attendance_adjust_tool,
 ]
