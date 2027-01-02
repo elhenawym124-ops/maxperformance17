@@ -8,7 +8,7 @@ approves ``channel_listing_publish``.
 from __future__ import annotations
 
 import json
-from typing import Any, Literal
+from typing import Annotated, Any, Literal
 from urllib.parse import quote
 
 import structlog
@@ -280,16 +280,29 @@ def _format_listing(listing: dict[str, Any]) -> list[str]:
         lines.append("- المخزون: محجوز على 0 لحد ما مراجعة المنصة تخلص")
     if listing.get("readyToOpen"):
         lines.append("- المراجعة خلصت: اعرض على التاجر فتح البيع بالكمية والسعر")
-    isolated = listing.get("isolatedImage")
-    if isinstance(isolated, dict) and isolated:
-        isolated_status = str(isolated.get("status") or "").upper()
-        if isolated_status == "APPROVED":
-            line = "- الصورة المعزولة: مستخدمة كصورة رئيسية"
-            if isolated.get("url"):
-                line += f" — {isolated['url']}"
-            lines.append(line)
-        elif isolated_status == "PENDING":
-            lines.append("- الصورة المعزولة: مستنية موافقة التاجر ومش مستخدمة")
+    isolated_items: list[dict[str, Any]] = []
+    raw_isolated_images = listing.get("isolatedImages")
+    if isinstance(raw_isolated_images, list):
+        isolated_items = [item for item in raw_isolated_images if isinstance(item, dict) and item]
+    old_isolated = listing.get("isolatedImage")
+    if not isolated_items and isinstance(old_isolated, dict) and old_isolated:
+        isolated_items = [old_isolated]
+    if isolated_items:
+        used = [
+            item for item in isolated_items if str(item.get("status") or "").upper() == "APPROVED"
+        ]
+        pending = [
+            item for item in isolated_items if str(item.get("status") or "").upper() == "PENDING"
+        ]
+        if used:
+            lines.append(f"- الصور المعزولة: {len(used)} مستخدمة في الإعلان")
+            for item in used:
+                if item.get("url"):
+                    lines.append(f"  - {item['url']}")
+        if pending:
+            lines.append(
+                f"- الصور المعزولة: {len(pending)} مستنية موافقة التاجر ومش مستخدمة"
+            )
     draft = listing.get("draft")
     if isinstance(draft, dict) and draft:
         for key, label in (
@@ -1022,13 +1035,19 @@ def _format_offer_update(result: dict[str, Any]) -> str:
 # ── 11. Isolate product image ─────────────────────────────────────────────────
 class ChannelListingImageIsolateInput(BaseModel):
     listing_id: str = Field(description="معرف الإعلان.")
+    image_numbers: list[Annotated[int, Field(ge=1)]] | None = Field(
+        default=None,
+        min_length=1,
+        max_length=4,
+        description="أرقام الصور اللي هتتعزل (من 1، لحد 4 أرقام؛ لو مفيش، الصورة الرئيسية رقم 1).",
+    )
     company_id: str | None = Field(default=None, description="Tenant ID (auto-injected)")
 
 
 async def channel_listing_image_isolate(
     input_data: ChannelListingImageIsolateInput,
 ) -> dict[str, Any]:
-    """Isolate the main product photo's background on white (preview only, not used yet)."""
+    """Isolate any product photo's background on white (preview only, not used yet)."""
     company_id = _require_company(input_data.company_id)
     if not company_id:
         return _missing_company()
@@ -1036,53 +1055,142 @@ async def channel_listing_image_isolate(
     if error:
         return error
     assert listing_id is not None
-    try:
-        res = await _call(
-            "POST",
-            _listing_path(listing_id, "/image-isolation"),
-            company_id=company_id,
-            json_body={},
-        )
-    except Exception as exc:
-        return _error_result(exc, "عزل خلفية صورة المنتج")
-    data, err = _unwrap(res, "تعذر عزل خلفية صورة المنتج.")
-    if err:
-        return err
-    return {"success": True, "listing": data if isinstance(data, dict) else {}}
+    numbers: list[int] = []
+    for number in input_data.image_numbers or [1]:
+        if number not in numbers:
+            numbers.append(number)
+
+    images: list[dict[str, Any]] = []
+    failed: list[dict[str, Any]] = []
+    not_done: list[int] = []
+    image_count: int | None = None
+    first_error: dict[str, Any] | None = None
+
+    for index, number in enumerate(numbers):
+        if image_count is not None and number > image_count:
+            continue
+        try:
+            res = await _call(
+                "POST",
+                _listing_path(listing_id, "/image-isolation"),
+                company_id=company_id,
+                json_body={"imageNumber": number},
+            )
+        except Exception as exc:
+            err = _error_result(exc, "عزل خلفية صورة المنتج")
+        else:
+            data, err = _unwrap(res, "تعذر عزل خلفية صورة المنتج.")
+            if not err:
+                isolation = (
+                    data.get("isolation") if isinstance(data, dict) else None
+                )
+                if isinstance(isolation, dict) and isolation:
+                    images.append(isolation)
+                    if image_count is None and isinstance(isolation.get("imageCount"), int):
+                        image_count = isolation["imageCount"]
+                    continue
+                err = _error_from_payload({}, "تعذر عزل خلفية صورة المنتج.")
+        if first_error is None:
+            first_error = err
+        code = str(err.get("code") or "")
+        message = str(err.get("message") or err.get("error") or "")
+        failed.append({"imageNumber": number, "code": code, "message": message})
+        if code in ("IMAGE_NOT_SUITABLE", "IMAGE_DOWNLOAD_FAILED", "IMAGE_NUMBER_INVALID"):
+            continue
+        not_done = [
+            item
+            for item in numbers[index:]
+            if image_count is None or item <= image_count
+        ]
+        break
+
+    if not images:
+        return {**(first_error or {}), "failed": failed, "not_done": not_done}
+    return {
+        "success": True,
+        "images": images,
+        "imageCount": image_count,
+        "failed": failed,
+        "not_done": not_done,
+    }
 
 
 def _format_image_isolate(result: dict[str, Any]) -> str:
     if not result.get("success"):
-        return _format_error(result, "عزل خلفية صورة المنتج")
-    listing = result.get("listing") if isinstance(result.get("listing"), dict) else result
-    isolated = listing.get("isolatedImage") if isinstance(listing.get("isolatedImage"), dict) else {}
-    source_url = str(isolated.get("sourceUrl") or "")
-    url = str(isolated.get("url") or "")
+        error = _format_error(result, "عزل خلفية صورة المنتج")
+        others = (result.get("failed") or [])[1:]
+        return "\n".join(
+            [error, *(f"- الصورة {item['imageNumber']}: {item['message']} ({item['code']})" for item in others)]
+        )
+    images = [item for item in (result.get("images") or []) if isinstance(item, dict)]
+    image_count = result.get("imageCount")
     lines = [
         "### عزل خلفية صورة المنتج",
         "- دي معاينة بس، الصورة المعزولة مش مستخدمة في الإعلان لحد ما التاجر يوافق عليها.",
     ]
-    if source_url:
-        lines.append(f"![الصورة الأصلية]({source_url})")
-    if url:
-        lines.append(f"![بعد العزل]({url})")
-        lines.append(f"- رابط الصورة بعد العزل: {url}")
-    notes = isolated.get("notes")
-    if isinstance(notes, list) and notes:
-        lines.append("- ملاحظات:")
-        for note in notes:
-            lines.append(f"  - {note}")
+    requested: set[int] = set()
+    for image in images:
+        number = image.get("imageNumber")
+        if isinstance(number, int):
+            requested.add(number)
+        if isinstance(number, int) and isinstance(image_count, int):
+            lines.append(f"### الصورة {number} من {image_count}")
+        elif isinstance(number, int):
+            lines.append(f"### الصورة {number}")
+        else:
+            lines.append("### صورة")
+        if str(image.get("status") or "").upper() == "APPROVED":
+            lines.append("- الصورة دي مستخدمة بالفعل في الإعلان")
+        source_url = str(image.get("sourceUrl") or "")
+        url = str(image.get("url") or "")
+        if source_url:
+            lines.append(f"![الصورة الأصلية]({source_url})")
+        if url:
+            lines.append(f"![بعد العزل]({url})")
+            lines.append(f"- رابط الصورة بعد العزل: {url}")
+        notes = image.get("notes")
+        if isinstance(notes, list) and notes:
+            lines.append("- ملاحظات:")
+            for note in notes:
+                lines.append(f"  - {note}")
+    failed = [item for item in (result.get("failed") or []) if isinstance(item, dict)]
+    if failed:
+        lines.append("- صور ما اتعزلتش:")
+        for item in failed:
+            number = item.get("imageNumber")
+            if isinstance(number, int):
+                requested.add(number)
+            code = item.get("code")
+            reason = item.get("message") or code or ""
+            suffix = f" ({code})" if code else ""
+            lines.append(f"  - الصورة {number}: {reason}{suffix}")
+    not_done = [item for item in (result.get("not_done") or []) if isinstance(item, int)]
+    if not_done:
+        requested.update(not_done)
+        lines.append("- صور لسه ما اتعملتش: " + "، ".join(str(item) for item in not_done))
+    if isinstance(image_count, int):
+        remaining = [item for item in range(1, image_count + 1) if item not in requested]
+        if remaining:
+            lines.append(
+                "- فيه صور تانية في الإعلان لسه ما اتعزلتش: "
+                + "، ".join(str(item) for item in remaining)
+                + " — اعزلها لو التاجر عايز."
+            )
     return "\n".join(lines)
 
 
 class ChannelListingImageUseInput(BaseModel):
     listing_id: str = Field(description="معرف الإعلان.")
-    url: str = Field(min_length=1, description="رابط الصورة المعزولة اللي التاجر شافها ووافق عليها.")
+    urls: list[str] = Field(
+        min_length=1,
+        max_length=10,
+        description="روابط الصور المعزولة اللي التاجر شافها ووافق عليها (من 1 لـ 10).",
+    )
     summary: str = Field(
         min_length=5,
         max_length=300,
         description=(
-            "سطر أو سطرين بالعربي للتاجر: المنتج والمنصة والصورة المعزولة اللي هتبقى الصورة الرئيسية. "
+            "سطر أو سطرين بالعربي للتاجر: المنتج والمنصة وعدد الصور المعزولة اللي هتستخدم. "
             "بيظهر له في طلب الموافقة."
         ),
     )
@@ -1092,7 +1200,7 @@ class ChannelListingImageUseInput(BaseModel):
 async def channel_listing_image_use(
     input_data: ChannelListingImageUseInput,
 ) -> dict[str, Any]:
-    """Use the isolated photo as the listing's main image after merchant approval."""
+    """Use isolated photos in place of their originals after merchant approval."""
     company_id = _require_company(input_data.company_id)
     if not company_id:
         return _missing_company()
@@ -1100,18 +1208,18 @@ async def channel_listing_image_use(
     if error:
         return error
     assert listing_id is not None
-    url = (input_data.url or "").strip()
-    if not url:
+    urls = [(item or "").strip() for item in input_data.urls]
+    if not urls or any(not item for item in urls):
         return _error_from_payload(
             {"code": "IMAGE_URL_REQUIRED"},
-            "رابط الصورة المعزولة مطلوب.",
+            "روابط الصور المعزولة مطلوبة.",
         )
     try:
         res = await _call(
             "POST",
             _listing_path(listing_id, "/image-isolation/decision"),
             company_id=company_id,
-            json_body={"use": True, "url": url},
+            json_body={"use": True, "urls": urls},
         )
     except Exception as exc:
         return _error_result(exc, "استخدام الصورة المعزولة في الإعلان")
@@ -1248,8 +1356,14 @@ channel_listing_offer_update_tool = FunctionTool(
 channel_listing_image_isolate_tool = FunctionTool(
     name="channel_listing_image_isolate",
     description=(
-        "اعزل خلفية صورة المنتج الرئيسية على أبيض للإعلان (معاينة بس، مش مستخدمة لحد ما التاجر يوافق). "
-        "محتاج listing_id، ولو مفيش احفظ مسودة بـ channel_listing_draft_save الأول. مسودة بالمنصة والدولة والمنتج بس كفاية: مش محتاج حساب مربوط ولا باركود ولا تصنيف ولا عنوان. الصورة الأصلية ما بتتغيرش."
+        "اعزل خلفية صور المنتج على أبيض للإعلان (معاينة بس، مش مستخدمة لحد ما التاجر يوافق). "
+        "image_numbers: أرقام الصور من 1، لحد 4 صور في الاستدعاء (لو مفيش، الصورة الرئيسية 1)، "
+        "وكرر الاستدعاء لباقي الصور — «كل الصور» معناها كلهم على دفعات 4. "
+        "الصورة الرئيسية بس هي اللي لازم تكون على خلفية بيضا؛ صور الاستخدام والمقاسات والتفاصيل غالباً أحسن تسيبها زي ما هي. "
+        "اعرض على التاجر كل زوج صور بصور markdown زي ما رجعت من الأداة. صورة مرفوضة مش بتوقف الباقي. "
+        "محتاج listing_id، ولو مفيش احفظ مسودة بـ channel_listing_draft_save الأول. "
+        "مسودة بالمنصة والدولة والمنتج بس كفاية: مش محتاج حساب مربوط ولا باركود ولا تصنيف ولا عنوان. "
+        "الصورة الأصلية في المتجر ما بتتغيرش، وكل صورة معزولة بتحل محل أصلها في نفس مكانها."
     ),
     func=channel_listing_image_isolate,
     input_model=ChannelListingImageIsolateInput,
@@ -1260,8 +1374,8 @@ channel_listing_image_isolate_tool = FunctionTool(
 channel_listing_image_use_tool = FunctionTool(
     name="channel_listing_image_use",
     description=(
-        "استخدم الصورة المعزولة كصورة رئيسية في الإعلان بعد ما التاجر يشوفها ويوافق عليها. "
-        "محتاج موافقة التاجر دايماً."
+        "استخدم الصور المعزولة في مكان صورها الأصلية بعد ما التاجر يشوفها ويوافق عليها — "
+        "ابعت كل الصور اللي وافق عليها في استدعاء واحد (1-10 في urls). محتاج موافقة التاجر دايماً."
     ),
     func=channel_listing_image_use,
     input_model=ChannelListingImageUseInput,

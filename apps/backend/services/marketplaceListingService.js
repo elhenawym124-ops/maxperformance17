@@ -11,7 +11,7 @@ const { pickDraftFields } = require('./marketplaceListingDraft');
 const { openPlatformSession } = require('./marketplaceListingSession');
 const listingImages = require('./marketplaceListingImages');
 const {
-  applyIsolatedImage,
+  applyIsolatedImages,
   assertNotPublishing,
   isStalePublishing,
   listingNotFound,
@@ -67,7 +67,7 @@ async function loadFields(listing, ctx, { bestEffort = false } = {}) {
 
 async function compileListing({ listing, ctx, fields }) {
   const baseImages = resolveImages(ctx.product, ctx.variant).filter(rules.isValidPublicHttpsImage);
-  const images = applyIsolatedImage(baseImages, listing.isolatedImage);
+  const images = applyIsolatedImages(baseImages, listing);
   const result = rules.validateListing({
     listing,
     product: ctx.product,

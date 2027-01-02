@@ -13,7 +13,7 @@ const {
 } = require('./marketplaceListingTemplateFile');
 const { loadProductContext, resolveImages, productDisplayName } = require('./marketplaceListingContext');
 const listingImages = require('./marketplaceListingImages');
-const { applyIsolatedImage } = require('./marketplaceListingIsolation');
+const { applyIsolatedImages } = require('./marketplaceListingIsolation');
 const opsService = require('./marketplaceHubOpsService');
 const { listingError, invalidInput, normalizeListingCountry } = require('./marketplaceListingShared');
 
@@ -675,9 +675,9 @@ async function exportListings(companyId, id, { listingIds } = {}, prismaArg) {
     };
     const ctx = { companyId, platform: 'amazon', country, prisma };
     Object.assign(ctx, await loadProductContext(companyId, listing.productId, listing.variantId, prisma));
-    const images = applyIsolatedImage(
+    const images = applyIsolatedImages(
       resolveImages(ctx.product, ctx.variant).filter(rules.isValidPublicHttpsImage),
-      listing.isolatedImage,
+      listing,
     );
     const validationListing = {
       ...listing,
