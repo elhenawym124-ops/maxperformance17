@@ -158,11 +158,13 @@ async def channel_template_read(input_data: ChannelTemplateReadInput) -> dict[st
         return err
     if template_id:
         payload = data if isinstance(data, dict) else {}
+        auto_filled = payload.get("autoFilled")
         return {
             "success": True,
             "category": payload.get("category") or "",
             "productTypes": payload.get("productTypes") or [],
             "fields": payload.get("fields") or [],
+            "autoFilled": auto_filled if isinstance(auto_filled, list) else [],
         }
     templates = data.get("templates") if isinstance(data, dict) else data
     return {"success": True, "templates": templates if isinstance(templates, list) else []}
@@ -195,6 +197,22 @@ def _format_template_read(result: dict[str, Any]) -> str:
     product_types = result.get("productTypes")
     if isinstance(product_types, list) and product_types:
         lines.insert(1, "- أنواع المنتجات: " + "، ".join(str(item) for item in product_types))
+    auto_filled = result.get("autoFilled")
+    labels: list[str] = []
+    if isinstance(auto_filled, list):
+        for item in auto_filled:
+            if not isinstance(item, dict):
+                continue
+            label = item.get("label") or item.get("key")
+            if label not in (None, ""):
+                labels.append(str(label))
+    if labels:
+        if not result.get("fields") and lines and lines[-1] == "- مفيش حقول مطلوبة للتصنيف ده.":
+            lines[-1] = "- مفيش حقول تانية محتاجة إجابة."
+        lines.append(
+            "- مطلوبة وبتتملي تلقائي من بيانات المنتج والمسودة (ما تسألش عنها كحقول): "
+            + "، ".join(labels)
+        )
     return "\n".join(lines)
 
 

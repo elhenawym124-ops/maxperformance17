@@ -643,6 +643,23 @@ describe('template service', () => {
     expect(weight.unitOptions).toEqual(['kg', 'lb']);
     const color = fields.fields.find((f) => f.key === 'color');
     expect(color.options).toEqual(['RED', 'BLUE']);
+
+    const autoKeys = fields.autoFilled.map((f) => f.key);
+    expect(autoKeys).toEqual(expect.arrayContaining([
+      'sku', 'item_name', 'brand', 'purchasable_offer', 'fulfillment_availability', 'main_product_image_locator',
+    ]));
+    expect(autoKeys).not.toContain('size');
+    ['bullet_point', 'other_product_image_locator', 'externally_assigned_product_identifier',
+      'supplier_declared_has_product_identifier_exemption', 'item_weight', 'material', 'color', 'condition_type',
+      'recommended_browse_nodes', 'record_action'].forEach((optionalKey) => expect(autoKeys).not.toContain(optionalKey));
+    expect(autoKeys.some((key) => key.endsWith('_unit'))).toBe(false);
+    expect(fields.autoFilled.find((f) => f.key === 'sku')).toEqual({ key: 'sku', label: 'Seller SKU' });
+    fields.autoFilled.forEach((f) => {
+      expect(typeof f.label).toBe('string');
+      expect(f.label.length).toBeGreaterThan(0);
+      expect(keys).not.toContain(f.key);
+    });
+    expect(keys.some((key) => autoKeys.includes(key))).toBe(false);
   });
 
   test('rejects country mismatch and missing country when template has no marketplace', async () => {

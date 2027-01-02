@@ -203,6 +203,108 @@ def test_read_lists_templates_and_formats_fields_like_category_fields():
     assert "حقول التصنيف" in fields_text
 
 
+def test_read_returns_auto_filled_and_names_them_as_filled_automatically():
+    auto_filled = [
+        {"key": "barcode", "label": "الباركود"},
+        {"key": "brand"},
+        "not-a-dict",
+    ]
+    client = _RecordingClient(
+        responses=[
+            {
+                "success": True,
+                "data": {
+                    "category": "SHOES",
+                    "productTypes": ["SHOES"],
+                    "fields": [
+                        {"key": "color", "label": "اللون", "type": "select", "required": True}
+                    ],
+                    "autoFilled": auto_filled,
+                },
+            }
+        ]
+    )
+    with _patched(client):
+        result = _run(
+            channel_template_read(
+                ChannelTemplateReadInput(template_id="tpl_1", company_id="comp_1")
+            )
+        )
+    assert result["autoFilled"] == auto_filled
+    formatted = channel_template_read_tool.format_result(result)
+    assert (
+        "- مطلوبة وبتتملي تلقائي من بيانات المنتج والمسودة (ما تسألش عنها كحقول): الباركود، brand"
+        in formatted
+    )
+    assert "not-a-dict" not in formatted
+    assert formatted.count("مطلوبة وبتتملي تلقائي") == 1
+
+
+def test_read_without_auto_filled_still_works_for_older_backend():
+    client = _RecordingClient(
+        responses=[
+            {
+                "success": True,
+                "data": {
+                    "category": "SHOES",
+                    "productTypes": ["SHOES"],
+                    "fields": [
+                        {"key": "color", "label": "اللون", "type": "select", "required": True}
+                    ],
+                },
+            },
+            {"success": True, "data": {"category": "SHOES", "fields": []}},
+        ]
+    )
+    with _patched(client):
+        result = _run(
+            channel_template_read(
+                ChannelTemplateReadInput(template_id="tpl_1", company_id="comp_1")
+            )
+        )
+        empty_result = _run(
+            channel_template_read(
+                ChannelTemplateReadInput(template_id="tpl_1", company_id="comp_1")
+            )
+        )
+    assert result["autoFilled"] == []
+    formatted = channel_template_read_tool.format_result(result)
+    assert "color" in formatted
+    assert "مطلوبة وبتتملي تلقائي" not in formatted
+    empty_formatted = channel_template_read_tool.format_result(empty_result)
+    assert "مفيش حقول مطلوبة للتصنيف ده." in empty_formatted
+    assert "مفيش حقول تانية محتاجة إجابة." not in empty_formatted
+
+
+def test_read_empty_fields_with_auto_filled_replaces_the_no_fields_line():
+    client = _RecordingClient(
+        responses=[
+            {
+                "success": True,
+                "data": {
+                    "category": "SHOES",
+                    "productTypes": ["SHOES"],
+                    "fields": [],
+                    "autoFilled": [{"key": "barcode", "label": "الباركود"}],
+                },
+            }
+        ]
+    )
+    with _patched(client):
+        result = _run(
+            channel_template_read(
+                ChannelTemplateReadInput(template_id="tpl_1", company_id="comp_1")
+            )
+        )
+    formatted = channel_template_read_tool.format_result(result)
+    assert "مفيش حقول مطلوبة للتصنيف ده." not in formatted
+    assert "- مفيش حقول تانية محتاجة إجابة." in formatted
+    assert (
+        "- مطلوبة وبتتملي تلقائي من بيانات المنتج والمسودة (ما تسألش عنها كحقول): الباركود"
+        in formatted
+    )
+
+
 def test_export_returns_link_skipped_reasons_and_never_claims_published():
     payload = {
         "url": "https://files.maxp.online/templates/tpl_1.xlsx",

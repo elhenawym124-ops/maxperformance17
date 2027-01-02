@@ -273,7 +273,7 @@ async function listTemplates(companyId, { country } = {}, prismaArg) {
   return { templates };
 }
 
-function buildTemplateFields(parsed) {
+function buildTemplateFieldList(parsed) {
   const groups = new Map();
   for (const col of parsed.columns) {
     const info = parseColumnKey(col.key, parsed.languageTag);
@@ -326,15 +326,25 @@ function buildTemplateFields(parsed) {
     if (unitOptions.length) field.unitOptions = unitOptions.slice(0, MAX_OPTIONS);
     fields.push(field);
   }
-  return rules.sortRequiredFirst(rules.filterAttributeFields(fields, EXTRA_EXCLUDED_FIELDS));
+  return fields;
+}
+
+function buildTemplateFields(parsed) {
+  return rules.sortRequiredFirst(rules.filterAttributeFields(buildTemplateFieldList(parsed), EXTRA_EXCLUDED_FIELDS));
 }
 
 async function getTemplateFields(companyId, id, prismaArg) {
   const { parsed } = await loadTemplate(companyId, id, prismaArg);
+  const fields = buildTemplateFields(parsed);
+  const keptKeys = new Set(fields.map((field) => field.key));
+  const autoFilled = buildTemplateFieldList(parsed)
+    .filter((field) => field.required && !field.key.endsWith('_unit') && !keptKeys.has(field.key))
+    .map(({ key, label }) => ({ key, label }));
   return {
     category: parsed.productTypes?.[0] || 'amazon',
     productTypes: parsed.productTypes || [],
-    fields: buildTemplateFields(parsed),
+    fields,
+    autoFilled,
   };
 }
 
