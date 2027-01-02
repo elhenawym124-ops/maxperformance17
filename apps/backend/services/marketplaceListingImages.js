@@ -253,4 +253,4 @@ async function inspectImages({ images, platform } = {}) {
   return out;
 }
 
-module.exports = { inspectImages };
+module.exports = { inspectImages, fetchImage };

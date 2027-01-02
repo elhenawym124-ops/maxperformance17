@@ -919,6 +919,7 @@ async def _execute_one_tool(ctx: PipelineContext, registry: Any, tc: dict) -> di
             "store_design_restore",
             "channel_listing_publish",
             "channel_listing_offer_update",
+            "channel_listing_image_use",
             "desktop_browser_act",
         ):
             try:

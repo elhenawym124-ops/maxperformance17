@@ -30,6 +30,8 @@ CHANNEL_TOOLS = (
     "channel_listing_draft_delete",
     "channel_listing_publish",
     "channel_listing_offer_update",
+    "channel_listing_image_isolate",
+    "channel_listing_image_use",
 )
 READ_TOOLS = (
     "channel_products_check",
@@ -42,8 +44,9 @@ DIRECT_WRITE_TOOLS = (
     "channel_listing_draft_delete",
     "channel_listing_validate",
     "channel_listing_status_refresh",
+    "channel_listing_image_isolate",
 )
-APPROVAL_WRITE_TOOLS = ("channel_listing_publish", "channel_listing_offer_update")
+APPROVAL_WRITE_TOOLS = ("channel_listing_publish", "channel_listing_offer_update", "channel_listing_image_use")
 
 
 def _manifest() -> dict:
@@ -139,6 +142,7 @@ def test_chat_prevalidation_lists_publish_with_store_design_publish():
     window = text[max(0, index - 1000) : index + 200]
     assert '"store_design_publish"' in window
     assert '"channel_listing_offer_update"' in window
+    assert '"channel_listing_image_use"' in window
     assert "if func_name in (" in window
 
 
@@ -162,8 +166,8 @@ def test_budget_model_policy_and_skill_wiring():
     skill = _skill()
     assert set(skill["allowedTools"]) == {*CHANNEL_TOOLS, "read_skill_resource"}
     assert skill["requiresHumanApproval"] is True
-    assert skill["version"] == "1.2.0"
-    assert skill["maxToolCount"] == 11
+    assert skill["version"] == "1.3.0"
+    assert skill["maxToolCount"] == 13
     assert manifest["version"] == "1.1.0"
     assert "appSlug" not in skill
     skill_md = (SKILLS_DIR / "channel-listing" / "SKILL.md").read_text(encoding="utf-8")
@@ -228,8 +232,11 @@ def test_marketplace_catalog_entry_matches_contract():
     approvals = (backend / "utils" / "agentApprovalText.js").read_text(encoding="utf-8")
     assert TOOL_FACTS["channel_listing_publish"].label == "نشر المنتج على منصة البيع"
     assert TOOL_FACTS["channel_listing_offer_update"].label == "تحديث السعر والمخزون على منصة البيع"
+    assert TOOL_FACTS["channel_listing_image_isolate"].label == "عزل خلفية صورة المنتج"
+    assert TOOL_FACTS["channel_listing_image_use"].label == "استخدام الصورة المعزولة في الإعلان"
     assert "actionType === 'channel_listing_publish'" in approvals
     assert "actionType === 'channel_listing_offer_update'" in approvals
+    assert "actionType === 'channel_listing_image_use'" in approvals
 
 
 def test_policy_files_reach_the_agent_in_chat():

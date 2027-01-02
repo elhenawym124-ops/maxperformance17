@@ -11,6 +11,14 @@ const { pickDraftFields } = require('./marketplaceListingDraft');
 const { openPlatformSession } = require('./marketplaceListingSession');
 const listingImages = require('./marketplaceListingImages');
 const {
+  applyIsolatedImage,
+  assertNotPublishing,
+  isStalePublishing,
+  listingNotFound,
+  draftChanged,
+  nowIso,
+} = require('./marketplaceListingIsolation');
+const {
   listingError,
   invalidInput,
   assertPlatformCountry,
@@ -24,31 +32,6 @@ const ADAPTERS = {
 };
 
 const MAX_OPTIONS = 60;
-const PUBLISHING_STALE_MS = 5 * 60 * 1000;
-
-function draftChanged() {
-  return listingError('DRAFT_CHANGED', 409, 'تم تعديل المسودة بعد القراءة. أعد تحميل الإعلان وحاول مرة أخرى');
-}
-
-function listingNotFound() {
-  return listingError('LISTING_NOT_FOUND', 404, 'الإعلان غير موجود');
-}
-
-function nowIso() {
-  return new Date().toISOString();
-}
-
-function assertNotPublishing(listing) {
-  if (listing?.status === 'PUBLISHING' && !isStalePublishing(listing)) {
-    throw listingError('PUBLISH_IN_PROGRESS', 409, 'الإعلان قيد النشر حاليًا');
-  }
-}
-
-function isStalePublishing(listing) {
-  const time = Date.parse(listing?.publishingStartedAt || listing?.updatedAt || '');
-  if (!Number.isFinite(time)) return true;
-  return Date.now() - time > PUBLISHING_STALE_MS;
-}
 
 function mergeWarnings(existing, extra) {
   const out = Array.isArray(existing) ? [...existing] : [];
@@ -83,7 +66,8 @@ async function loadFields(listing, ctx, { bestEffort = false } = {}) {
 }
 
 async function compileListing({ listing, ctx, fields }) {
-  const images = resolveImages(ctx.product, ctx.variant).filter(rules.isValidPublicHttpsImage);
+  const baseImages = resolveImages(ctx.product, ctx.variant).filter(rules.isValidPublicHttpsImage);
+  const images = applyIsolatedImage(baseImages, listing.isolatedImage);
   const result = rules.validateListing({
     listing,
     product: ctx.product,

@@ -87,6 +87,8 @@
   "channel_category_search": "البحث في تصنيفات منصة البيع",
   "channel_listing_draft_delete": "حذف مسودة الإعلان",
   "channel_listing_draft_save": "حفظ مسودة الإعلان",
+  "channel_listing_image_isolate": "عزل خلفية صورة المنتج",
+  "channel_listing_image_use": "استخدام الصورة المعزولة في الإعلان",
   "channel_listing_offer_update": "تحديث السعر والمخزون على منصة البيع",
   "channel_listing_publish": "نشر المنتج على منصة البيع",
   "channel_listing_read": "قراءة إعلان على منصة البيع",

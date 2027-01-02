@@ -19,7 +19,7 @@ function summarizeApprovalArgs(actionType, args = {}) {
   if (actionType === 'store_design_publish' || actionType === 'store_design_restore') {
     return String(args.summary || '').trim().slice(0, 300);
   }
-  if (actionType === 'channel_listing_publish' || actionType === 'channel_listing_offer_update' || actionType === 'agent_spawn') {
+  if (actionType === 'channel_listing_publish' || actionType === 'channel_listing_image_use' || actionType === 'channel_listing_offer_update' || actionType === 'agent_spawn') {
     return String(args.summary || '').trim().slice(0, 300);
   }
   if (actionType === 'product_create') return args.name ? `«${args.name}»` : '';

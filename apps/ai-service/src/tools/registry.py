@@ -301,6 +301,8 @@ channel_listing_status_refresh_tool = _registry.resolve("channel_listing_status_
 channel_listing_draft_delete_tool = _registry.resolve("channel_listing_draft_delete")
 channel_listing_publish_tool = _registry.resolve("channel_listing_publish")
 channel_listing_offer_update_tool = _registry.resolve("channel_listing_offer_update")
+channel_listing_image_isolate_tool = _registry.resolve("channel_listing_image_isolate")
+channel_listing_image_use_tool = _registry.resolve("channel_listing_image_use")
 
 # Backward-compatible re-exports of Input models from definitions modules.
 from src.tools.definitions.web import (  # noqa: E402 F401
