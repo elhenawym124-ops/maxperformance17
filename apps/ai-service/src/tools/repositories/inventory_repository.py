@@ -1,10 +1,29 @@
 from __future__ import annotations
 
+import re
 from typing import Any
 
 from sqlalchemy import text
 
 from src.tools.repositories.base import BaseRepository
+
+_VARIANT_SEP_RE = re.compile(r"[\s/\-–—|,]+")
+
+
+def _normalize_variant_token(value: str) -> str:
+    return _VARIANT_SEP_RE.sub(" ", str(value or "").strip().lower()).strip()
+
+
+def _infer_variant_format(variants: list[dict[str, Any]]) -> str:
+    names = [str(v.get("name") or "").strip() for v in variants if str(v.get("name") or "").strip()]
+    if not names:
+        return "اسم المتغير أو الـ SKU"
+    sample = names[0]
+    if " - " in sample:
+        return f"اللون - المقاس (مثال: {sample})"
+    if " / " in sample:
+        return f"اللون / المقاس (مثال: {sample})"
+    return f"اسم المتغير المطابق للكتالوج (مثال: {sample})"
 
 
 class InventoryRepository(BaseRepository):
@@ -106,16 +125,86 @@ class InventoryRepository(BaseRepository):
         )
 
         if touch_variants:
-            for v in variants:
+            if target_variant:
+                norm_target = _normalize_variant_token(target_variant)
+                exact_matches = [
+                    v for v in variants
+                    if (
+                        target_variant == str(v.get("name") or "").strip().lower()
+                        or target_variant == str(v.get("sku") or "").strip().lower()
+                        or (
+                            norm_target
+                            and (
+                                norm_target == _normalize_variant_token(str(v.get("name") or ""))
+                                or norm_target == _normalize_variant_token(str(v.get("sku") or ""))
+                            )
+                        )
+                    )
+                ]
+                if exact_matches:
+                    matched_variants = exact_matches
+                else:
+                    matched_variants = [
+                        v for v in variants
+                        if (
+                            target_variant in str(v.get("name") or "").lower()
+                            or target_variant in str(v.get("sku") or "").lower()
+                        )
+                    ]
+
+                valid_variants_payload = [
+                    {
+                        "name": str(v.get("name") or ""),
+                        "sku": v.get("sku"),
+                        "stock": int(v.get("stock") or 0),
+                    }
+                    for v in variants
+                ]
+                fmt_hint = _infer_variant_format(variants)
+
+                if not matched_variants:
+                    preview_names = "، ".join(v["name"] for v in valid_variants_payload[:20] if v["name"])
+                    return {
+                        "success": False,
+                        "code": "VARIANT_NOT_FOUND",
+                        "error": (
+                            f"لم يتم العثور على متغير مطابق لـ '{variant_name_or_sku}' في المنتج '{prod.name}'. "
+                            f"الصيغة المعتمدة: {fmt_hint}. المتغيرات المتاحة: {preview_names}"
+                        ),
+                        "valid_variants": valid_variants_payload,
+                        "variant_name_format": fmt_hint,
+                    }
+
+                if len(matched_variants) > 1 and not apply_to_all_variants:
+                    matched_payload = [
+                        {
+                            "id": v["id"],
+                            "name": str(v.get("name") or ""),
+                            "sku": v.get("sku"),
+                            "stock": int(v.get("stock") or 0),
+                        }
+                        for v in matched_variants
+                    ]
+                    sample_name = matched_payload[0]["name"]
+                    return {
+                        "success": False,
+                        "code": "AMBIGUOUS_VARIANT",
+                        "error": (
+                            f"القيمة '{variant_name_or_sku}' تطابق {len(matched_payload)} متغيرات في المنتج '{prod.name}'. "
+                            f"حدد اسم المتغير بالكامل (مثل: '{sample_name}') لتعديل متغير واحد، "
+                            f"أو مرّر apply_to_all_variants=true إذا كنت تقصد تعديل جميع المتغيرات المطابقة."
+                        ),
+                        "matched_count": len(matched_payload),
+                        "matched_variants": matched_payload,
+                        "valid_variants": valid_variants_payload,
+                        "variant_name_format": fmt_hint,
+                    }
+            else:
+                matched_variants = list(variants)
+
+            for v in matched_variants:
                 v_name = str(v.get("name") or "")
                 v_sku = str(v.get("sku") or "")
-                if target_variant and not (
-                    target_variant == v_name.lower()
-                    or target_variant == v_sku.lower()
-                    or target_variant in v_name.lower()
-                    or target_variant in v_sku.lower()
-                ):
-                    continue
                 old_s = int(v.get("stock") or 0)
                 if min_stock is not None:
                     new_s = max(old_s, max(0, int(min_stock)))
@@ -137,12 +226,6 @@ class InventoryRepository(BaseRepository):
                     "oldStock": old_s,
                     "newStock": new_s,
                 })
-
-            if target_variant and not updated_variants:
-                return {
-                    "success": False,
-                    "error": f"لم يتم العثور على متغير مطابق لـ '{variant_name_or_sku}' في المنتج '{prod.name}'",
-                }
 
             sum_row = await self._session.execute(text("""
                 SELECT COALESCE(SUM(stock), 0)::int AS total_stock

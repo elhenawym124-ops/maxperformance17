@@ -25,8 +25,21 @@ class InventoryAdjustInput(BaseModel):
     quantity_delta: int | None = Field(default=None, description="Relative quantity change (positive to add, negative to remove)")
     set_stock: int | None = Field(default=None, description="Exact stock quantity to set (instead of delta)")
     min_stock: int | None = Field(default=None, description="Ensure stock is at least this minimum quantity (e.g. 100 for every size)")
-    variant_name_or_sku: str | None = Field(default=None, description="Optional specific variant name or SKU (e.g. 'أسود / 38' or '40')")
-    apply_to_all_variants: bool = Field(default=False, description="Apply adjustment to all active variants of the product and sync total stock")
+    variant_name_or_sku: str | None = Field(
+        default=None,
+        description=(
+            "Optional specific variant full name or SKU (typically 'اللون - المقاس', e.g. 'أسود طويل - 39'). "
+            "Passing a partial token like a size alone ('39') that matches multiple variants is refused unless "
+            "apply_to_all_variants=True; errors return valid_variants and variant_name_format."
+        ),
+    )
+    apply_to_all_variants: bool = Field(
+        default=False,
+        description=(
+            "Apply adjustment to all active variants of the product (or all variants matching a partial "
+            "variant_name_or_sku filter like size '39') and sync total stock."
+        ),
+    )
     reason: str | None = Field(default=None, description="Reason for adjustment")
     company_id: str | None = Field(default=None, description="Tenant ID (auto-injected)")
 
@@ -242,7 +255,11 @@ inventory_check_tool = FunctionTool(
 
 inventory_adjust_tool = FunctionTool(
     name="inventory_adjust",
-    description="Propose adjusting inventory quantity. REQUIRES MERCHANT APPROVAL.",
+    description=(
+        "Propose adjusting product or variant inventory quantity. REQUIRES MERCHANT APPROVAL. "
+        "Use full variant name (usually 'اللون - المقاس', e.g. 'أسود طويل - 39') or exact SKU; "
+        "ambiguous partial filters (e.g. size alone) require apply_to_all_variants=True."
+    ),
     func=inventory_adjust,
     input_model=InventoryAdjustInput,
     facts=ToolFacts("تعديل المخزون", "approval"),
