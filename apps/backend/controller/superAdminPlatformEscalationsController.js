@@ -1,4 +1,6 @@
 const aiServiceAdminClient = require('../services/aiServiceAdminClient');
+const agentStudioSessionService = require('../services/agentStudioSessionService');
+const socketService = require('../services/socketService');
 const { getSharedPrismaClient } = require('../services/sharedDatabase');
 
 async function enrichWithCompanyNames(items = []) {
@@ -183,10 +185,173 @@ async function streamEscalations(req, res) {
   }
 }
 
+async function sendProactiveAgentMessage(req, res) {
+  try {
+    const agentId = String(req.params?.agentId || '').trim();
+    const companyId = String(req.body?.companyId || '').trim();
+    const message = String(req.body?.message || '').trim();
+    const requestedSessionId = String(req.body?.sessionId || '').trim();
+    const requestedMessageId = String(req.body?.messageId || '').trim();
+    const notifyOwner = req.body?.notifyOwner !== false;
+    const markEscalationsNotified = req.body?.markEscalationsNotified === true;
+    const rawTitle = String(req.body?.title || '').trim();
+
+    if (!agentId) {
+      return res.status(400).json({ success: false, error: 'agentId is required' });
+    }
+    if (!companyId) {
+      return res.status(400).json({ success: false, error: 'companyId is required' });
+    }
+    if (!message || message.length > 8000) {
+      return res.status(400).json({ success: false, error: 'message is required (max 8000 chars)' });
+    }
+
+    const prisma = getSharedPrismaClient();
+    const company = await prisma.company.findUnique({
+      where: { id: companyId },
+      select: { id: true, name: true },
+    });
+    if (!company) {
+      return res.status(404).json({ success: false, error: 'Company not found' });
+    }
+
+    const domain = `agent-profile:${agentId}`;
+    let sessionId = requestedSessionId;
+    let targetUserId = null;
+
+    if (sessionId) {
+      const check = await agentStudioSessionService.getSessionWithSecurityCheck(companyId, sessionId, domain);
+      if (check.status === 'FORBIDDEN') {
+        return res.status(403).json({ success: false, error: 'Session belongs to another company' });
+      }
+      if (check.status !== 'OK' || !check.session) {
+        return res.status(404).json({ success: false, error: 'Agent chat session not found' });
+      }
+      targetUserId = check.session.userId || null;
+    } else {
+      const existing = await agentStudioSessionService.listSessions(companyId, domain, 1);
+      if (Array.isArray(existing) && existing.length > 0) {
+        sessionId = existing[0].id;
+        targetUserId = existing[0].userId || null;
+      } else {
+        const owner = await prisma.user.findFirst({
+          where: { companyId, role: { in: ['OWNER', 'COMPANY_ADMIN', 'ADMIN'] } },
+          orderBy: { createdAt: 'asc' },
+          select: { id: true, firstName: true, lastName: true },
+        });
+        targetUserId = owner?.id || null;
+        sessionId = `agentchat_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
+        const managerName = [owner?.firstName, owner?.lastName].filter(Boolean).join(' ').trim() || undefined;
+        await agentStudioSessionService.saveSession(companyId, targetUserId, domain, {
+          id: sessionId,
+          title: (rawTitle || 'تحديث من الوكيل').slice(0, 80),
+          context: { agentId, mode: 'manager', ...(managerName ? { managerName } : {}) },
+        });
+      }
+    }
+
+    if (!targetUserId) {
+      const owner = await prisma.user.findFirst({
+        where: { companyId, role: { in: ['OWNER', 'COMPANY_ADMIN', 'ADMIN'] } },
+        orderBy: { createdAt: 'asc' },
+        select: { id: true },
+      });
+      targetUserId = owner?.id || null;
+    }
+
+    const messageId = requestedMessageId || `msg_proactive_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
+    await agentStudioSessionService.appendMessage(
+      companyId,
+      sessionId,
+      { id: messageId, sender: 'agent', text: message },
+      domain,
+    );
+
+    let escalationsMarked = 0;
+    if (markEscalationsNotified && typeof prisma.$executeRawUnsafe === 'function') {
+      try {
+        escalationsMarked = Number(
+          await prisma.$executeRawUnsafe(
+            `UPDATE ai.platform_escalations
+             SET notified_merchant_at = NOW(), updated_at = NOW()
+             WHERE company_id = $1
+               AND (thread_id = $2 OR agent_id = $3)
+               AND status IN ('answered', 'confirmed_for_devs', 'shipped')
+               AND notified_merchant_at IS NULL`,
+            companyId,
+            sessionId,
+            agentId,
+          ),
+        ) || 0;
+      } catch (escErr) {
+        console.warn('[PROACTIVE-AGENT-MSG] markEscalationsNotified warning:', escErr.message);
+      }
+    }
+
+    let notificationId = null;
+    const chatUrl = `/admin/agent-profiles?agent=${encodeURIComponent(agentId)}&chat=${encodeURIComponent(sessionId)}`;
+    if (notifyOwner && prisma.notification && typeof prisma.notification.create === 'function') {
+      try {
+        const notifTitle = (rawTitle || 'رسالة جديدة من وكيلك الذكي').slice(0, 140);
+        const notifBody = message.replace(/\s+/g, ' ').trim().slice(0, 220);
+        const notif = await prisma.notification.create({
+          data: {
+            companyId,
+            userId: targetUserId,
+            type: 'AGENT_PROACTIVE_MESSAGE',
+            title: notifTitle,
+            message: notifBody,
+            data: { url: chatUrl, agentId, sessionId, messageId, source: 'agent_proactive_message' },
+            isRead: false,
+          },
+        });
+        notificationId = notif?.id || null;
+
+        const io = typeof socketService?.getIO === 'function' ? socketService.getIO() : null;
+        if (io && targetUserId) {
+          io.to(`user_${targetUserId}`).emit('notification:new', {
+            id: notificationId,
+            type: 'AGENT_PROACTIVE_MESSAGE',
+            title: notifTitle,
+            message: notifBody,
+            data: { url: chatUrl, agentId, sessionId, messageId },
+            isRead: false,
+            createdAt: notif?.createdAt || new Date().toISOString(),
+          });
+        }
+      } catch (notifErr) {
+        console.warn('[PROACTIVE-AGENT-MSG] notification warning:', notifErr.message);
+      }
+    }
+
+    return res.json({
+      success: true,
+      data: {
+        companyId,
+        companyName: company.name,
+        agentId,
+        sessionId,
+        messageId,
+        targetUserId,
+        notificationId,
+        escalationsMarked,
+        chatUrl,
+      },
+    });
+  } catch (err) {
+    console.error('[PROACTIVE-AGENT-MSG] sendProactiveAgentMessage error:', err.message);
+    return res.status(err.statusCode || 500).json({
+      success: false,
+      error: err.message || 'تعذر إرسال رسالة الوكيل الاستباقية',
+    });
+  }
+}
+
 module.exports = {
   listEscalations,
   getEscalationById,
   triageEscalation,
   decideEscalation,
   streamEscalations,
+  sendProactiveAgentMessage,
 };

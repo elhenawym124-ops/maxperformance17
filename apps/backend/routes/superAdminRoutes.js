@@ -1828,6 +1828,7 @@ const superAdminPlatformEscalationsController = require('../controller/superAdmi
 router.get('/ai/platform-escalations', checkPermission('canViewReports'), superAdminPlatformEscalationsController.listEscalations);
 router.post('/ai/platform-escalations/:id/triage', checkPermission('canManageSettings'), superAdminPlatformEscalationsController.triageEscalation);
 router.patch('/ai/platform-escalations/:id', checkPermission('canManageSettings'), superAdminPlatformEscalationsController.decideEscalation);
+router.post('/ai/agents/:agentId/proactive-message', checkPermission('canManageSettings'), superAdminPlatformEscalationsController.sendProactiveAgentMessage);
 
 // 💳 Billing Activity & Support Tickets (SuperAdmin Platform Management)
 const { getAllTickets } = require("../controller/supportTicketController");
