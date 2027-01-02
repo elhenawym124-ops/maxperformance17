@@ -20,6 +20,33 @@ from src.pipeline.context import PipelineContext
 
 logger = structlog.get_logger(__name__)
 
+_FEMALE_ARABIC_AGENT_NAMES = frozenset({
+    "مها", "سارة", "ساره", "ريم", "ليلى", "ليلي", "تالا", "مروة", "مروه",
+    "ندى", "ندي", "نور", "دينا", "هبة", "هبه", "سلمى", "سلمي", "ياسمين",
+    "أميرة", "اميرة", "اميره", "أميره", "منى", "مني", "آية", "اية", "ايه",
+    "فاطمة", "فاطمه", "مريم", "نورا", "هدى", "هدي", "يمنى", "شهد", "ملك",
+    "لينا", "جنى", "رنا", "مي", "نهى", "شروق", "إيمان", "ايمان", "خلود",
+    "أمل", "امل", "سمر", "داليا", "عبير", "نورهان", "بسنت", "يارا", "دانا",
+    "حبيبة", "حبيبه", "رحمة", "رحمه", "إسراء", "اسراء", "آلاء", "الاء",
+})
+
+
+def _arabic_gender_guidance(agent_name: Any) -> str:
+    """Align Arabic self-reference gender with female agent names even when a role template is masculine."""
+    raw = str(agent_name or "").strip()
+    if not raw:
+        return ""
+    first_token = re.split(r"[\s\-—–|()]+", raw, maxsplit=1)[0].strip()
+    if first_token in _FEMALE_ARABIC_AGENT_NAMES:
+        return (
+            f"<voice_gender>\n"
+            f"اسمك «{first_token}» (اسم مؤنث) — تحدثي عن نفسك دائماً بصيغة المؤنث العربية "
+            f"(مثل: «أنا جاهزة»، «مش قادرة»، «أكون جاهزة»، «مستنية»، «فحصتلك») "
+            f"حتى لو وردت صيغ مذكر عامة في القالب.\n"
+            f"</voice_gender>"
+        )
+    return ""
+
 
 def _content_text(content: Any) -> str:
     """Extract the text part of a message whose content may be multimodal parts."""
@@ -616,6 +643,9 @@ class ContextAssembler:
             _db_rules = (getattr(_agent, "_db_rules", "") or "").strip()
             if _db_rules:
                 base_prompt += f"\n\n<rules>\n{_db_rules}\n</rules>"
+            _voice_gender = _arabic_gender_guidance(getattr(_agent, "name", None))
+            if _voice_gender:
+                base_prompt += f"\n\n{_voice_gender}"
 
         # Mandatory Data Authority Hierarchy & Transaction Numeric Grounding
         base_prompt += """

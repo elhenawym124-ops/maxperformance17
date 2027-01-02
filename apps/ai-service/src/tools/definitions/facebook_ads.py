@@ -98,8 +98,8 @@ class AdAngleDraft(BaseModel):
     budget_amount: float = Field(default=200.0, description="Daily budget in account currency (EGP accounts need at least 200)")
     target_country: str = Field(default="EG", description="Target country code (e.g. EG, SA, AE, LY)")
     target_genders: str | None = Field(default="ALL", description="ALL, WOMEN, or MEN")
-    age_min: int = Field(default=18, description="Minimum age")
-    age_max: int = Field(default=45, description="Maximum age")
+    age_min: int = Field(default=18, description="Minimum target age (MUST match the age range promised in adset_name and reply, e.g. 25 for 25-55)")
+    age_max: int = Field(default=45, description="Maximum target age (MUST match the age range promised in adset_name and reply, e.g. 55 for 25-55)")
     image_url: str | None = Field(default=None, description="Image creative URL (supports https://..., /uploads/... persisted chat image paths, or data:image/...)")
     video_url: str | None = Field(default=None, description="Optional video creative URL (uses SINGLE_VIDEO creativeType)")
     video_id: str | None = Field(default=None, description="Optional Meta Video ID if already uploaded (uses SINGLE_VIDEO creativeType)")
@@ -129,8 +129,8 @@ class FacebookAdSearchTargetingInput(BaseModel):
 
 
 class FacebookAdCreateFullDraftInput(BaseModel):
-    product_id: str | None = Field(default=None, description="ID of the product being advertised (optional when boosting an existing page post with post_id)")
-    product_url: str | None = Field(default=None, description="Landing page or product URL (optional when boosting an existing page post with post_id)")
+    product_id: str | None = Field(default=None, description="ID of the product being advertised (optional for messaging/service campaigns or when boosting an existing page post with post_id)")
+    product_url: str | None = Field(default=None, description="Landing page or product URL (optional for messaging/service campaigns or when boosting an existing page post with post_id)")
     angles: list[AdAngleDraft] = Field(description="List of ad draft angles. If the merchant requested 1 angle, pass ONLY 1 angle. Otherwise pass 1 to 3 angles as needed.")
     publish_now: bool = Field(default=False, description="If True, directly publish the ad to Meta Ads Manager immediately instead of only saving a draft.")
     objective: Literal["OUTCOME_SALES", "OUTCOME_ENGAGEMENT", "MESSAGES", "OUTCOME_TRAFFIC", "OUTCOME_LEADS", "OUTCOME_AWARENESS"] | None = Field(default=None, description="Optional campaign objective (defaults to OUTCOME_SALES; use MESSAGES or OUTCOME_ENGAGEMENT for Messenger/Instagram Direct campaigns)")
@@ -495,30 +495,87 @@ async def facebook_ad_create_full_draft(input_data: FacebookAdCreateFullDraftInp
                         dom = fp.get("customDomain") or (f"{fp.get('companySlug')}.maxp.online" if fp.get("companySlug") else "store.maxp.online")
                         resolved_product_url = f"https://{dom}/product/{fp.get('slug') or resolved_product_id}"
 
+        _messaging_ctas = {
+            "MESSAGE_PAGE",
+            "SEND_MESSAGE",
+            "WHATSAPP_MESSAGE",
+            "SEND_WHATSAPP_MESSAGE",
+            "INSTAGRAM_MESSAGE",
+        }
+        _non_product_objectives = {
+            "OUTCOME_ENGAGEMENT",
+            "MESSAGES",
+            "OUTCOME_LEADS",
+            "LEAD_GENERATION",
+            "OUTCOME_AWARENESS",
+            "OUTCOME_TRAFFIC",
+        }
+
+        def _resolve_angle_delivery(ang: Any) -> tuple[str, list[str], bool]:
+            raw_obj = getattr(ang, "objective", None) or getattr(input_data, "objective", None)
+            chans = _normalize_messaging_channels(
+                getattr(ang, "messaging_channels", None) or getattr(input_data, "messaging_channels", None)
+            )
+            cta_upper = str(getattr(ang, "call_to_action", None) or "").strip().upper()
+            if raw_obj is None and (cta_upper in _messaging_ctas or chans):
+                obj = "OUTCOME_ENGAGEMENT"
+                if not chans:
+                    chans = ["WHATSAPP"] if "WHATSAPP" in cta_upper else ["MESSENGER", "INSTAGRAM_DIRECT"]
+            else:
+                obj = _normalize_ad_objective(raw_obj)
+                if str(raw_obj or "").strip().upper() == "MESSAGES" and not chans:
+                    chans = ["MESSENGER", "INSTAGRAM_DIRECT"]
+            is_conv = obj in ("OUTCOME_SALES", "OUTCOME_LEADS")
+            return obj, chans, is_conv
+
+        angle_deliveries = [_resolve_angle_delivery(a) for a in input_data.angles]
         has_existing_post_angle = any(
             bool(getattr(a, "post_id", None))
             or getattr(a, "creative_type", None) == "EXISTING_POST"
             for a in input_data.angles
         )
-        if not resolved_product_id and not resolved_product_url and not has_existing_post_angle:
+        has_non_product_campaign = any(
+            obj in _non_product_objectives or bool(chans)
+            for obj, chans, _ in angle_deliveries
+        )
+        if (
+            not resolved_product_id
+            and not resolved_product_url
+            and not has_existing_post_angle
+            and not has_non_product_campaign
+        ):
             return {
                 "success": False,
                 "error": "لم يتم تحديد المنتج المطلوب إنشاء المسودة له. يرجى تمرير معرف أو اسم المنتج صراحة لمنع ربط الإعلان بمنتج خاطئ.",
                 "action": "PRODUCT_REQUIRED"
             }
 
-        # Auto-resolve pixel if missing
+        # Auto-resolve pixel ONLY when a conversion angle actually needs one,
+        # and NEVER pull a disabled storefront pixel (isActive=false / facebookPixelEnabled=false).
+        any_conversion_angle = any(is_conv for _, _, is_conv in angle_deliveries)
         resolved_pixel_id = input_data.pixel_id
-        if not resolved_pixel_id:
+        if not resolved_pixel_id and any_conversion_angle:
             pix_res = await session.execute(
                 text(f"""
                     SELECT c."pixelId" FROM public.facebook_pixel_configs c
                     JOIN public.storefront_settings s ON s.id = c."storefrontSettingsId"
-                    WHERE s."companyId" = :cid AND c."pixelId" IS NOT NULL AND c."pixelId" != ''
+                    WHERE s."companyId" = :cid
+                      AND COALESCE(c."isActive", true) = true
+                      AND COALESCE(s."facebookPixelEnabled", true) = true
+                      AND c."pixelId" IS NOT NULL AND c."pixelId" != ''
                     UNION
-                    SELECT "facebookPixelId" AS "pixelId" FROM public.storefront_settings WHERE "companyId" = :cid AND "facebookPixelId" IS NOT NULL AND "facebookPixelId" != ''
+                    SELECT "facebookPixelId" AS "pixelId" FROM public.storefront_settings
+                    WHERE "companyId" = :cid
+                      AND COALESCE("facebookPixelEnabled", false) = true
+                      AND "facebookPixelId" IS NOT NULL AND "facebookPixelId" != ''
                     UNION
-                    SELECT c."pixelId" FROM public.facebook_campaigns c WHERE c."companyId" = :cid AND c."pixelId" IS NOT NULL AND c."pixelId" != ''{_NOT_ON_HIDDEN_ACCOUNT}
+                    SELECT c."pixelId" FROM public.facebook_campaigns c
+                    WHERE c."companyId" = :cid
+                      AND c."pixelId" IS NOT NULL AND c."pixelId" != ''{_NOT_ON_HIDDEN_ACCOUNT}
+                      AND NOT EXISTS (
+                        SELECT 1 FROM public.storefront_settings s
+                        WHERE s."companyId" = :cid AND s."facebookPixelEnabled" = false
+                      )
                     LIMIT 1
                 """),
                 {"cid": company_id}
@@ -558,7 +615,9 @@ async def facebook_ad_create_full_draft(input_data: FacebookAdCreateFullDraftInp
             if page_row and page_row.pageId:
                 resolved_page_id = str(page_row.pageId)
 
-        resolved_product_url = resolved_product_url or ("" if has_existing_post_angle else "https://store.maxp.online")
+        resolved_product_url = resolved_product_url or (
+            "" if (has_existing_post_angle or has_non_product_campaign) else "https://store.maxp.online"
+        )
 
         # Resolve product snapshot (title, price, mainImage)
         resolved_product_snapshot_str = None
@@ -653,14 +712,7 @@ async def facebook_ad_create_full_draft(input_data: FacebookAdCreateFullDraftInp
             else:
                 resolved_creative_type = "SINGLE_IMAGE"
 
-            raw_objective = getattr(angle, "objective", None) or getattr(input_data, "objective", None)
-            resolved_objective = _normalize_ad_objective(raw_objective)
-            resolved_channels = _normalize_messaging_channels(
-                getattr(angle, "messaging_channels", None) or getattr(input_data, "messaging_channels", None)
-            )
-            if str(raw_objective or "").strip().upper() == "MESSAGES" and not resolved_channels:
-                resolved_channels = ["MESSENGER", "INSTAGRAM_DIRECT"]
-            is_conversion_obj = resolved_objective in ("OUTCOME_SALES", "OUTCOME_LEADS")
+            resolved_objective, resolved_channels, is_conversion_obj = angle_deliveries[index - 1]
             resolved_opt_goal = (
                 getattr(angle, "optimization_goal", None)
                 or getattr(input_data, "optimization_goal", None)
@@ -4435,6 +4487,7 @@ class StorefrontPixelConfigureInput(BaseModel):
     track_add_to_cart: bool = Field(default=True, description="Track AddToCart events")
     track_initiate_checkout: bool = Field(default=True, description="Track InitiateCheckout events")
     track_purchase: bool = Field(default=True, description="Track Purchase events")
+    track_search: bool | None = Field(default=None, description="Track Search events (defaults to enable_pixel when omitted)")
     enable_capi: bool | None = Field(default=None, description="Optionally toggle Conversions API (CAPI)")
     verify_after_save: bool = Field(default=True, description="Verify pixel with Meta Graph API after saving")
     company_id: str | None = Field(default=None, description="Tenant ID (auto-injected)")
@@ -4573,16 +4626,19 @@ async def storefront_pixel_configure(input_data: StorefrontPixelConfigureInput) 
         None,
     )
 
+    effective_track_search = input_data.enable_pixel if input_data.track_search is None else input_data.track_search
+
     pixel_payload = {
         "pixelId": pixel_id,
         "pixelName": (input_data.pixel_name or (existing_match or {}).get("pixelName") or f"Meta Pixel {pixel_id}").strip(),
         "isActive": input_data.enable_pixel,
-        "isPrimary": input_data.set_primary,
-        "trackPageView": input_data.track_page_view,
-        "trackViewContent": input_data.track_view_content,
-        "trackAddToCart": input_data.track_add_to_cart,
-        "trackInitiateCheckout": input_data.track_initiate_checkout,
-        "trackPurchase": input_data.track_purchase,
+        "isPrimary": input_data.set_primary if input_data.enable_pixel else False,
+        "trackPageView": input_data.track_page_view if input_data.enable_pixel else False,
+        "trackViewContent": input_data.track_view_content if input_data.enable_pixel else False,
+        "trackAddToCart": input_data.track_add_to_cart if input_data.enable_pixel else False,
+        "trackInitiateCheckout": input_data.track_initiate_checkout if input_data.enable_pixel else False,
+        "trackPurchase": input_data.track_purchase if input_data.enable_pixel else False,
+        "trackSearch": effective_track_search if input_data.enable_pixel else False,
     }
 
     if existing_match and existing_match.get("id"):
@@ -4596,13 +4652,16 @@ async def storefront_pixel_configure(input_data: StorefrontPixelConfigureInput) 
 
     settings_payload: dict[str, Any] = {
         "facebookPixelEnabled": input_data.enable_pixel,
-        "pixelTrackPageView": input_data.track_page_view,
-        "pixelTrackViewContent": input_data.track_view_content,
-        "pixelTrackAddToCart": input_data.track_add_to_cart,
-        "pixelTrackInitiateCheckout": input_data.track_initiate_checkout,
-        "pixelTrackPurchase": input_data.track_purchase,
+        "pixelTrackPageView": pixel_payload["trackPageView"],
+        "pixelTrackViewContent": pixel_payload["trackViewContent"],
+        "pixelTrackAddToCart": pixel_payload["trackAddToCart"],
+        "pixelTrackInitiateCheckout": pixel_payload["trackInitiateCheckout"],
+        "pixelTrackPurchase": pixel_payload["trackPurchase"],
+        "pixelTrackSearch": pixel_payload["trackSearch"],
     }
-    if input_data.set_primary:
+    if not input_data.enable_pixel:
+        settings_payload["facebookPixelId"] = None
+    elif input_data.set_primary:
         settings_payload["facebookPixelId"] = pixel_id
     if input_data.enable_capi is not None:
         settings_payload["facebookConvApiEnabled"] = input_data.enable_capi
@@ -4610,7 +4669,7 @@ async def storefront_pixel_configure(input_data: StorefrontPixelConfigureInput) 
     await backend.update_storefront_settings(company_id, settings_payload)
 
     verify_res = None
-    if input_data.verify_after_save:
+    if input_data.verify_after_save and input_data.enable_pixel:
         try:
             verify_res = await backend.test_storefront_pixel(company_id, pixel_record_id or None)
         except Exception as exc:

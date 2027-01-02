@@ -228,3 +228,53 @@ class ApprovalRepository:
         if approval:
             logger.info("approval status transitioned", draft_id=draft_id, from_status=current_status, to_status=next_status)
         return approval
+
+    async def supersede_pending_in_thread(
+        self,
+        *,
+        company_id: str,
+        thread_id: str,
+        action_type: str,
+    ) -> int:
+        """Mark older pending approvals of the same action_type in the same thread as superseded."""
+        try:
+            thread_uuid = uuid.UUID(str(thread_id))
+            t_stmt = select(Thread.id).where(
+                Thread.id == thread_uuid,
+                Thread.company_id == company_id,
+            )
+        except ValueError:
+            parts = str(thread_id).split(":", 2)
+            customer_id = parts[1] if len(parts) > 1 else ""
+            chan = parts[2] if len(parts) > 2 else "chat"
+            t_stmt = select(Thread.id).where(
+                Thread.company_id == company_id,
+                Thread.customer_id == customer_id,
+                Thread.channel == chan,
+            )
+        resolved_thread_uuid = (await self._session.execute(t_stmt)).scalar_one_or_none()
+        if not resolved_thread_uuid:
+            return 0
+
+        now = datetime.now(UTC)
+        stmt = (
+            update(Approval)
+            .where(
+                Approval.company_id == company_id,
+                Approval.thread_id == resolved_thread_uuid,
+                Approval.action_type == action_type,
+                Approval.status == "pending",
+            )
+            .values(status="superseded", decided_by="superseded_by_newer_draft", decided_at=now)
+            .returning(Approval.id)
+        )
+        rows = (await self._session.execute(stmt)).fetchall()
+        if rows:
+            await self._session.commit()
+            logger.info(
+                "superseded stale pending approvals",
+                company_id=company_id,
+                action_type=action_type,
+                count=len(rows),
+            )
+        return len(rows)

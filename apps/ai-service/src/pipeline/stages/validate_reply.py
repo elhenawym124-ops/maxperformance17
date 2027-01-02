@@ -173,44 +173,71 @@ async def _raw_llm_call_with_tools(ctx: PipelineContext, messages: list[dict[str
 
 _CJK_RE = re.compile(r"[\u3040-\u30ff\u3400-\u4dbf\u4e00-\u9fff\uf900-\ufaff]+")
 _ARABIC_RE = re.compile(r"[\u0621-\u064a]")
+# Corrupted glued Latin+Arabic tokens emitted by some models (e.g. "Bكسل", "Aleksية", "تAleksية"),
+# deliberately excluding valid Arabic prefixes (و/ب/ل/ف/ك) before Latin acronyms/brands like "وGPS" or "وYouTube".
+_GARBLED_MIX_RE = re.compile(
+    r"(?<![A-Za-z0-9_/:.-])(?:[A-Za-z]{1,2}[\u0621-\u064a]{2,}|[A-Za-z]{2,}[\u0621-\u064a]{1,}|[\u0621-\u064a]{1,}[A-Za-z]{2,}[\u0621-\u064a]+)"
+)
+_CODE_OR_URL_RE = re.compile(r"`[^`]*`|https?://\S+")
+
+
+def _line_has_garbled_arabic(line: str, known: str) -> bool:
+    if "\ufffd" in line:
+        return True
+    scrubbed = _CODE_OR_URL_RE.sub(" ", line)
+    for word in _CJK_RE.findall(scrubbed):
+        if word not in known:
+            return True
+    for tok in _GARBLED_MIX_RE.findall(scrubbed):
+        if tok not in known:
+            return True
+    return False
 
 
 async def _replace_stray_cjk(ctx: PipelineContext, reply: str) -> str:
-    """Some models drop a Chinese word into an Arabic sentence. Only those lines are rewritten."""
-    if not _CJK_RE.search(reply) or not _ARABIC_RE.search(reply):
+    """Some models drop CJK words, U+FFFD replacement chars, or glued Latin+Arabic glitches into Arabic lines. Rewrite only those lines."""
+    if not _ARABIC_RE.search(reply):
+        return reply
+    has_candidate = (
+        "\ufffd" in reply
+        or bool(_CJK_RE.search(reply))
+        or bool(_GARBLED_MIX_RE.search(_CODE_OR_URL_RE.sub(" ", reply)))
+    )
+    if not has_candidate:
         return reply
     known = f"{ctx.message}{json.dumps(ctx.tool_evidence, ensure_ascii=False, default=str)}"
 
-    def has_stray(line: str) -> bool:
-        return any(word not in known for word in _CJK_RE.findall(line))
-
     lines = reply.split("\n")
-    stray = [i for i, line in enumerate(lines) if has_stray(line)]
+    stray = [i for i, line in enumerate(lines) if _line_has_garbled_arabic(line, known)]
     if not stray:
         return reply
     fixed: list[str] = []
     try:
         fixed = (await _raw_llm_call(ctx, [
             {"role": "system", "content": (
-                "Each line below has Chinese or Japanese words by mistake. Return the same lines, in the same order and "
-                "language, with those words replaced by their meaning. Change nothing else and add nothing."
+                "Each line below contains corrupted characters, stray Chinese/Japanese words, or garbled Latin letters "
+                "glued inside an Arabic word by mistake. Return the same lines, in the same order and language, "
+                "fixing only those garbled words to clean Arabic. Change nothing else and add nothing."
             )},
             {"role": "user", "content": "\n".join(lines[i] for i in stray)},
         ])).strip().split("\n")
     except Exception as exc:
         logger.warning("stray_cjk_rewrite_failed", error=str(exc)[:200])
-    if len(fixed) != len(stray) or any(has_stray(line) for line in fixed):
-        fixed = [re.sub(r" {2,}", " ", _CJK_RE.sub("", lines[i])) for i in stray]
+    if len(fixed) != len(stray) or any(_line_has_garbled_arabic(line, known) for line in fixed):
+        fixed = [
+            re.sub(r" {2,}", " ", _CJK_RE.sub("", lines[i]).replace("\ufffd", ""))
+            for i in stray
+        ]
     for i, line in zip(stray, fixed):
         lines[i] = line
     return "\n".join(lines)
 
 
 def _strip_internal_tags(text: str) -> str:
-    """Strip model reasoning/protocol tags (`<thought>`, `<think>`, `<antThinking>`, `<function>`)."""
+    """Strip model reasoning/protocol tags (`<thought>`, `<think>`, `<antThinking>`, `<function>`) and stray U+FFFD chars."""
     if not text:
         return ""
-    cleaned = text
+    cleaned = text.replace("\ufffd", "")
     for pat in _THOUGHT_PATTERNS:
         cleaned = pat.sub("", cleaned)
     # Strip warning-prefixed internal scratchpad separated by `---` (language-agnostic).

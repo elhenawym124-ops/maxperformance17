@@ -49,23 +49,76 @@ function getPrisma() {
   return getSharedPrismaClient();
 }
 
-async function getOpenRouterKey() {
+async function getOpenRouterKeys() {
   const prisma = getPrisma();
   const rows = await prisma.$queryRawUnsafe(
-    `SELECT id, "apiKey", name FROM public.ai_keys WHERE provider = 'OPENROUTER' AND "isActive" = true ORDER BY priority ASC LIMIT 1`
+    `SELECT id, "apiKey", name, provider FROM public.ai_keys WHERE provider = 'OPENROUTER' AND "isActive" = true ORDER BY priority ASC`
   );
-  if (rows?.length) return { apiKey: rows[0].apiKey, keyId: rows[0].id, keyName: rows[0].name };
-  throw new Error("OPENROUTER_API_KEY not found in ai_keys table");
+  return (rows || []).map((r) => ({ apiKey: r.apiKey, keyId: r.id, keyName: r.name, provider: "OPENROUTER" }));
 }
 
-async function writeProviderLog({ companyId, keyId, keyName, action, status, latencyMs, model, message, cost }) {
+async function getDirectGeminiKeys() {
+  const prisma = getPrisma();
+  const rows = await prisma.$queryRawUnsafe(
+    `SELECT id, "apiKey", name, provider FROM public.ai_keys WHERE provider IN ('GOOGLE', 'GEMINI', 'GOOGLE_AI') AND "isActive" = true ORDER BY priority ASC`
+  );
+  return (rows || []).map((r) => ({ apiKey: r.apiKey, keyId: r.id, keyName: r.name, provider: r.provider || "GOOGLE" }));
+}
+
+function isFailoverableImageError(error) {
+  const status = error?.response?.status || 0;
+  if ([401, 402, 403, 429, 500, 502, 503, 504].includes(status)) return true;
+  const msg = String(error?.response?.data?.error?.message || error?.message || "").toLowerCase();
+  return /(balance|credit|quota|rate.?limit|insufficient|billing|payment|unauthorized|forbidden)/i.test(msg);
+}
+
+const DIRECT_GEMINI_IMAGE_MODELS = {
+  "google/gemini-3.1-flash-image": "gemini-2.5-flash-image",
+  "google/gemini-3.1-flash-lite-image": "gemini-2.5-flash-image",
+  "google/gemini-3-pro-image": "gemini-2.5-flash-image",
+};
+
+async function generateViaDirectGemini({ apiKey, model, systemPrompt, prompt, productImage, referenceImage }) {
+  const geminiModel = DIRECT_GEMINI_IMAGE_MODELS[model] || "gemini-2.5-flash-image";
+  const parts = [{ text: `${systemPrompt}\n\n${prompt}` }];
+  for (const img of [productImage, referenceImage]) {
+    if (typeof img === "string" && img.startsWith("data:")) {
+      const m = img.match(/^data:([^;]+);base64,(.+)$/);
+      if (m) {
+        parts.push({ inlineData: { mimeType: m[1], data: m[2] } });
+      }
+    }
+  }
+  const url = `https://generativelanguage.googleapis.com/v1beta/models/${geminiModel}:generateContent?key=${encodeURIComponent(apiKey)}`;
+  const resp = await axios.post(
+    url,
+    {
+      contents: [{ role: "user", parts }],
+      generationConfig: { responseModalities: ["IMAGE", "TEXT"] },
+    },
+    { headers: { "Content-Type": "application/json" }, timeout: 120000 }
+  );
+  const candidates = resp.data?.candidates || [];
+  const rawImages = [];
+  for (const cand of candidates) {
+    for (const p of cand?.content?.parts || []) {
+      const inline = p.inlineData || p.inline_data;
+      if (inline?.data) {
+        rawImages.push(`data:${inline.mimeType || inline.mime_type || "image/png"};base64,${inline.data}`);
+      }
+    }
+  }
+  return { rawImages, usedModel: `google/${geminiModel}`, usage: resp.data?.usageMetadata || null };
+}
+
+async function writeProviderLog({ companyId, keyId, keyName, provider = "OPENROUTER", action, status, latencyMs, model, message, cost }) {
   try {
     const prisma = getPrisma();
     const id = crypto.randomUUID();
     await prisma.$executeRawUnsafe(
       `INSERT INTO public.ai_provider_logs (id, provider, "keyId", "keyName", "companyId", scope, action, status, "latencyMs", model, message, metadata, "createdAt")
-       VALUES ($1, 'OPENROUTER', $2, $3, $4, 'image_generation', $5, $6, $7, $8, $9, $10, NOW())`,
-      id, keyId || null, keyName || null, companyId || null,
+       VALUES ($1, $2, $3, $4, $5, 'image_generation', $6, $7, $8, $9, $10, $11, NOW())`,
+      id, provider || 'OPENROUTER', keyId || null, keyName || null, companyId || null,
       action, status,
       latencyMs != null ? Math.round(latencyMs) : null,
       model || null,
@@ -149,8 +202,11 @@ exports.generateImage = async (req, res) => {
       return res.status(400).json({ success: false, message: "موديل غير مدعوم" });
     }
 
-    key = await getOpenRouterKey();
-    const { apiKey, keyId, keyName } = key;
+    const openRouterKeys = await getOpenRouterKeys();
+    const geminiKeys = model.startsWith("google/") ? await getDirectGeminiKeys() : [];
+    if (!openRouterKeys.length && !geminiKeys.length) {
+      throw new Error("No active OPENROUTER or GOOGLE image generation key found in ai_keys table");
+    }
     startTime = Date.now();
 
     const systemPrompt = isEditMode
@@ -188,93 +244,173 @@ exports.generateImage = async (req, res) => {
     if (referenceImage) contentParts.push({ type: "image_url", image_url: { url: referenceImage } });
     const userContent = contentParts.length > 1 ? contentParts : prompt;
 
-    const headers = {
-      Authorization: `Bearer ${apiKey}`,
-      "HTTP-Referer": "https://maxp.online",
-      "X-Title": "MaxP Social Image Generator",
-    };
-
-    let result, imageUrl = "";
-    let rawImages = [];
-
     const isOpenAIModel = model.startsWith("openai/");
+    let result = null;
+    let imageUrl = "";
+    let rawImages = [];
+    let usedModel = model;
+    let lastError = null;
 
-    if (isOpenAIModel) {
-      const q = quality >= 91 ? "high" : quality >= 76 ? "medium" : "low";
-      const outputFormat = req.body.structured?.output?.format || "png";
-      const inpRefs = [];
-      if (productImage) inpRefs.push({ type: "image_url", image_url: { url: productImage } });
-      if (referenceImage) inpRefs.push({ type: "image_url", image_url: { url: referenceImage } });
+    const callOpenRouterOnce = async (apiKey) => {
+      const headers = {
+        Authorization: `Bearer ${apiKey}`,
+        "HTTP-Referer": "https://maxp.online",
+        "X-Title": "MaxP Social Image Generator",
+      };
+      const localImages = [];
+      let localResult = null;
+      if (isOpenAIModel) {
+        const q = quality >= 91 ? "high" : quality >= 76 ? "medium" : "low";
+        const outputFormat = req.body.structured?.output?.format || "png";
+        const inpRefs = [];
+        if (productImage) inpRefs.push({ type: "image_url", image_url: { url: productImage } });
+        if (referenceImage) inpRefs.push({ type: "image_url", image_url: { url: referenceImage } });
+        const nCount = Math.min(4, Math.max(1, parseInt(n) || 1));
 
-      const nCount = Math.min(4, Math.max(1, parseInt(n) || 1));
-
-      const resp = await axios.post(
-        `${OPENROUTER_BASE}/images`,
-        {
-          model,
-          prompt,
-          n: nCount,
-          quality: q,
-          aspect_ratio: aspectRatio,
-          output_format: outputFormat === "jpg" ? "jpeg" : outputFormat,
-          ...(inpRefs.length ? { input_references: inpRefs } : {}),
-        },
-        { headers, timeout: 180000 }
-      );
-      result = resp.data;
-      if (Array.isArray(result?.data)) {
-        rawImages = result.data
-          .map((d) => (d.b64_json ? `data:${d.media_type || "image/png"};base64,${d.b64_json}` : d.url))
-          .filter(Boolean);
-      }
-      imageUrl = rawImages[0] || "";
-    } else {
-      const resp = await axios.post(
-        `${OPENROUTER_BASE}/chat/completions`,
-        {
-          model,
-          messages: [
-            { role: "system", content: systemPrompt },
-            { role: "user", content: userContent },
-          ],
-          extra_body: { response_format: { type: "image" } },
-          ...(dims ? { width: dims.width, height: dims.height } : {}),
-        },
-        { headers, timeout: 120000 }
-      );
-      result = resp.data;
-      const msg = result?.choices?.[0]?.message;
-      if (msg?.images) {
-        const imgArr = Array.isArray(msg.images) ? msg.images : Object.values(msg.images);
-        for (const img of imgArr) {
-          if (typeof img === "string") { rawImages.push(img); }
-          else if (img?.image_url?.url) { rawImages.push(img.image_url.url); }
-          else if (img?.url) { rawImages.push(img.url); }
-        }
-      }
-      if (!rawImages.length && msg?.content) {
-        if (typeof msg.content === "string") {
-          const c = msg.content.trim();
-          if (c.startsWith("data:image/") || c.startsWith("http")) rawImages.push(c);
-          else { const m = c.match(/!\[.*?\]\((https?:\/\/[^\s)]+)\)/); if (m) rawImages.push(m[1]); }
-        } else if (Array.isArray(msg.content)) {
-          for (const part of msg.content) {
-            if (part.type === "image_url") { rawImages.push(part.image_url?.url); }
+        const resp = await axios.post(
+          `${OPENROUTER_BASE}/images`,
+          {
+            model,
+            prompt,
+            n: nCount,
+            quality: q,
+            aspect_ratio: aspectRatio,
+            output_format: outputFormat === "jpg" ? "jpeg" : outputFormat,
+            ...(inpRefs.length ? { input_references: inpRefs } : {}),
+          },
+          { headers, timeout: 180000 }
+        );
+        localResult = resp.data;
+        if (Array.isArray(localResult?.data)) {
+          for (const d of localResult.data) {
+            const u = d.b64_json ? `data:${d.media_type || "image/png"};base64,${d.b64_json}` : d.url;
+            if (u) localImages.push(u);
           }
         }
+      } else {
+        const resp = await axios.post(
+          `${OPENROUTER_BASE}/chat/completions`,
+          {
+            model,
+            messages: [
+              { role: "system", content: systemPrompt },
+              { role: "user", content: userContent },
+            ],
+            extra_body: { response_format: { type: "image" } },
+            ...(dims ? { width: dims.width, height: dims.height } : {}),
+          },
+          { headers, timeout: 120000 }
+        );
+        localResult = resp.data;
+        const msg = localResult?.choices?.[0]?.message;
+        if (msg?.images) {
+          const imgArr = Array.isArray(msg.images) ? msg.images : Object.values(msg.images);
+          for (const img of imgArr) {
+            if (typeof img === "string") localImages.push(img);
+            else if (img?.image_url?.url) localImages.push(img.image_url.url);
+            else if (img?.url) localImages.push(img.url);
+          }
+        }
+        if (!localImages.length && msg?.content) {
+          if (typeof msg.content === "string") {
+            const c = msg.content.trim();
+            if (c.startsWith("data:image/") || c.startsWith("http")) localImages.push(c);
+            else {
+              const m = c.match(/!\[.*?\]\((https?:\/\/[^\s)]+)\)/);
+              if (m) localImages.push(m[1]);
+            }
+          } else if (Array.isArray(msg.content)) {
+            for (const part of msg.content) {
+              if (part.type === "image_url" && part.image_url?.url) localImages.push(part.image_url.url);
+            }
+          }
+        }
+        if (!localImages.length && msg?.image_url?.url) localImages.push(msg.image_url.url);
+        if (!localImages.length && localResult?.data?.[0]?.url) localImages.push(localResult.data[0].url);
       }
-      if (!rawImages.length && msg?.image_url?.url) rawImages.push(msg.image_url.url);
-      if (!rawImages.length && result?.data?.[0]?.url) rawImages.push(result.data[0].url);
-      imageUrl = rawImages[0] || "";
+      return { localResult, localImages };
+    };
+
+    for (const candidate of openRouterKeys) {
+      key = candidate;
+      try {
+        const out = await callOpenRouterOnce(candidate.apiKey);
+        result = out.localResult;
+        rawImages = out.localImages;
+        usedModel = result?.model || model;
+        lastError = null;
+        break;
+      } catch (err) {
+        lastError = err;
+        const detail = err?.response?.data?.error?.message || err.message;
+        writeProviderLog({
+          companyId,
+          keyId: candidate.keyId,
+          keyName: candidate.keyName,
+          provider: "OPENROUTER",
+          action: "generation_failed",
+          status: "failed",
+          latencyMs: Date.now() - startTime,
+          model,
+          message: detail,
+        });
+        if (!isFailoverableImageError(err)) throw err;
+      }
     }
 
+    // Fallback to direct Google Gemini image generation when OpenRouter keys fail (e.g. <$1 credit)
+    if ((lastError || !openRouterKeys.length) && geminiKeys.length > 0 && model.startsWith("google/")) {
+      for (const gKey of geminiKeys) {
+        key = gKey;
+        try {
+          const gOut = await generateViaDirectGemini({
+            apiKey: gKey.apiKey,
+            model,
+            systemPrompt,
+            prompt,
+            productImage,
+            referenceImage,
+          });
+          if (gOut.rawImages.length > 0) {
+            rawImages = gOut.rawImages;
+            usedModel = gOut.usedModel;
+            result = { model: usedModel, usage: gOut.usage };
+            lastError = null;
+            break;
+          }
+        } catch (gErr) {
+          lastError = gErr;
+          const detail = gErr?.response?.data?.error?.message || gErr.message;
+          writeProviderLog({
+            companyId,
+            keyId: gKey.keyId,
+            keyName: gKey.keyName,
+            provider: gKey.provider || "GOOGLE",
+            action: "generation_failed",
+            status: "failed",
+            latencyMs: Date.now() - startTime,
+            model,
+            message: detail,
+          });
+          if (!isFailoverableImageError(gErr)) break;
+        }
+      }
+    }
+
+    if (lastError) {
+      throw lastError;
+    }
+
+    imageUrl = rawImages[0] || "";
     const latencyMs = Date.now() - startTime;
-    const usedModel = result?.model || model;
 
     writeProviderLog({
-      companyId, keyId, keyName,
-      action: 'generation_success',
-      status: 'success',
+      companyId,
+      keyId: key.keyId,
+      keyName: key.keyName,
+      provider: key.provider || "OPENROUTER",
+      action: "generation_success",
+      status: "success",
       latencyMs,
       model: usedModel,
       cost: result?.usage?.cost,

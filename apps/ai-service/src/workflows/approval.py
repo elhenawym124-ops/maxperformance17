@@ -206,6 +206,18 @@ async def create_approval_draft(
         )
         return {"draft_id": twin_draft_id, "status": "pending"}
 
+    # Supersede older pending campaign draft approvals in the same thread so
+    # revising a draft across consecutive turns never stacks duplicate draft sets.
+    if action_type == "facebook_ad_create_full_draft" and hasattr(repo, "supersede_pending_in_thread"):
+        try:
+            await repo.supersede_pending_in_thread(
+                company_id=company_id,
+                thread_id=thread_id,
+                action_type=action_type,
+            )
+        except Exception as sup_err:
+            logger.warning("supersede_pending_in_thread_failed", error=str(sup_err)[:200])
+
     expires_at = datetime.now(UTC) + timedelta(hours=APPROVAL_TTL_HOURS)
     metadata: dict[str, Any] = {"fingerprint": fingerprint}
     asker = asking_user()
