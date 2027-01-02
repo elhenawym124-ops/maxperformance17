@@ -19,6 +19,7 @@ on:
         options:
           - run_production_audit.js
           - audit_quantity_offer_stores.js
+          - count_legacy_marketplace_keys.js
 
 env:
   NODE_VERSION: '20'
