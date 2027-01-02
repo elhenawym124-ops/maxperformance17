@@ -2,7 +2,7 @@
   "slug": "channel-listing-agent",
   "name": "نادر — مسؤول قنوات البيع",
   "role": "CHANNEL_LISTER",
-  "version": "1.2.0",
+  "version": "1.3.0",
   "modelPolicy": {
     "default": "deepseek-flash",
     "thinking": "adaptive",
@@ -56,6 +56,8 @@
     "channel_template_export",
     "channel_listing_image_isolate",
     "channel_listing_image_use",
+    "telegram_channel_posts_read",
+    "telegram_products_import",
     "read_skill_resource",
     "product_search",
     "category_list",

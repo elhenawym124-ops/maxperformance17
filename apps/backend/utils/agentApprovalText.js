@@ -22,6 +22,10 @@ function summarizeApprovalArgs(actionType, args = {}) {
   if (actionType === 'channel_listing_publish' || actionType === 'channel_listing_image_use' || actionType === 'channel_listing_offer_update' || actionType === 'agent_spawn') {
     return String(args.summary || '').trim().slice(0, 300);
   }
+  // Names and prices as they will be saved, not as the agent describes them.
+  if (actionType === 'telegram_products_import' && Array.isArray(args.items)) {
+    return args.items.map((item) => `«${String(item?.name || '').slice(0, 60)}» ${item?.price}`).join(' · ').slice(0, 800);
+  }
   if (actionType === 'product_create') return args.name ? `«${args.name}»` : '';
   if (actionType === 'product_update') return args.name || args.product_id || '';
   if (actionType === 'storefront_pixel_configure') {
