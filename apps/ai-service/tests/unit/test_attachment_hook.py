@@ -275,3 +275,18 @@ async def test_attachment_hook_supports_alternatives_and_multi_photo_resend():
     assert any("boot-2.jpg" in u for u in urls)
 
 
+@pytest.mark.asyncio
+async def test_dashboard_reply_keeps_its_pictures():
+    reply = "قبل:\n![قبل](https://maxp.online/uploads/products/a.jpg)\nبعد:\n![بعد](https://maxp.online/uploads/products/b.jpg)"
+    ctx = PipelineContext(
+        message="اعزل الخلفية",
+        thread_id="t1",
+        company_id="c1",
+        customer_id="",
+        channel="dashboard",
+        final_reply=reply,
+    )
+    await AttachmentHook().before_reply(ctx, [])
+
+    assert ctx.final_reply == reply
+    assert ctx.response_attachments == []

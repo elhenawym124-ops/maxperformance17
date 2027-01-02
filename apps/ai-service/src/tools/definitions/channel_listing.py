@@ -1226,7 +1226,7 @@ channel_listing_image_isolate_tool = FunctionTool(
     name="channel_listing_image_isolate",
     description=(
         "اعزل خلفية صورة المنتج الرئيسية على أبيض للإعلان (معاينة بس، مش مستخدمة لحد ما التاجر يوافق). "
-        "لازم المسودة تكون محفوظة. الصورة الأصلية ما بتتغيرش."
+        "محتاج listing_id، ولو مفيش احفظ مسودة بـ channel_listing_draft_save الأول. مسودة بالمنصة والدولة والمنتج بس كفاية: مش محتاج حساب مربوط ولا باركود ولا تصنيف ولا عنوان. الصورة الأصلية ما بتتغيرش."
     ),
     func=channel_listing_image_isolate,
     input_model=ChannelListingImageIsolateInput,

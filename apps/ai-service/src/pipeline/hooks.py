@@ -430,6 +430,9 @@ class AttachmentHook:
     ) -> None:
         if not ctx.final_reply:
             return
+        # The dashboard draws pictures where the agent put them, and shows no attachments of its replies.
+        if str(ctx.channel or "").strip().lower() == "dashboard":
+            return
 
         resolved_base = (base_url or os.getenv("MAXP_API_URL", "https://maxp.online")).rstrip("/")
 
