@@ -920,6 +920,7 @@ async def _execute_one_tool(ctx: PipelineContext, registry: Any, tc: dict) -> di
             "channel_listing_publish",
             "channel_listing_offer_update",
             "channel_listing_image_use",
+            "telegram_products_import",
             "desktop_browser_act",
         ):
             try:

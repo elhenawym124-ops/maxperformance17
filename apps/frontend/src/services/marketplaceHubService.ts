@@ -365,6 +365,32 @@ export interface BulkSkuZipGroup {
   matchedProduct?: { id: string; name: string } | null;
 }
 
+export interface TelegramSource {
+  accountId: string;
+  title: string;
+  username?: string | null;
+  updatedAt: string;
+}
+
+export interface TelegramSourceAccount {
+  id: string;
+  label: string;
+  phone: string;
+  connected: boolean;
+}
+
+export interface TelegramSourceState {
+  source: TelegramSource | null;
+  accounts: TelegramSourceAccount[];
+}
+
+export interface TelegramSourceChannel {
+  id: string;
+  title: string;
+  username?: string | null;
+  kind: 'channel' | 'group';
+}
+
 export const marketplaceHubService = {
   async getMetadata(): Promise<MarketplaceHubMetadata> {
     const res = await apiClient.get<{ data: MarketplaceHubMetadata }>('/marketplace-hub/metadata');
@@ -513,6 +539,38 @@ export const marketplaceHubService = {
   async deleteConnection(platform: MarketplacePlatform, country: CountryCode) {
     const res = await apiClient.delete<{ data: { removed: boolean } }>(
       `/marketplace-hub/connections/${platform}/${country}`,
+    );
+    return res.data.data;
+  },
+
+  async getTelegramSource(): Promise<TelegramSourceState> {
+    const res = await apiClient.get<{ data: TelegramSourceState }>('/marketplace-hub/telegram-source', {
+      _skipErrorToast: true,
+    });
+    return res.data.data;
+  },
+
+  async getTelegramSourceChannels(accountId: string): Promise<TelegramSourceChannel[]> {
+    const res = await apiClient.get<{ data: { channels: TelegramSourceChannel[] } }>(
+      '/marketplace-hub/telegram-source/channels',
+      { params: { accountId }, _skipErrorToast: true },
+    );
+    return res.data.data.channels;
+  },
+
+  async saveTelegramSource(payload: { accountId: string; chatId: string }): Promise<TelegramSource> {
+    const res = await apiClient.put<{ data: TelegramSource }>(
+      '/marketplace-hub/telegram-source',
+      payload,
+      { _skipErrorToast: true },
+    );
+    return res.data.data;
+  },
+
+  async deleteTelegramSource(): Promise<{ removed: boolean }> {
+    const res = await apiClient.delete<{ data: { removed: boolean } }>(
+      '/marketplace-hub/telegram-source',
+      { _skipErrorToast: true },
     );
     return res.data.data;
   },

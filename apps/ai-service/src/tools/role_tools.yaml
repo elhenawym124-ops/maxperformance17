@@ -1213,6 +1213,8 @@ roles:
     - channel_template_export
     - channel_listing_image_isolate
     - channel_listing_image_use
+    - telegram_channel_posts_read
+    - telegram_products_import
     - read_skill_resource
     - product_search
     - category_list

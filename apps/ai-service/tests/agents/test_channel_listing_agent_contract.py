@@ -35,6 +35,8 @@ CHANNEL_TOOLS = (
     "channel_template_export",
     "channel_listing_image_isolate",
     "channel_listing_image_use",
+    "telegram_channel_posts_read",
+    "telegram_products_import",
 )
 READ_TOOLS = (
     "channel_products_check",
@@ -42,6 +44,7 @@ READ_TOOLS = (
     "channel_category_fields",
     "channel_listing_read",
     "channel_template_read",
+    "telegram_channel_posts_read",
 )
 DIRECT_WRITE_TOOLS = (
     "channel_listing_draft_save",
@@ -52,7 +55,12 @@ DIRECT_WRITE_TOOLS = (
     "channel_template_export",
     "channel_listing_image_isolate",
 )
-APPROVAL_WRITE_TOOLS = ("channel_listing_publish", "channel_listing_offer_update", "channel_listing_image_use")
+APPROVAL_WRITE_TOOLS = (
+    "channel_listing_publish",
+    "channel_listing_offer_update",
+    "channel_listing_image_use",
+    "telegram_products_import",
+)
 
 
 def _manifest() -> dict:
@@ -121,7 +129,8 @@ def test_channel_tools_are_granted_and_classified():
     for name in CHANNEL_TOOLS:
         assert get_tool(name) is not None, name
     for name in READ_TOOLS:
-        assert name in ADVANCED_TOOL_NAMES, name
+        # The merchant's Telegram channel stays with Nader; no other agent can unlock it.
+        assert (name in ADVANCED_TOOL_NAMES) == (name != "telegram_channel_posts_read"), name
         assert name not in WRITE_TOOL_NAMES and name not in DIRECT_WRITE_TOOL_NAMES, name
     for name in DIRECT_WRITE_TOOLS:
         assert name in DIRECT_WRITE_TOOL_NAMES, name
@@ -149,6 +158,7 @@ def test_chat_prevalidation_lists_publish_with_store_design_publish():
     assert '"store_design_publish"' in window
     assert '"channel_listing_offer_update"' in window
     assert '"channel_listing_image_use"' in window
+    assert '"telegram_products_import"' in window
     assert "if func_name in (" in window
 
 
@@ -172,14 +182,16 @@ def test_budget_model_policy_and_skill_wiring():
     skill = _skill()
     assert set(skill["allowedTools"]) == {*CHANNEL_TOOLS, "read_skill_resource"}
     assert skill["requiresHumanApproval"] is True
-    assert skill["version"] == "1.3.0"
-    assert skill["maxToolCount"] == 16
-    assert manifest["version"] == "1.2.0"
+    assert skill["version"] == "1.4.0"
+    assert skill["maxToolCount"] == 18
+    assert manifest["version"] == "1.3.0"
     assert "appSlug" not in skill
     skill_md = (SKILLS_DIR / "channel-listing" / "SKILL.md").read_text(encoding="utf-8")
     assert len(skill_md.splitlines()) < 200
     assert "channel_listing_read" in skill_md and "channel_listing_publish" in skill_md
     assert "channel_template_save" in skill_md and "amazon-template.md" in skill_md
+    assert "telegram_channel_posts_read" in skill_md and "telegram-source.md" in skill_md
+    assert (SKILLS_DIR / "channel-listing" / "references" / "telegram-source.md").exists()
 
 
 def test_evals_scenarios_are_valid():
@@ -215,6 +227,10 @@ def test_soul_has_the_required_rules_and_no_negative_functional_constraints():
         "PLATFORM_UNAVAILABLE",
         "تحت المراجعة",
         "ربط المنصات",
+        "telegram_channel_posts_read",
+        "telegram_products_import",
+        "TELEGRAM_SOURCE_NOT_SET",
+        "TELEGRAM_NOT_CONNECTED",
     ):
         assert expected in soul, expected
 
@@ -241,6 +257,8 @@ def test_marketplace_catalog_entry_matches_contract():
     assert TOOL_FACTS["channel_listing_offer_update"].label == "تحديث السعر والمخزون على منصة البيع"
     assert TOOL_FACTS["channel_listing_image_isolate"].label == "عزل خلفية صورة المنتج"
     assert TOOL_FACTS["channel_listing_image_use"].label == "استخدام الصورة المعزولة في الإعلان"
+    assert TOOL_FACTS["telegram_channel_posts_read"].label == "قراءة منشورات قناة تيليجرام"
+    assert TOOL_FACTS["telegram_products_import"].label == "إضافة منتجات من قناة تيليجرام"
     assert "actionType === 'channel_listing_publish'" in approvals
     assert "actionType === 'channel_listing_offer_update'" in approvals
     assert "actionType === 'channel_listing_image_use'" in approvals

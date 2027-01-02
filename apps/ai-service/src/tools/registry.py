@@ -306,6 +306,8 @@ channel_template_read_tool = _registry.resolve("channel_template_read")
 channel_template_export_tool = _registry.resolve("channel_template_export")
 channel_listing_image_isolate_tool = _registry.resolve("channel_listing_image_isolate")
 channel_listing_image_use_tool = _registry.resolve("channel_listing_image_use")
+telegram_channel_posts_read_tool = _registry.resolve("telegram_channel_posts_read")
+telegram_products_import_tool = _registry.resolve("telegram_products_import")
 
 # Backward-compatible re-exports of Input models from definitions modules.
 from src.tools.definitions.web import (  # noqa: E402 F401

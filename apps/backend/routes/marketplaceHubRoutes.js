@@ -5,6 +5,7 @@ const { checkAppAccess } = require('../middleware/checkAppAccess');
 const { requireDbPermission } = require('../middleware/rbacMiddleware');
 const controller = require('../controller/marketplaceHubController');
 const listingController = require('../controller/marketplaceListingController');
+const telegramSourceController = require('../controller/channelTelegramSourceController');
 
 // Isolated Marketplace Hub routes — authenticated, company-scoped & app-gated
 router.use(verifyToken.authenticateToken);
@@ -93,5 +94,13 @@ router.post('/listings/:id/publish', canManageConnections, listingController.pub
 router.post('/listings/:id/offer', canManageConnections, listingController.updateOffer);
 router.post('/listings/:id/refresh', canManageConnections, listingController.refreshListing);
 router.delete('/listings/:id', canManageConnections, listingController.deleteListing);
+
+// Telegram channel product source
+router.get('/telegram-source', telegramSourceController.getSource);
+router.get('/telegram-source/channels', canManageConnections, telegramSourceController.getChannels);
+router.put('/telegram-source', canManageConnections, telegramSourceController.saveSource);
+router.delete('/telegram-source', canManageConnections, telegramSourceController.deleteSource);
+router.get('/telegram-source/posts', canManageConnections, telegramSourceController.getPosts);
+router.post('/telegram-source/import', canManageConnections, telegramSourceController.importPosts);
 
 module.exports = router;

@@ -601,10 +601,10 @@ class TelegramUserbotService {
 
     // --- Main Features ---
 
-    async getDialogs(userbotConfigId, companyId) {
+    async getDialogs(userbotConfigId, companyId, limit = 50) {
         try {
             const client = await this._getClient(userbotConfigId, companyId);
-            const dialogs = await client.getDialogs({ limit: 50 });
+            const dialogs = await client.getDialogs({ limit });
 
             const formatted = dialogs.map(d => {
                 try {
@@ -619,6 +619,7 @@ class TelegramUserbotService {
                         peerType: inputPeer?.peerType || (d.isUser ? 'user' : d.isChannel ? 'channel' : d.isGroup ? 'chat' : undefined),
                         accessHash: inputPeer?.accessHash || null,
                         name: title,
+                        username: d.entity?.username || d.entity?.usernames?.[0]?.username || null,
                         unreadCount: d.unreadCount || 0,
                         lastMessage: d.message?.message || d.message?.text || "",
                         date: d.date || new Date(),
@@ -1617,6 +1618,31 @@ class TelegramUserbotService {
                     fromId: m.fromId?.toString()
                 }))
             };
+        } catch (error) {
+            return this._handleAuthError(error, userbotConfigId, companyId);
+        }
+    }
+
+    // Raw channel messages for the channel product source (newest first).
+    async getChannelPosts(userbotConfigId, companyId, chatId, options = {}, chatReference = {}) {
+        try {
+            const client = await this._getClient(userbotConfigId, companyId);
+            const entity = await this._resolveChatEntity(client, chatId, chatReference);
+            const ids = Array.isArray(options.ids)
+                ? options.ids.map((id) => parseInt(id, 10)).filter((id) => Number.isFinite(id))
+                : [];
+            let messages;
+            if (ids.length) {
+                messages = await client.getMessages(entity, { ids });
+            } else {
+                const requested = parseInt(options.limit, 10);
+                const limit = Number.isFinite(requested) ? Math.min(Math.max(requested, 1), 100) : 20;
+                const params = { limit };
+                const before = parseInt(options.before, 10);
+                if (Number.isFinite(before) && before > 0) params.offsetId = before;
+                messages = await client.getMessages(entity, params);
+            }
+            return { success: true, data: (Array.isArray(messages) ? messages : []).filter(Boolean) };
         } catch (error) {
             return this._handleAuthError(error, userbotConfigId, companyId);
         }

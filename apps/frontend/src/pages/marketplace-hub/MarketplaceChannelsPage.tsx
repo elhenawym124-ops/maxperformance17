@@ -5,6 +5,7 @@ import { CheckCircle2, ExternalLink, KeyRound, RefreshCw, Trash2, Coins } from '
 import ConfirmDialog from '@/components/common/ConfirmDialog';
 import { MarketplaceHubLayout } from './components/MarketplaceHubLayout';
 import { ChannelConnectForm } from './components/ChannelConnectForm';
+import { TelegramSourceSettings } from './components/TelegramSourceSettings';
 import {
   AmazonOAuthInfo,
   ChannelConnection,
@@ -276,6 +277,8 @@ export const MarketplaceChannelsPage: React.FC = () => {
               })
             )}
           </div>
+
+          <TelegramSourceSettings />
         </div>
 
         {/* Credit Wallet & Custom Plan Builder */}
