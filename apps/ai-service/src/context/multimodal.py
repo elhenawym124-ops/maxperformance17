@@ -4,10 +4,22 @@ import base64
 import ipaddress
 import re
 import socket
-from typing import Any
+from contextvars import ContextVar
+from typing import Any, NamedTuple
 from urllib.parse import urlparse
 
 from src.context.office_extract import OfficeExtractError, extract_office
+
+
+class ExcelAttachment(NamedTuple):
+    name: str
+    data: bytes
+
+
+# Raw Excel files of the current chat turn. Only the tools read this; the bytes never reach logs or the model.
+excel_attachments: ContextVar[tuple[ExcelAttachment, ...]] = ContextVar(
+    "excel_attachments", default=()
+)
 
 DATA_URL_RE = re.compile(r"^data:(?P<mime>[^;,]+);base64,(?P<data>.+)$", re.IGNORECASE | re.DOTALL)
 IMAGE_MIME_PREFIX = "image/"
@@ -413,11 +425,14 @@ async def ingest_audio_and_pdf_attachments(
     Images stay in ``remaining_attachments`` for the vision path; Office files
     are parsed deterministically with the stdlib and removed from the list.
     """
+    # Start every call from an empty turn: files from a previous turn or tenant must never leak in.
+    excel_attachments.set(())
     if not attachments:
         return message, []
 
     enriched_blocks: list[str] = []
     remaining: list[dict[str, Any]] = []
+    captured_excel: list[ExcelAttachment] = []
 
     for att in attachments:
         if not isinstance(att, dict):
@@ -445,17 +460,27 @@ async def ingest_audio_and_pdf_attachments(
             label = "Excel" if is_excel else "Word"
             default_ext = ".xlsx" if is_excel else ".docx"
             filename = str(att.get("filename") or att.get("name") or f"document{default_ext}")
-            pre_text = str(att.get("extracted_text") or att.get("text") or "").strip()
-            if pre_text:
-                limited = _within_text_limit(pre_text)
-                att["extracted_text"] = limited
-                enriched_blocks.append(f"[محتوى ملف {label} ({filename})]:\n{limited}")
-                continue
             default_mime = (
                 "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
                 if is_excel
                 else "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
             )
+            pre_text = str(att.get("extracted_text") or att.get("text") or "").strip()
+            if pre_text:
+                if is_excel:
+                    media = _extract_raw_media(att, default_mime)
+                    raw_bytes: bytes | None = None
+                    if media:
+                        try:
+                            raw_bytes = base64.b64decode(media[1], validate=False)
+                        except Exception:
+                            raw_bytes = None
+                    if raw_bytes and len(raw_bytes) <= MAX_OFFICE_BYTES:
+                        captured_excel.append(ExcelAttachment(filename, raw_bytes))
+                limited = _within_text_limit(pre_text)
+                att["extracted_text"] = limited
+                enriched_blocks.append(f"[محتوى ملف {label} ({filename})]:\n{limited}")
+                continue
             media = _extract_raw_media(att, default_mime)
             raw_bytes: bytes | None = None
             if media:
@@ -475,6 +500,8 @@ async def ingest_audio_and_pdf_attachments(
                     "اعتذر للمستخدم بلطف.]"
                 )
                 continue
+            if is_excel:
+                captured_excel.append(ExcelAttachment(filename, raw_bytes))
             try:
                 extracted = extract_office("excel" if is_excel else "word", filename, raw_bytes)
             except OfficeExtractError as exc:
@@ -541,6 +568,7 @@ async def ingest_audio_and_pdf_attachments(
         else:
             remaining.append(att)
 
+    excel_attachments.set(tuple(captured_excel))
     if not enriched_blocks:
         return message, remaining
 

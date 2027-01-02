@@ -1,5 +1,6 @@
 // Controller for /api/v1/marketplace-hub/listings
 const listingService = require('../services/marketplaceListingService');
+const templateService = require('../services/marketplaceListingTemplateService');
 const opsService = require('../services/marketplaceHubOpsService');
 
 function getCompanyId(req) {
@@ -173,6 +174,52 @@ exports.refreshListing = async (req, res) => {
     return res.json({ success: true, data: listing });
   } catch (error) {
     return handleError(res, error, 'refresh');
+  }
+};
+
+exports.importTemplate = async (req, res) => {
+  try {
+    const companyId = requireCompanyId(req);
+    const data = await templateService.importTemplate(companyId, {
+      fileName: req.body?.fileName,
+      contentBase64: req.body?.contentBase64,
+      country: req.body?.country,
+    });
+    return res.json({ success: true, data });
+  } catch (error) {
+    return handleError(res, error, 'import-template');
+  }
+};
+
+exports.listTemplates = async (req, res) => {
+  try {
+    const companyId = requireCompanyId(req);
+    const data = await templateService.listTemplates(companyId, { country: req.query?.country });
+    return res.json({ success: true, data });
+  } catch (error) {
+    return handleError(res, error, 'templates');
+  }
+};
+
+exports.getTemplateFields = async (req, res) => {
+  try {
+    const companyId = requireCompanyId(req);
+    const data = await templateService.getTemplateFields(companyId, req.params?.id);
+    return res.json({ success: true, data });
+  } catch (error) {
+    return handleError(res, error, 'template-fields');
+  }
+};
+
+exports.exportTemplate = async (req, res) => {
+  try {
+    const companyId = requireCompanyId(req);
+    const data = await templateService.exportListings(companyId, req.params?.id, {
+      listingIds: req.body?.listingIds,
+    });
+    return res.json({ success: true, data });
+  } catch (error) {
+    return handleError(res, error, 'export-template');
   }
 };
 

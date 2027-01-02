@@ -85,6 +85,8 @@ _HARMLESS = frozenset(
         "channel_listing_draft_save",
         "channel_listing_validate",
         "channel_listing_status_refresh",
+        "channel_template_save",
+        "channel_template_export",
         "delayed_orders_check",
         "unified_inbox_manage",
     }

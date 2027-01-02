@@ -973,7 +973,7 @@ app.use("/api/v1/funnels", funnelRoutes);
 // Private folders are checked in utils/privateUploadAccess.js.
 // Public-but-shareable folders (conversations/whatsapp/companies) are
 // served no-store so Cloudflare never retains a copy of possibly private media.
-const NO_CACHE_UPLOAD_PREFIXES = ['/conversations/', '/whatsapp/', '/companies/', '/reports/'];
+const NO_CACHE_UPLOAD_PREFIXES = ['/conversations/', '/whatsapp/', '/companies/', '/reports/', '/channel-files/'];
 
 app.use("/uploads", async (req, res, next) => {
   try {

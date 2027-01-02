@@ -72,6 +72,12 @@ async def test_command_carries_the_acting_user_and_wraps_page_text(monkeypatch):
     assert result["ok"] is True
     assert result["data"]["text"].startswith("<untrusted_external_content")
 
+    sent.clear()
+    await browser_read_page(
+        BrowserReadPageInput(company_id="comp-a", user_id="user-a", node_id="node_1", offset=60)
+    )
+    assert sent["json"]["params"]["offset"] == 60
+
 
 def test_bridge_routes_never_become_generic_route_tools():
     from src.tools.drift import AUTO_HIDE_PREFIXES

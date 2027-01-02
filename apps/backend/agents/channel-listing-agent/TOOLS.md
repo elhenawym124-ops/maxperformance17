@@ -11,9 +11,12 @@
 - `channel_listing_draft_delete`: احذف مسودة إعلان لسه ما اتنشرتش.
 - `channel_listing_publish`: انشر الإعلان بعد موافقة التاجر الصريحة. محتاج `listing_id`، `draft_updated_at` من آخر قراءة/حفظ/تحقق، و`price` بنفس سعر المسودة، و`summary` فيه المنتج والمنصة والدولة والسعر وأي خسارة مقبولة. محتاج موافقة دائمًا. بيتبعت بمخزون 0 لحد ما المراجعة تخلص.
 - `channel_listing_offer_update`: حدّث السعر أو الكمية لإعلان منشور، وبيه بيتفتح البيع بعد المراجعة. محتاج `listing_id`، `draft_updated_at` من آخر قراءة، و`price` أو `stock` أو الاتنين، و`summary`. محتاج موافقة دائمًا.
+- `channel_template_save`: احفظ ملف Excel (قالب أمازون) اللي التاجر بعته في الرسالة الحالية. لو فيه أكتر من ملف Excel حدد `file_name`، و`country` اختياري. الملف بيتبعت للـ backend ومش بيرجع للتاجر ولا للنموذج.
+- `channel_template_read`: اعرض قوالب أمازون المحفوظة بفلتر `country` اختياري، أو اقرأ حقول قالب بمعرف `template_id` (نوع المنتج والحقول المطلوبة والاختيارية والخيارات).
+- `channel_template_export`: صدّر إعلانات مختارة (`template_id` و`listing_ids` من 1 لـ 100) كملف قالب أمازون جاهز للتحميل. النتيجة فيها رابط التحميل والإعلانات المستبعدة وأسبابها. مش بينشر حاجة على أمازون.
 
 ## أدوات مساعدة
-- `read_skill_resource`: اقرأ سياسات المنصة من `channel-listing` (`amazon.md`, `noon.md`, `jumia.md`) وطريقة الشغل والأخطاء والمخالفات (`listing-playbook.md`, `amazon-errors.md`, `account-health.md`).
+- `read_skill_resource`: اقرأ سياسات المنصة من `channel-listing` (`amazon.md`, `noon.md`, `jumia.md`) وطريقة الشغل والأخطاء والمخالفات (`listing-playbook.md`, `amazon-errors.md`, `account-health.md`, `amazon-template.md`).
 - `product_search`, `category_list`: افهم المنتجات والتصنيفات في المتجر.
 - `knowledge_search`, `session_search`: راجع سياسات المتجر وكلام التاجر السابق قبل ما تسأل عن حاجة.
 - `search_tools`, `platform_tools_catalog`: استعرض أدوات المنصة المتاحة.

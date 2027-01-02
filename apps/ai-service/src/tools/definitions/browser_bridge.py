@@ -124,6 +124,11 @@ class BrowserReadPageInput(BaseModel):
     node_id: str = Field(description="ID of the paired browser node")
     tab_id: int | None = Field(default=None, description="Optional specific tab ID")
     max_chars: int = Field(default=12000, description="Max characters to extract (1000-25000)")
+    offset: int | None = Field(
+        default=None,
+        ge=0,
+        description="Optional number of interactive elements to skip (paging past the first 60)",
+    )
     company_id: str | None = Field(default=None, description="Tenant ID (auto-injected)")
     user_id: str | None = Field(default=None, description="Actor user ID (auto-injected)")
 
@@ -236,12 +241,15 @@ async def browser_focus_tab(input_data: BrowserFocusTabInput) -> dict[str, Any]:
 
 
 async def browser_read_page(input_data: BrowserReadPageInput) -> dict[str, Any]:
+    params: dict[str, Any] = {"tabId": input_data.tab_id, "maxChars": input_data.max_chars}
+    if input_data.offset is not None:
+        params["offset"] = input_data.offset
     return await _dispatch_browser_command(
         company_id=input_data.company_id,
         user_id=input_data.user_id,
         node_id=input_data.node_id,
         action_type="read_page",
-        params={"tabId": input_data.tab_id, "maxChars": input_data.max_chars},
+        params=params,
         wrap_dom=True,
     )
 

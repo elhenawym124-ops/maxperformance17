@@ -1208,6 +1208,9 @@ roles:
     - channel_listing_draft_delete
     - channel_listing_publish
     - channel_listing_offer_update
+    - channel_template_save
+    - channel_template_read
+    - channel_template_export
     - read_skill_resource
     - product_search
     - category_list
