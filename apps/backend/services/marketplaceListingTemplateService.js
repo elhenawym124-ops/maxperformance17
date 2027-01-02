@@ -391,6 +391,8 @@ function readDraftAttribute(draft, info) {
       }
     }
     if (seg.index != null && Array.isArray(current)) current = current[seg.index - 1];
+    // One value belongs in the first of Amazon's repeated columns, never in all of them.
+    else if (seg.index > 1) return undefined;
   }
 
   const isUnitColumn = leafName === 'unit' || info.baseLower.endsWith('_unit');

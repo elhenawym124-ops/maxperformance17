@@ -897,6 +897,7 @@ const ARABIC_COLUMNS = [
   [`product_description${AR_TEXT}#1.value`, 'وصف المنتج', ''],
   [`bullet_point${AR_TEXT}#2.value`, 'نقطة تعداد', ''],
   [`material${AR_TEXT}#1.value`, 'مواد', null],
+  [`material${AR_TEXT}#2.value`, 'مواد', null],
   [`is_microwaveable${AR}#1.value`, 'هل يمكن استخدام العنصر في الميكروويف؟', 'نعم,لا'],
   [`unit_count${AR}#1.type[language_tag=ar_AE].value`, 'نوع عدد الوحدات', 'العد,غرام'],
   [`unit_count${AR}#1.value`, 'إحصاء الوحدات', ''],
@@ -983,7 +984,7 @@ describe('Arabic Amazon Egypt template', () => {
     const values = ARABIC_COLUMNS.map((_c, i) => sheet[`${colLetter(i + 1)}7`]?.v ?? '');
     expect(values).toEqual([
       'CUP-1', 'DRINKING_CUP', 'إنشاء أو استبدال (تحديث كامل)', 'كوب زجاج حراري شفاف', 'Generic', 'معفٍ من رقم GTIN', '',
-      'https://cdn.example.com/p1.jpg', 'كوب زجاج للمشروبات الساخنة', 'سهل التنظيف', 'زجاج', 'نعم', 'العد', 1, 'غرام', 400,
+      'https://cdn.example.com/p1.jpg', 'كوب زجاج للمشروبات الساخنة', 'سهل التنظيف', 'زجاج', '', 'نعم', 'العد', 1, 'غرام', 400,
       'التاجر', 0, 250, '',
     ]);
     expect(sheet.A6.v).toBe('ABC123');

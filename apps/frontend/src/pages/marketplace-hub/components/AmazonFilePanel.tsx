@@ -222,7 +222,7 @@ export const AmazonFilePanel: React.FC = () => {
                   />
                   <span className="min-w-0 flex-1">
                     <span className="block truncate font-medium text-foreground">{listingName(listing)}</span>
-                    <span dir="ltr" className="block truncate text-start font-mono tabular-nums text-muted-foreground">
+                    <span dir="ltr" className="block truncate text-end font-mono tabular-nums text-muted-foreground">
                       {listing.sku || '—'}
                     </span>
                   </span>
