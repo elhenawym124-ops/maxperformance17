@@ -5,6 +5,11 @@ const MAX_FILE_BYTES = 10 * 1024 * 1024;
 const MAX_UNZIPPED_BYTES = 120 * 1024 * 1024;
 const MAX_COLUMNS = 2000;
 const MAX_OPTIONS = 2000;
+// Amazon names the helper sheets and the "Required" mark in the language of the template.
+const VALID_VALUES_SHEETS = ['Valid Values', 'القيم الصحيحة'];
+const DEFINITIONS_SHEETS = ['Data Definitions', 'تعريفات البيانات', 'تعريف البيانات'];
+const REQUIRED_HEADER = /^(required|مطلوب|إلزامي)\s*[?؟]?$/i;
+const REQUIRED_MARKS = new Set(['Required', 'مطلوب', 'إلزامي']);
 
 function templateError(code, statusCode, message) {
   const err = new Error(message || code);
@@ -545,7 +550,12 @@ function parseColumnKey(rawKey, defaultLanguage) {
     if (eq > 0) selectors[inside.slice(0, eq).trim().toLowerCase()] = inside.slice(eq + 1).trim();
     i = end + 1;
   }
-  const tail = rest.slice(i);
+  // A selector can also sit deeper in the key: unit_count[...]#1.type[language_tag=ar_AE].value
+  const tail = rest.slice(i).replace(/\[([^\]=]+)=([^\]]*)\]/g, (_, name, value) => {
+    const key = name.trim().toLowerCase();
+    if (!selectors[key]) selectors[key] = value.trim();
+    return '';
+  });
   const segments = [{ name: baseRaw, index: null }];
   const tokenRe = /#(\d+)|([A-Za-z0-9_]+)/g;
   let match;
@@ -698,6 +708,14 @@ function createParsedContext(zip, reader, workbook, selectedXml, selectedSheet, 
   return { zip, reader, workbook, selectedSheet, selectedXml, sharedStrings, parsedSheets, getGrid };
 }
 
+async function firstGrid(ctx, names) {
+  for (const name of names) {
+    const grid = await ctx.getGrid(name);
+    if (grid) return grid;
+  }
+  return null;
+}
+
 function unquoteSheetName(name) {
   let s = String(name || '').trim();
   if (s.startsWith("'") && s.endsWith("'") && s.length >= 2) s = s.slice(1, -1).replace(/''/g, "'");
@@ -768,7 +786,7 @@ function normName(value) {
 }
 
 async function optionsFromValidValuesSheet(ctx, columnInfo, column) {
-  const grid = await ctx.getGrid('Valid Values');
+  const grid = await firstGrid(ctx, VALID_VALUES_SHEETS);
   if (!grid) return [];
   const targets = new Set(
     [column.key, column.label, columnInfo.base].map((v) => String(v || '').trim().toLowerCase()).filter(Boolean),
@@ -825,16 +843,16 @@ async function optionsFromValidValuesSheet(ctx, columnInfo, column) {
 /** Field names marked exactly "Required" in the Data Definitions sheet: one row per field, under a "Required?" header. */
 async function requiredNames(ctx) {
   const names = new Set();
-  const grid = await ctx.getGrid('Data Definitions');
+  const grid = await firstGrid(ctx, DEFINITIONS_SHEETS);
   if (!grid) return names;
   let requiredCol = 0;
   for (const r of [...grid.keys()].sort((a, b) => a - b)) {
     const cells = grid.get(r);
     if (!requiredCol) {
-      requiredCol = [...cells].find(([, text]) => /^required\s*\??$/i.test(String(text).trim()))?.[0] || 0;
+      requiredCol = [...cells].find(([, text]) => REQUIRED_HEADER.test(String(text).trim()))?.[0] || 0;
       continue;
     }
-    if (String(cells.get(requiredCol) ?? '').trim() !== 'Required') continue;
+    if (!REQUIRED_MARKS.has(String(cells.get(requiredCol) ?? '').trim())) continue;
     for (const [c, text] of cells) {
       if (c < requiredCol && c <= 3) names.add(normName(text));
     }
@@ -931,6 +949,24 @@ function collectProductTypes(parsedSheet, dataRow, columns) {
   return out;
 }
 
+/** Amazon's current layout when the settings cell is missing or cut: field keys by row 10, one example row, then data. */
+function settingsFromKeys(sheetXml) {
+  for (let r = 1; r <= 10; r += 1) {
+    const keys = [...(sheetXml.rows.get(r)?.cells.values() || [])].map((cell) => String(cell.text ?? '').trim());
+    if (keys.some((key) => /^contribution_sku#\d/.test(key))) return { attributeRow: r, labelRow: r - 1, dataRow: r + 2 };
+  }
+  return null;
+}
+
+/** First value of a selector (marketplace_id, language_tag) written in the field keys. */
+function selectorFromColumns(columns, name) {
+  for (const column of columns) {
+    const value = parseColumnKey(column.key).selectors[name];
+    if (value) return value;
+  }
+  return null;
+}
+
 async function parseTemplate(buffer) {
   const zip = await loadZip(buffer);
   await assertArchiveFits(zip);
@@ -947,13 +983,18 @@ async function parseTemplate(buffer) {
     const xml = buf.toString('utf8');
     const sheetXml = parseSheetXml(xml, sharedStrings);
     const row1 = sheetXml.rows.get(1);
-    if (!row1) continue;
     let settings = null;
     let legacy = false;
-    for (const cell of row1.cells.values()) {
-      const text = String(cell.text ?? '').trim();
-      if (!settings && /\bsettings=/.test(text)) settings = parseSettingsValue(text);
-      if (cell.col === 1 && text.startsWith('TemplateType=')) legacy = true;
+    for (const r of [1, 2, 3]) {
+      for (const cell of sheetXml.rows.get(r)?.cells.values() || []) {
+        const text = String(cell.text ?? '').trim();
+        if (!settings && /\bsettings=/.test(text)) settings = parseSettingsValue(text);
+        if (r === 1 && cell.col === 1 && text.startsWith('TemplateType=')) legacy = true;
+      }
+    }
+    if (!legacy && !(settings?.attributeRow && settings?.dataRow)) {
+      const found = settingsFromKeys(sheetXml);
+      if (found) settings = { ...settings, ...found };
     }
     if (settings && settings.attributeRow && settings.dataRow) {
       selected = { sheet, xml, sheetXml, layout: 'current', settings };
@@ -1015,6 +1056,8 @@ async function parseTemplate(buffer) {
   const fallbackLang = String(languageTag || '').toLowerCase().startsWith('ar') ? 'ar' : 'en';
   const columns = await buildColumns(ctx, parsedSheet, dataRow, { languageTag: fallbackLang });
   const productTypes = collectProductTypes(parsedSheet, dataRow, columns);
+  marketplaceId = marketplaceId || selectorFromColumns(columns, 'marketplace_id');
+  languageTag = languageTag || selectorFromColumns(columns, 'language_tag');
 
   return {
     layout: selected.layout,

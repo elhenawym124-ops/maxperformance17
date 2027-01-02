@@ -881,3 +881,111 @@ describe('template service', () => {
     expect(maxActive).toBeLessThanOrEqual(3);
   });
 });
+
+// Field keys, sheet names and wording of Amazon Egypt's Arabic template.
+const AR = '[marketplace_id=ARBP9OOSHTCHU]';
+const AR_TEXT = `${AR}[language_tag=ar_AE]`;
+const ARABIC_COLUMNS = [
+  ['contribution_sku#1.value', 'SKU', '', true],
+  ['product_type#1.value', 'نوع المنتج', 'DRINKING_CUP', true],
+  ['::record_action', 'إجراء تفاصيل المنتج', 'إنشاء أو استبدال (تحديث كامل),تحرير (تحديث جزئي),حذف'],
+  [`item_name${AR_TEXT}#1.value`, 'اسم السلعة', '', true],
+  [`brand${AR_TEXT}#1.value`, 'اسم العلامة التجارية', '', true],
+  ['amzn1.volt.ca.product_id_type', 'نوع معرِّف المنتج', 'EAN,معفٍ من رقم GTIN'],
+  ['amzn1.volt.ca.product_id_value', 'معرِّف المنتج', ''],
+  [`main_product_image_locator${AR}#1.media_location`, 'عنوان URL الرئيسي للصورة', ''],
+  [`product_description${AR_TEXT}#1.value`, 'وصف المنتج', ''],
+  [`bullet_point${AR_TEXT}#2.value`, 'نقطة تعداد', ''],
+  [`material${AR_TEXT}#1.value`, 'مواد', null],
+  [`is_microwaveable${AR}#1.value`, 'هل يمكن استخدام العنصر في الميكروويف؟', 'نعم,لا'],
+  [`unit_count${AR}#1.type[language_tag=ar_AE].value`, 'نوع عدد الوحدات', 'العد,غرام'],
+  [`unit_count${AR}#1.value`, 'إحصاء الوحدات', ''],
+  [`item_weight${AR}#1.unit`, 'وحدة وزن السلعة', 'غرام,كيلوغرام'],
+  [`item_weight${AR}#1.value`, 'وزن السلعة', '', true],
+  ['fulfillment_availability#1.fulfillment_channel_code', 'رمز قناة تنفيذ الطلبات (EG)', 'أمازون,التاجر'],
+  ['fulfillment_availability#1.quantity', 'الكمية (EG)', ''],
+  [`purchasable_offer${AR}[audience=ALL]#1.our_price#1.schedule#1.value_with_tax`, 'سعر البيع EGP', ''],
+  [`purchasable_offer${AR}[audience=ALL]#1.discounted_price#1.schedule#1.value_with_tax`, 'السعر بعد الخصم EGP', ''],
+];
+
+async function buildArabicTemplate(settingsCell) {
+  const at = (r, i) => `${colLetter(i + 1)}${r}`;
+  const rows = [
+    row(1, [cell('A1', 'تعليمات')]),
+    row(2, settingsCell ? [cell('A2', settingsCell)] : [cell('A2', 'هوية المنتج')]),
+    row(4, ARABIC_COLUMNS.map(([, label], i) => cell(at(4, i), label))),
+    row(5, ARABIC_COLUMNS.map(([key], i) => cell(at(5, i), key))),
+    row(6, [cell('A6', 'ABC123'), cell('D6', 'مثال أمازون')]),
+    row(7, [cell('A7', 'OLD-SKU')]),
+  ];
+  const lists = ARABIC_COLUMNS.map(([, , options], i) => (options
+    ? `<dataValidation type="list" showErrorMessage="1" sqref="${at(7, i)}:${at(1000, i)}"><formula1>"${options}"</formula1></dataValidation>` : '')).join('');
+  return buildWorkbookZip({
+    sheets: [
+      { name: 'النموذج', xml: sheetXml(rows, `<dataValidations>${lists}</dataValidations>`) },
+      { name: 'القيم الصحيحة', xml: sheetXml([row(3, [cell('B3', 'مواد - [ DRINKING_CUP ]'), cell('C3', 'زجاج'), cell('D3', 'سيراميك')])]) },
+      { name: 'تعريفات البيانات', xml: sheetXml([
+        row(1, [cell('B1', 'اسم الحقل'), cell('C1', 'التسمية'), cell('G1', 'مطلوب؟')]),
+        ...ARABIC_COLUMNS.map(([key, label, , required], i) => row(i + 2, [
+          cell(`B${i + 2}`, key), cell(`C${i + 2}`, label), cell(`G${i + 2}`, required ? 'مطلوب' : 'اختياري'),
+        ])),
+      ]) },
+    ],
+  });
+}
+
+describe('Arabic Amazon Egypt template', () => {
+  test.each([
+    ['settings in row 2', 'settings=attributeRow=5&labelRow=4&dataRow=7&primaryMarketplaceId=amzn1.mp.o.ARBP9OOSHTCHU&contentLanguageTag=ar_AE'],
+    ['no readable settings', null],
+  ])('exports an Arabic row with %s', async (_, settings) => {
+    const prisma = makePrisma({ products: [product('p1', 'CUP-1', { companyId: 'co-eg', barcode: null })] });
+    const buffer = await buildArabicTemplate(settings);
+    const parsed = await templateFile.parseTemplate(buffer);
+    expect(parsed).toMatchObject({ sheetName: 'النموذج', attributeRow: 5, labelRow: 4, dataRow: 7, languageTag: 'ar_AE' });
+    expect(parsed.columns.filter((c) => c.required)).toHaveLength(5);
+
+    const meta = await service.importTemplate('co-eg', { fileName: 'cups.xlsm', contentBase64: buffer.toString('base64') }, prisma);
+    expect(meta).toMatchObject({ country: 'EGY', productTypes: ['DRINKING_CUP'] });
+    const { fields } = await service.getTemplateFields('co-eg', meta.id, prisma);
+    expect(fields.find((f) => f.key === 'material').options).toEqual(['زجاج', 'سيراميك']);
+
+    createdUploadDirs.push(path.resolve(__dirname, '..', 'uploads', 'channel-files', 'co-eg'));
+    const row1 = await storage.createListingRow('co-eg', storage.buildItemKey('amazon', 'EGY', 'p1', ''), {
+      platform: 'amazon',
+      country: 'EGY',
+      productId: 'p1',
+      variantId: null,
+      sku: 'CUP-1',
+      status: 'READY',
+      draft: {
+        category: 'DRINKING_CUP',
+        brand: 'Generic',
+        titleAr: 'كوب زجاج حراري شفاف',
+        descriptionAr: 'كوب زجاج للمشروبات الساخنة',
+        bulletsAr: ['زجاج حراري', 'سهل التنظيف'],
+        barcodeExempt: true,
+        price: 250,
+        stock: 0,
+        attributes: {
+          material: 'زجاج',
+          is_microwaveable: true,
+          unit_count: { value: 1, type: 'العد' },
+          item_weight: { value: 400, unit: 'غرام' },
+        },
+      },
+    }, prisma);
+    const result = await service.exportListings('co-eg', meta.id, { listingIds: [row1.id] }, prisma);
+    expect(result.skipped).toEqual([]);
+
+    const file = path.resolve(__dirname, '..', 'uploads', 'channel-files', 'co-eg', path.basename(new URL(result.url).pathname));
+    const sheet = XLSX.read(fs.readFileSync(file)).Sheets['النموذج'];
+    const values = ARABIC_COLUMNS.map((_c, i) => sheet[`${colLetter(i + 1)}7`]?.v ?? '');
+    expect(values).toEqual([
+      'CUP-1', 'DRINKING_CUP', 'إنشاء أو استبدال (تحديث كامل)', 'كوب زجاج حراري شفاف', 'Generic', 'معفٍ من رقم GTIN', '',
+      'https://cdn.example.com/p1.jpg', 'كوب زجاج للمشروبات الساخنة', 'سهل التنظيف', 'زجاج', 'نعم', 'العد', 1, 'غرام', 400,
+      'التاجر', 0, 250, '',
+    ]);
+    expect(sheet.A6.v).toBe('ABC123');
+  });
+});
