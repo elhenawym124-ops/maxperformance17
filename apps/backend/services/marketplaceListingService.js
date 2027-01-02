@@ -179,9 +179,17 @@ async function validateListingById(companyId, id, prisma) {
   const adapter = ADAPTERS[platform];
   const ctx = { companyId, platform, country, prisma };
   Object.assign(ctx, await loadProductContext(companyId, listing.productId, listing.variantId, prisma));
-  ctx.session = await openPlatformSession(companyId, platform, country, prisma);
+  // Without a connected account our own checks still run; only the platform's check waits.
+  let connectionError = null;
+  try {
+    ctx.session = await openPlatformSession(companyId, platform, country, prisma);
+  } catch (err) {
+    // A published listing must not fall back to draft because its account was disconnected.
+    if (err?.code !== 'NOT_CONNECTED' || listing.publishedAt) throw err;
+    connectionError = err;
+  }
 
-  const fields = await loadFields(listing, ctx);
+  const fields = await loadFields(listing, ctx, { bestEffort: Boolean(connectionError) });
   await compileListing({ listing, ctx, fields });
   const others = await storage.listListingRows(companyId, { platform, country }, prisma);
   const duplicates = rules.duplicateIssues(listing, others);
@@ -190,7 +198,9 @@ async function validateListingById(companyId, id, prisma) {
   const imageIssues = await listingImages.inspectImages({ images: listing.images, platform });
   listing.blockers = mergeWarnings(listing.blockers, imageIssues?.blockers);
   listing.warnings = mergeWarnings(listing.warnings, imageIssues?.warnings);
-  const adapterResult = await adapter.validate(listing, ctx);
+  const adapterResult = connectionError
+    ? { blockers: [{ field: 'connection', message: `${connectionError.message} — فحص المنصة نفسها لم يتم` }] }
+    : await adapter.validate(listing, ctx);
   listing.blockers = mergeWarnings(listing.blockers, adapterResult?.blockers);
   listing.warnings = mergeWarnings(listing.warnings, adapterResult?.warnings);
   listing.status = listing.blockers.length ? 'DRAFT' : 'READY';

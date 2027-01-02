@@ -1014,6 +1014,26 @@ describe('held stock, duplicates and offer updates', () => {
     expect(rejected.status).toBe('REJECTED');
   });
 
+  test('validateListingById without a connected account still runs our own checks', async () => {
+    const prisma = makePrisma({ products: [baseProduct()] });
+    const draft = await makeDraft(prisma);
+    clearSessionCache();
+    const calls = stubFetch(() => { throw new Error('no platform call expected'); });
+    listingImages.inspectImages.mockResolvedValueOnce({
+      blockers: [{ field: 'images', message: 'صورة الاختبار غير صالحة' }], warnings: [],
+    });
+    const res = await service.validateListingById('co-a', draft.id, prisma);
+    expect(res.status).toBe('DRAFT');
+    expect(res.blockers.map((b) => b.field)).toEqual(expect.arrayContaining(['images', 'connection']));
+    expect(calls).toHaveLength(0);
+
+    const live = makePrisma({ products: [baseProduct()] });
+    const { published } = await publishNoonListing(live);
+    live.__conns.clear();
+    clearSessionCache();
+    await expect(service.validateListingById('co-a', published.id, live)).rejects.toMatchObject({ code: 'NOT_CONNECTED' });
+  });
+
   test('validateListingById blocks duplicate title/sku, warns duplicate image, and image blockers merge', async () => {
     const prisma = makePrisma({ products: [baseProduct(), baseProduct({ id: 'p2', name: 'Other' })] });
     const first = await makeDraft(prisma);

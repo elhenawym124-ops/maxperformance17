@@ -45,18 +45,12 @@ const AMAZON_MARKETPLACE_BY_REGION = { na: 'ATVPDKIKX0DER', eu: 'ARBP9OOSHTCHU',
 const DEFAULT_STOCK_DISTRIBUTION_RULES = { safetyBuffer: 2, channelShares: {} };
 const STOCK_DISTRIBUTION_RULES_CATEGORY = 'STOCK_DISTRIBUTION_RULES';
 
-const LEGACY_MARKETPLACE_HUB_KEY = 'maxp-marketplace-hub-local-key';
-
 function deriveAesKey() {
   const secretSeed = process.env.JWT_SECRET || process.env.ENCRYPTION_KEY;
   if (!secretSeed) {
     throw new Error('JWT_SECRET is not configured');
   }
   return crypto.createHash('sha256').update(secretSeed).digest();
-}
-
-function deriveLegacyAesKey() {
-  return crypto.createHash('sha256').update(LEGACY_MARKETPLACE_HUB_KEY).digest();
 }
 
 function encryptConfig(obj) {
@@ -75,18 +69,10 @@ function decryptConfig(payload) {
   if (parts.length !== 3) return {};
   const [ivHex, tagHex, encHex] = parts;
 
-  const tryDecrypt = (key) => {
-    const decipher = crypto.createDecipheriv('aes-256-gcm', key, Buffer.from(ivHex, 'hex'));
-    decipher.setAuthTag(Buffer.from(tagHex, 'hex'));
-    const plain = Buffer.concat([decipher.update(Buffer.from(encHex, 'hex')), decipher.final()]).toString('utf8');
-    return JSON.parse(plain);
-  };
-
-  try {
-    return tryDecrypt(deriveAesKey());
-  } catch {
-    return tryDecrypt(deriveLegacyAesKey());
-  }
+  const decipher = crypto.createDecipheriv('aes-256-gcm', deriveAesKey(), Buffer.from(ivHex, 'hex'));
+  decipher.setAuthTag(Buffer.from(tagHex, 'hex'));
+  const plain = Buffer.concat([decipher.update(Buffer.from(encHex, 'hex')), decipher.final()]).toString('utf8');
+  return JSON.parse(plain);
 }
 
 function oauthStateSecret() {
