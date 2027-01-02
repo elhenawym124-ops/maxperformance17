@@ -391,6 +391,40 @@ export interface TelegramSourceChannel {
   kind: 'channel' | 'group';
 }
 
+export interface AmazonTemplate {
+  id: string;
+  fileName: string;
+  country: CountryCode;
+  productTypes: string[];
+  columnCount: number;
+  requiredCount: number;
+  uploadedAt: string | null;
+}
+
+export interface ChannelListing {
+  id: string;
+  platform: MarketplacePlatform;
+  country: CountryCode;
+  status: string;
+  productName?: string;
+  sku?: string;
+  draft?: { category?: string; titleAr?: string; titleEn?: string } | null;
+  fileExport?: { at: string; templateId: string } | null;
+}
+
+export interface AmazonFileIssue {
+  field?: string;
+  message: string;
+}
+
+export interface AmazonFileResult {
+  url: string;
+  fileName: string;
+  exported: Array<{ listingId: string; sku: string; name: string }>;
+  skipped: Array<{ listingId: string; name: string; blockers: AmazonFileIssue[] }>;
+  warnings: Array<{ listingId: string; name: string; message: string }>;
+}
+
 export const marketplaceHubService = {
   async getMetadata(): Promise<MarketplaceHubMetadata> {
     const res = await apiClient.get<{ data: MarketplaceHubMetadata }>('/marketplace-hub/metadata');
@@ -800,6 +834,44 @@ export const marketplaceHubService = {
     const res = await apiClient.post<{
       data: { uploadedImages: string[]; totalImages: number; mainImage: string | null };
     }>(`/products/${productId}/images`, formData, { _skipErrorToast: true, timeout: 120000 });
+    return res.data.data;
+  },
+
+  async listAmazonTemplates(): Promise<AmazonTemplate[]> {
+    const res = await apiClient.get<{ data: { templates: AmazonTemplate[] } }>(
+      '/marketplace-hub/listings/templates',
+      { _skipErrorToast: true },
+    );
+    return res.data.data.templates;
+  },
+
+  async uploadAmazonTemplate(payload: {
+    fileName: string;
+    contentBase64: string;
+    country?: CountryCode;
+  }): Promise<AmazonTemplate> {
+    const res = await apiClient.post<{ data: AmazonTemplate }>(
+      '/marketplace-hub/listings/templates',
+      payload,
+      { _skipErrorToast: true, timeout: 120000 },
+    );
+    return res.data.data;
+  },
+
+  async listAmazonListings(country: CountryCode): Promise<ChannelListing[]> {
+    const res = await apiClient.get<{ data: { listings: ChannelListing[] } }>(
+      '/marketplace-hub/listings',
+      { params: { platform: 'amazon', country }, _skipErrorToast: true },
+    );
+    return res.data.data.listings;
+  },
+
+  async exportAmazonFile(templateId: string, listingIds: string[]): Promise<AmazonFileResult> {
+    const res = await apiClient.post<{ data: AmazonFileResult }>(
+      `/marketplace-hub/listings/templates/${templateId}/export`,
+      { listingIds },
+      { _skipErrorToast: true, timeout: 180000 },
+    );
     return res.data.data;
   },
 };

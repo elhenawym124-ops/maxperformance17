@@ -1,4 +1,4 @@
-// Isolates a listing's main product photo on white and applies the merchant's decision.
+// Isolates a listing's product photos on white and applies the merchant's decision.
 const fs = require('fs');
 const path = require('path');
 const { v4: uuidv4 } = require('uuid');
@@ -35,11 +35,21 @@ function assertNotPublishing(listing) {
   }
 }
 
-function applyIsolatedImage(images, isolatedImage) {
+function isolatedEntries(listing) {
+  if (Array.isArray(listing?.isolatedImages)) return listing.isolatedImages;
+  const old = listing?.isolatedImage;
+  return old && typeof old === 'object' ? [old] : [];
+}
+
+function applyIsolatedImages(images, listing) {
   const list = Array.isArray(images) ? images : [];
-  if (!isolatedImage || isolatedImage.status !== 'APPROVED' || !isolatedImage.url) return list;
-  if (!list.length || isolatedImage.sourceUrl !== list[0]) return list;
-  return [isolatedImage.url, ...list.slice(1)];
+  const approved = new Map();
+  isolatedEntries(listing).forEach((entry) => {
+    if (entry?.status !== 'APPROVED' || !entry.url || !entry.sourceUrl) return;
+    approved.set(entry.sourceUrl, entry.url);
+  });
+  if (!approved.size) return list;
+  return list.map((image) => (approved.has(image) ? approved.get(image) : image));
 }
 
 async function loadListing(companyId, id, prisma) {
@@ -48,7 +58,18 @@ async function loadListing(companyId, id, prisma) {
   return { row, listing: storage.parseListingRow(row) };
 }
 
-async function isolateListingImage(companyId, id, prisma) {
+function isolationResult(entry, imageNumber, imageCount) {
+  return {
+    imageNumber,
+    imageCount,
+    status: entry.status,
+    sourceUrl: entry.sourceUrl,
+    url: entry.url,
+    notes: Array.isArray(entry.notes) ? entry.notes : [],
+  };
+}
+
+async function isolateListingImage(companyId, id, { imageNumber } = {}, prisma) {
   const { row, listing } = await loadListing(companyId, id, prisma);
   assertNotPublishing(listing);
   const platform = String(listing.platform || '').trim().toLowerCase();
@@ -57,14 +78,19 @@ async function isolateListingImage(companyId, id, prisma) {
   if (!images.length) {
     throw listingError('NO_IMAGES', 400, 'لا توجد صورة صالحة للمنتج لعزلها');
   }
-  const sourceUrl = images[0];
-  const current = listing.isolatedImage;
-  if (current && current.sourceUrl === sourceUrl
-    && (current.status === 'PENDING' || current.status === 'APPROVED')) {
-    return listing;
+  const number = imageNumber === undefined ? 1 : imageNumber;
+  if (!Number.isInteger(number) || number < 1 || number > images.length) {
+    throw listingError('IMAGE_NUMBER_INVALID', 400, `رقم الصورة غير صالح. عدد صور المنتج: ${images.length}`);
+  }
+  const sourceUrl = images[number - 1];
+  const entries = isolatedEntries(listing);
+  const current = entries.find((entry) => entry?.sourceUrl === sourceUrl
+    && (entry.status === 'PENDING' || entry.status === 'APPROVED'));
+  if (current) {
+    return { ...listing, isolation: isolationResult(current, number, images.length) };
   }
 
-  const fetched = await listingImages.fetchImage(sourceUrl, 1, platform);
+  const fetched = await listingImages.fetchImage(sourceUrl, number, platform);
   if (!fetched?.buffer) {
     const message = fetched?.blocker?.message || fetched?.warning?.message || 'تعذر تحميل صورة المنتج';
     throw listingError('IMAGE_DOWNLOAD_FAILED', 422, message);
@@ -78,17 +104,23 @@ async function isolateListingImage(companyId, id, prisma) {
   fs.mkdirSync(dir, { recursive: true });
   fs.writeFileSync(filePath, buffer);
 
+  const entry = {
+    status: 'PENDING',
+    sourceUrl,
+    url: toPublicUrl(`/uploads/products/${filename}`),
+    notes: Array.isArray(notes) ? notes : [],
+    createdAt: nowIso(),
+  };
+  const productImages = new Set(images);
   const next = {
     ...listing,
-    isolatedImage: {
-      status: 'PENDING',
-      sourceUrl,
-      url: toPublicUrl(`/uploads/products/${filename}`),
-      notes: Array.isArray(notes) ? notes : [],
-      createdAt: nowIso(),
-    },
+    isolatedImages: [
+      ...entries.filter((item) => item?.sourceUrl !== sourceUrl && productImages.has(item?.sourceUrl)),
+      entry,
+    ],
     updatedAt: nowIso(),
   };
+  delete next.isolatedImage;
   try {
     const itemKey = storage.buildItemKey(listing.platform, listing.country, listing.productId, listing.variantId || '');
     const count = await storage.saveListingConditional(companyId, itemKey, row.payloadJson, next, prisma);
@@ -97,22 +129,42 @@ async function isolateListingImage(companyId, id, prisma) {
     try { fs.unlinkSync(filePath); } catch { /* ignore */ }
     throw err;
   }
-  return next;
+  return { ...next, isolation: isolationResult(entry, number, images.length) };
 }
 
-async function decideIsolatedImage(companyId, id, { use, url } = {}, prisma) {
+async function decideIsolatedImage(companyId, id, { use, url, urls } = {}, prisma) {
   const { row, listing } = await loadListing(companyId, id, prisma);
   assertNotPublishing(listing);
   if (typeof use !== 'boolean') throw invalidInput('قيمة use يجب أن تكون true أو false');
-  const current = listing.isolatedImage || null;
-  if (use === true && (!current || url !== current.url)) throw draftChanged();
+  const entries = isolatedEntries(listing);
+  const targets = Array.isArray(urls) ? urls : (url !== undefined && url !== null ? [url] : []);
+  const entryUrls = new Set(entries.map((entry) => entry?.url).filter(Boolean));
+  if (use === true && (!targets.length || !targets.every((target) => entryUrls.has(target)))) {
+    throw draftChanged();
+  }
+  const targetSet = new Set(targets);
+
+  let nextEntries;
+  if (use === true) {
+    nextEntries = entries.map((entry) => (
+      targetSet.has(entry?.url) ? { ...entry, status: 'APPROVED' } : { ...entry }
+    ));
+  } else if (!targets.length) {
+    nextEntries = [];
+  } else {
+    nextEntries = entries.filter((entry) => !targetSet.has(entry?.url));
+  }
 
   const next = { ...listing };
+  delete next.isolatedImage;
+  if (nextEntries.length) next.isolatedImages = nextEntries;
+  else delete next.isolatedImages;
   const images = Array.isArray(listing.images) ? [...listing.images] : [];
-  if (current?.url && images[0] === current.url) images[0] = current.sourceUrl;
-  if (use === true) next.isolatedImage = { ...current, status: 'APPROVED' };
-  else delete next.isolatedImage;
-  next.images = applyIsolatedImage(images, next.isolatedImage);
+  const restored = images.map((image) => {
+    const original = entries.find((entry) => entry?.url && entry.url === image);
+    return original ? original.sourceUrl : image;
+  });
+  next.images = applyIsolatedImages(restored, next);
   if (listing.status === 'READY' && !listing.publishedAt) next.status = 'DRAFT';
   next.updatedAt = nowIso();
 
@@ -125,7 +177,7 @@ async function decideIsolatedImage(companyId, id, { use, url } = {}, prisma) {
 module.exports = {
   isolateListingImage,
   decideIsolatedImage,
-  applyIsolatedImage,
+  applyIsolatedImages,
   assertNotPublishing,
   isStalePublishing,
   listingNotFound,

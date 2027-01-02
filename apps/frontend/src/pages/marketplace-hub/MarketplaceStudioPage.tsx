@@ -1,8 +1,10 @@
 import React, { useEffect, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { toast } from 'sonner';
-import { Sparkles, Image as ImageIcon, FileText, Layers, Save, Upload, Download, ShieldCheck } from 'lucide-react';
+import { Sparkles, Image as ImageIcon, FileText, Layers, Save, Upload, Download, ShieldCheck, FileSpreadsheet } from 'lucide-react';
 import { MarketplaceHubLayout } from './components/MarketplaceHubLayout';
 import { ListingHealthPanel } from './components/ListingHealthPanel';
+import { AmazonFilePanel } from './components/AmazonFilePanel';
 import { getImageUrl } from '../../utils/imageUrl';
 import {
   MarketplacePlatform,
@@ -10,7 +12,7 @@ import {
   marketplaceHubService,
 } from '../../services/marketplaceHubService';
 
-type StudioTab = 'studio' | 'alpha' | 'leo' | 'health';
+type StudioTab = 'studio' | 'alpha' | 'leo' | 'health' | 'amazon';
 type StudioWorkflow = 'AI_COMPLETE' | 'OWN_CONTENT' | 'OPTIMIZE';
 
 const WORKFLOW_LABELS: Record<string, string> = {
@@ -197,7 +199,8 @@ const IMAGE_ACTIONS = [
 ] as const;
 
 export const MarketplaceStudioPage: React.FC = () => {
-  const [tab, setTab] = useState<StudioTab>('studio');
+  const [searchParams] = useSearchParams();
+  const [tab, setTab] = useState<StudioTab>(searchParams.get('tab') === 'amazon' ? 'amazon' : 'studio');
   const [drafts, setDrafts] = useState<StudioDraft[]>([]);
 
   // Studio 4-step wizard state
@@ -486,6 +489,16 @@ export const MarketplaceStudioPage: React.FC = () => {
         >
           <ShieldCheck className="h-3.5 w-3.5" />
           <span>فحص الصحة AI</span>
+        </button>
+        <button
+          type="button"
+          onClick={() => setTab('amazon')}
+          className={`inline-flex shrink-0 items-center gap-1.5 rounded-md px-3.5 py-1.5 text-xs font-semibold ${
+            tab === 'amazon' ? 'bg-primary text-primary-foreground' : 'border border-border/70 bg-background text-muted-foreground'
+          }`}
+        >
+          <FileSpreadsheet className="h-3.5 w-3.5" />
+          <span>ملف أمازون</span>
         </button>
       </div>
 
@@ -908,6 +921,7 @@ export const MarketplaceStudioPage: React.FC = () => {
       )}
 
       {tab === 'health' && <ListingHealthPanel />}
+      {tab === 'amazon' && <AmazonFilePanel />}
     </MarketplaceHubLayout>
   );
 };

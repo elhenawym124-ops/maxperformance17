@@ -13,13 +13,14 @@ const {
 } = require('./marketplaceListingTemplateFile');
 const { loadProductContext, resolveImages, productDisplayName } = require('./marketplaceListingContext');
 const listingImages = require('./marketplaceListingImages');
-const { applyIsolatedImage } = require('./marketplaceListingIsolation');
+const { applyIsolatedImages } = require('./marketplaceListingIsolation');
 const opsService = require('./marketplaceHubOpsService');
 const { listingError, invalidInput, normalizeListingCountry } = require('./marketplaceListingShared');
 
 const TEMPLATE_CATEGORY = 'channel_template';
 const MAX_OPTIONS = 60;
 const EXTRA_EXCLUDED_FIELDS = ['product_type', 'record_action'];
+const EXEMPT = /exempt|معف/i;
 const REPORT_BASE_FALLBACK = 'https://maxp.online';
 
 const memoryTemplates = new Map();
@@ -357,10 +358,10 @@ function barcodeTypeOf(barcode) {
 function pickRecordAction(options) {
   if (!Array.isArray(options) || !options.length) return '';
   const norm = (opt) => String(opt).trim().toLowerCase();
-  const usable = options.filter((opt) => !/partial|delete/.test(norm(opt)));
+  const usable = options.filter((opt) => !/partial|delete|جزئي|حذف/.test(norm(opt)));
   const pick = (test) => usable.find(test);
-  return pick((opt) => /^create(\b|$)/.test(norm(opt)))
-    || pick((opt) => /full[\s_-]*update|replace/.test(norm(opt)))
+  return pick((opt) => /^(create(\b|$)|إنشاء)/.test(norm(opt)))
+    || pick((opt) => /full[\s_-]*update|replace|تحديث كامل|استبدال/.test(norm(opt)))
     || pick((opt) => norm(opt).includes('create'))
     || pick((opt) => /^update(\b|$)/.test(norm(opt)))
     || pick((opt) => norm(opt).includes('update') && !norm(opt).includes('partial'))
@@ -400,6 +401,8 @@ function readDraftAttribute(draft, info) {
       }
     }
     if (seg.index != null && Array.isArray(current)) current = current[seg.index - 1];
+    // One value belongs in the first of Amazon's repeated columns, never in all of them.
+    else if (seg.index > 1) return undefined;
   }
 
   const isUnitColumn = leafName === 'unit' || info.baseLower.endsWith('_unit');
@@ -481,7 +484,7 @@ function columnRawValue(column, info, ctx) {
     case 'fulfillment_availability':
       if (leaf === 'quantity') return stock;
       if (leaf !== 'fulfillment_channel_code') return '';
-      return column.options.find((opt) => /default|merchant/i.test(opt)) || (column.options.length ? '' : 'DEFAULT');
+      return column.options.find((opt) => /default|merchant|التاجر|افتراضي/i.test(opt)) || (column.options.length ? '' : 'DEFAULT');
     case 'quantity':
       return stock;
     case 'main_image':
@@ -501,8 +504,11 @@ function columnRawValue(column, info, ctx) {
         || info.baseLower === 'amzn1.volt.ca.product_id_type'
         || leaf === 'type';
       if (isType) {
-        if (barcode) return barcodeTypeOf(barcode);
-        return (barcodeExempt && column.options.find((opt) => /exempt/i.test(opt))) || '';
+        if (barcode) {
+          const type = barcodeTypeOf(barcode);
+          return column.options.find((opt) => !EXEMPT.test(opt) && new RegExp(`\\b${type}\\b`, 'i').test(opt)) || type;
+        }
+        return (barcodeExempt && column.options.find((opt) => EXEMPT.test(opt))) || '';
       }
       return barcode || '';
     }
@@ -522,7 +528,7 @@ function applyColumnOptions(column, raw) {
   if (raw === undefined || raw === null) return { value: '' };
   const options = Array.isArray(column.options) ? column.options : [];
   if (typeof raw === 'boolean') {
-    const synonyms = raw ? ['true', 'yes', 'y', '1'] : ['false', 'no', 'n', '0'];
+    const synonyms = raw ? ['true', 'yes', 'y', '1', 'نعم', 'صحيح'] : ['false', 'no', 'n', '0', 'لا', 'خطأ'];
     if (options.length) {
       for (const word of synonyms) {
         const match = optionMatch(options, word);
@@ -623,6 +629,15 @@ function mergeIssues(existing, extra) {
   return out;
 }
 
+/** The shared rules ask for English text; an Arabic-only template has no column for it and needs the Arabic text instead. */
+function textBlockersForTemplate(blockers, draft, arabicOnly) {
+  if (!arabicOnly) return blockers;
+  const out = (blockers || []).filter((b) => b.field !== 'titleEn' && b.field !== 'descriptionEn');
+  if (!String(draft?.titleAr || '').trim()) out.push({ field: 'titleAr', message: 'العنوان العربي مطلوب' });
+  if (!String(draft?.descriptionAr || '').trim()) out.push({ field: 'descriptionAr', message: 'الوصف العربي مطلوب' });
+  return out;
+}
+
 async function exportListings(companyId, id, { listingIds } = {}, prismaArg) {
   const prisma = storage.resolvePrisma(prismaArg);
   if (!Array.isArray(listingIds)) throw invalidInput('اختر إعلانًا واحدًا على الأقل للتصدير');
@@ -637,6 +652,8 @@ async function exportListings(companyId, id, { listingIds } = {}, prismaArg) {
   const fields = buildTemplateFields(parsed).map(({ key, label, required }) => ({ key, label, required }));
   const productTypes = Array.isArray(parsed.productTypes) ? parsed.productTypes : [];
   const columnInfos = parsed.columns.map((column) => ({ column, info: parseColumnKey(column.key, parsed.languageTag) }));
+  const titleLanguages = columnInfos.filter(({ info }) => ['item_name', 'title'].includes(fieldGroupKey(info))).map(({ info }) => info.language);
+  const arabicOnly = titleLanguages.length > 0 && titleLanguages.every((language) => language === 'ar');
 
   const rows = [];
   for (const listingId of ids) {
@@ -668,9 +685,9 @@ async function exportListings(companyId, id, { listingIds } = {}, prismaArg) {
     };
     const ctx = { companyId, platform: 'amazon', country, prisma };
     Object.assign(ctx, await loadProductContext(companyId, listing.productId, listing.variantId, prisma));
-    const images = applyIsolatedImage(
+    const images = applyIsolatedImages(
       resolveImages(ctx.product, ctx.variant).filter(rules.isValidPublicHttpsImage),
-      listing.isolatedImage,
+      listing,
     );
     const validationListing = {
       ...listing,
@@ -692,7 +709,7 @@ async function exportListings(companyId, id, { listingIds } = {}, prismaArg) {
     item.resolved = result.resolved;
     item.pricing = result.pricing;
     item.sku = String(result.resolved?.sku || listing.sku || '').trim();
-    item.blockers = mergeIssues(item.blockers, result.blockers);
+    item.blockers = mergeIssues(item.blockers, textBlockersForTemplate(result.blockers, listing.draft, arabicOnly));
     item.warnings = mergeIssues(item.warnings, result.warnings);
     const duplicates = rules.duplicateIssues(listing, others);
     item.blockers = mergeIssues(item.blockers, duplicates.blockers);
