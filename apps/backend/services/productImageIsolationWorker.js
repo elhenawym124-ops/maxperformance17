@@ -9,27 +9,46 @@ const MIN_SIDE = 1000;
 const FILL = 0.88;
 const PIXELS = MODEL_SIZE * MODEL_SIZE;
 
-async function predictMask(rgb, width, height, modelPath) {
+/** The product mask of the photo as it is, and of its mirror image turned back: a sure cut gives the same one twice. */
+async function predictMasks(rgb, width, height, modelPath) {
   const ort = require('onnxruntime-node');
   const session = await ort.InferenceSession.create(modelPath, { intraOpNumThreads: 2, enableCpuMemArena: false });
   const small = await sharp(rgb, { raw: { width, height, channels: 3 } })
     .resize(MODEL_SIZE, MODEL_SIZE, { fit: 'fill' }).raw().toBuffer();
   const input = new Float32Array(3 * PIXELS);
-  for (let i = 0; i < PIXELS; i += 1) {
-    for (let c = 0; c < 3; c += 1) input[c * PIXELS + i] = small[i * 3 + c] / 255 - 0.5;
+  const masks = [];
+  for (const mirrored of [false, true]) {
+    const place = (i) => (mirrored ? i - 2 * (i % MODEL_SIZE) + MODEL_SIZE - 1 : i);
+    for (let i = 0; i < PIXELS; i += 1) {
+      for (let c = 0; c < 3; c += 1) input[c * PIXELS + place(i)] = small[i * 3 + c] / 255 - 0.5;
+    }
+    const tensor = new ort.Tensor('float32', input, [1, 3, MODEL_SIZE, MODEL_SIZE]);
+    const out = await session.run({ [session.inputNames[0]]: tensor }, [session.outputNames[0]]);
+    const values = out[session.outputNames[0]].data;
+    let min = Infinity;
+    let max = -Infinity;
+    for (const value of values) {
+      if (value < min) min = value;
+      if (value > max) max = value;
+    }
+    const mask = Buffer.alloc(PIXELS);
+    for (let i = 0; i < PIXELS; i += 1) mask[i] = Math.round((255 * (values[place(i)] - min)) / (max - min || 1));
+    masks.push(mask);
   }
-  const tensor = new ort.Tensor('float32', input, [1, 3, MODEL_SIZE, MODEL_SIZE]);
-  const out = await session.run({ [session.inputNames[0]]: tensor }, [session.outputNames[0]]);
-  const values = out[session.outputNames[0]].data;
-  let min = Infinity;
-  let max = -Infinity;
-  for (const value of values) {
-    if (value < min) min = value;
-    if (value > max) max = value;
+  return masks;
+}
+
+/** Share of the product area that two masks agree on, 0 to 1. */
+function agreement(first, second) {
+  let both = 0;
+  let either = 0;
+  for (let i = 0; i < first.length; i += 1) {
+    const a = first[i] > 127;
+    const b = second[i] > 127;
+    if (a && b) both += 1;
+    if (a || b) either += 1;
   }
-  const mask = Buffer.alloc(PIXELS);
-  for (let i = 0; i < PIXELS; i += 1) mask[i] = Math.round((255 * (values[i] - min)) / (max - min || 1));
-  return mask;
+  return either ? both / either : 0;
 }
 
 /** Erases faint or tiny pieces that are not joined to the product: shadow lines, crumbs of the background. */
@@ -163,8 +182,8 @@ async function main([input, output, modelPath]) {
     .toColourspace('srgb')
     .raw()
     .toBuffer({ resolveWithObject: true });
-  const mask = dropLeftovers(await predictMask(rgb, info.width, info.height, modelPath));
-  const quality = measure(mask);
+  const [mask, mirrored] = (await predictMasks(rgb, info.width, info.height, modelPath)).map((one) => dropLeftovers(one));
+  const quality = { ...measure(mask), agreement: agreement(mask, mirrored) };
   if (quality.solid > 0) Object.assign(quality, await compose(rgb, info.width, info.height, mask, output));
   return quality;
 }
@@ -176,4 +195,4 @@ if (require.main === module) {
   );
 }
 
-module.exports = { dropLeftovers, measure };
+module.exports = { agreement, dropLeftovers, measure };
