@@ -173,8 +173,8 @@ async def _raw_llm_call_with_tools(ctx: PipelineContext, messages: list[dict[str
 
 _CJK_RE = re.compile(r"[\u3040-\u30ff\u3400-\u4dbf\u4e00-\u9fff\uf900-\ufaff]+")
 _ARABIC_RE = re.compile(r"[\u0621-\u064a]")
-# Corrupted glued Latin+Arabic tokens emitted by some models (e.g. "Bكسل", "Aleksية", "تAleksية"),
-# deliberately excluding valid Arabic prefixes (و/ب/ل/ف/ك) before Latin acronyms/brands like "وGPS" or "وYouTube".
+# Corrupted glued Latin+Arabic tokens emitted by some models, deliberately
+# excluding valid single-letter Arabic prefixes before Latin acronyms/brands.
 _GARBLED_MIX_RE = re.compile(
     r"(?<![A-Za-z0-9_/:.-])(?:[A-Za-z]{1,2}[\u0621-\u064a]{2,}|[A-Za-z]{2,}[\u0621-\u064a]{1,}|[\u0621-\u064a]{1,}[A-Za-z]{2,}[\u0621-\u064a]+)"
 )
