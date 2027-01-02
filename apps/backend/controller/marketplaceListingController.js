@@ -47,6 +47,7 @@ function handleError(res, error, context = '') {
     message: error.message || 'تعذر تنفيذ الطلب',
   };
   if (Array.isArray(error.errors) && error.errors.length) payload.errors = error.errors;
+  if (Array.isArray(error.skipped) && error.skipped.length) payload.skipped = error.skipped;
   return res.status(statusCode).json(payload);
 }
 
