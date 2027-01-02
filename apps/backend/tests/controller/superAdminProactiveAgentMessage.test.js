@@ -46,6 +46,7 @@ describe('superAdminPlatformEscalationsController.sendProactiveAgentMessage', ()
       company: { findUnique: jest.fn().mockResolvedValue({ id: 'co_1', name: 'Test Co' }) },
       user: { findFirst: jest.fn() },
       notification: { create: jest.fn().mockResolvedValue({ id: 'notif_1', createdAt: '2027-01-02T17:00:00Z' }) },
+      $queryRawUnsafe: jest.fn().mockResolvedValue([{ company_id: 'co_1' }]),
       $executeRawUnsafe: jest.fn().mockResolvedValue(4),
     };
     getSharedPrismaClient.mockReturnValue(prismaMock);
@@ -106,6 +107,7 @@ describe('superAdminPlatformEscalationsController.sendProactiveAgentMessage', ()
       company: { findUnique: jest.fn().mockResolvedValue({ id: 'co_1', name: 'Test Co' }) },
       user: { findFirst: jest.fn() },
       notification: { create: jest.fn() },
+      $queryRawUnsafe: jest.fn().mockResolvedValue([{ company_id: 'co_1' }]),
     };
     getSharedPrismaClient.mockReturnValue(prismaMock);
     agentStudioSessionService.getSessionWithSecurityCheck.mockResolvedValue({
@@ -124,6 +126,25 @@ describe('superAdminPlatformEscalationsController.sendProactiveAgentMessage', ()
     expect(res.statusCode).toBe(403);
     expect(agentStudioSessionService.appendMessage).not.toHaveBeenCalled();
     expect(prismaMock.notification.create).not.toHaveBeenCalled();
+  });
+
+  test('rejects agent belonging to another company with 404', async () => {
+    const prismaMock = {
+      company: { findUnique: jest.fn().mockResolvedValue({ id: 'co_1', name: 'Test Co' }) },
+      user: { findFirst: jest.fn() },
+      notification: { create: jest.fn() },
+      $queryRawUnsafe: jest.fn().mockResolvedValue([{ company_id: 'co_other' }]),
+    };
+    getSharedPrismaClient.mockReturnValue(prismaMock);
+
+    const res = createRes();
+    await sendProactiveAgentMessage(
+      { params: { agentId: 'agent_other' }, body: { companyId: 'co_1', message: 'hello' } },
+      res,
+    );
+
+    expect(res.statusCode).toBe(404);
+    expect(agentStudioSessionService.appendMessage).not.toHaveBeenCalled();
   });
 
   test('validates required message and companyId', async () => {

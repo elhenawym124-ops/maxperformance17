@@ -215,6 +215,16 @@ async function sendProactiveAgentMessage(req, res) {
       return res.status(404).json({ success: false, error: 'Company not found' });
     }
 
+    if (typeof prisma.$queryRawUnsafe === 'function') {
+      const agentRows = await prisma.$queryRawUnsafe(
+        'SELECT company_id FROM ai.agents WHERE id = $1 LIMIT 1',
+        agentId,
+      );
+      if (!Array.isArray(agentRows) || agentRows.length === 0 || agentRows[0]?.company_id !== companyId) {
+        return res.status(404).json({ success: false, error: 'Agent not found in target company' });
+      }
+    }
+
     const domain = `agent-profile:${agentId}`;
     let sessionId = requestedSessionId;
     let targetUserId = null;
